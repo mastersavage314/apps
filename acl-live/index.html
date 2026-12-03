@@ -112,7 +112,8 @@ button.fc.me b{color:var(--ac)}
 @media(max-width:720px){.chain{grid-template-columns:1fr}.cl:not(:last-child)::after{right:auto;left:38px;top:auto;bottom:-9px;width:2px;height:8px}.fhd{display:none}.fr{grid-template-columns:1fr;gap:6px}.ar{display:none}.fc.nc{opacity:.8}}
 /* desktop score cards, NHL.com-style (Nick Dec 3): time chip, name with record under it, moneyline before the game */
 .ml{display:none}
-@media(min-width:601px){
+/* same NHL-app card on phones too (Nick Dec 3) */
+@media all{
 .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
 .card{padding:16px 18px}
 .card .st{align-items:center;margin-bottom:10px}
@@ -125,6 +126,7 @@ button.fc.me b{color:var(--ac)}
 .card.pre .sc{display:none}
 }
 @media(max-width:600px){td.t .sf{display:none}td.t .sa{display:inline}.tn .nf{display:none}.tn .nn{display:inline}th,td{padding:7px 6px;font-size:13px}.tn{font-size:19px}.sc{font-size:25px}.li{grid-template-columns:minmax(0,1fr) auto}.li .d{grid-column:1/-1;min-width:0}.top{grid-template-columns:1fr}.tzw{text-align:left}}
+@media(max-width:600px){.cards{gap:14px}.card{padding:16px;border-radius:16px}.card .tn{font-size:22px}.ml{font-size:18px}.card .sc{font-size:28px}.card .st>span{font-size:11px}}
 
 :root{color-scheme:light dark;--ft:"Source Sans 3",system-ui,sans-serif;--fn:Oswald,"Arial Narrow",sans-serif;--fd:Graduate,Oswald,serif;
 --bg:#f4ecdd;--sf:#fffaf1;--sf2:#ede2cc;--ink:#1a2140;--mu:#6a6150;--ln:#ddceb1;--ac:#1d3f94;--hot:#b5121b;--hotx:#b5121b;--onhot:#fff8ea;--bink:#fbf1dc;--felt:#9b1622;--gold:#e8b64c}
