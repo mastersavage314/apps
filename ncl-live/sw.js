@@ -1,10 +1,10 @@
 /* NCL Live: offline support. The app and its schedule are saved on the first visit;
    live scores always come fresh from the feed and are never served from this cache. */
-const CACHE = 'ncl-live-0cf894747a';
+const CACHE = 'ncl-live-8849cf93cd';
 const CORE = ['./', './index.html', './feed.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png', './static/logos.json', './static/schedule.json', './static/teams.json'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ncl-live-') && k !== CACHE).map(k => caches.delete(k))))
@@ -13,7 +13,7 @@ self.addEventListener('activate', e => {
 function fresh(req, ms) {
   return new Promise((ok, no) => {
     const t = setTimeout(() => no(new Error('slow')), ms);
-    fetch(req, { cache: 'no-cache' }).then(r => { clearTimeout(t); ok(r); }, err => { clearTimeout(t); no(err); });
+    fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' }).then(r => { clearTimeout(t); ok(r); }, err => { clearTimeout(t); no(err); });
   });
 }
 self.addEventListener('fetch', e => {
