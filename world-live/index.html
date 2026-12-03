@@ -211,6 +211,8 @@ table.std{border-collapse:separate;border-spacing:0;width:100%;font-variant-nume
 .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .filters button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;color:var(--muted)}
 .filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* Fraunces draws macrons wide; give them room so ā doesn't touch the next letter's ascender */
+.mac{margin-right:.07em}
 footer{color:var(--muted);font-size:13px;padding:28px 0 40px;border-top:1px solid var(--line);margin-top:40px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .dbstate{font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
@@ -242,6 +244,7 @@ footer{color:var(--muted);font-size:13px;padding:28px 0 40px;border-top:1px soli
 // The app's name lives here only; change it in one place.
 var APP_NAME = "Tāhau World Live";
 document.getElementById("appname").innerHTML = APP_NAME.replace(/^(\S+)(\s.*)$/, function(_, a, b){ return '<i>' + esc(a) + '</i>' + esc(b); });
+fixMacrons(document.querySelector("header.top"));
 
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 var ls = { get:function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set:function(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
@@ -357,9 +360,9 @@ function leagueCard(L){
 }
 function viewWorld(){
   setTab("world");
-  var total = D.leagues.reduce(function(n, L){ return n + L.clubs.length; }, 0);
+  var total = D.leagues.reduce(function(n, L){ return n + L.clubs.length + (L.second ? L.second.clubs.length : 0); }, 0);
   V.innerHTML = '<div class="wrap hero"><p class="eyebrow">Every overseas league · ' + esc(D.season) + '</p><h1>The world of Tāhau</h1></div><div class="atlas">' + mapSVG() + '</div>' +
-    '<div class="wrap"><section><div class="head"><div><h2>Nine leagues, ' + total + ' clubs</h2><p class="lede">The Big Five on top, the second tier behind them. Every league runs twenty clubs, ' + D.games + ' games each, with promotion and demotion.</p></div><span class="dbstate" id="dbs"><i></i>' + (S.db ? "Live data on" : "Waiting for live data") + '</span></div>' +
+    '<div class="wrap"><section><div class="head"><div><h2>Nine leagues, ' + total + ' clubs</h2><p class="lede">The Big Five on top, the second tier behind them, plus the NTL\u2019s own second division, Tāhau Tuarua. Every league runs twenty clubs, ' + D.games + ' games each, with promotion and demotion.</p></div><span class="dbstate" id="dbs"><i></i>' + (S.db ? "Live data on" : "Waiting for live data") + '</span></div>' +
     '<p class="eyebrow" style="margin:18px 0 10px">The Big Five</p><div class="grid">' + D.leagues.filter(function(L){ return L.tier === "Big Five"; }).map(leagueCard).join("") + '</div>' +
     '<p class="eyebrow" style="margin:24px 0 10px">Second tier</p><div class="grid">' + D.leagues.filter(function(L){ return L.tier !== "Big Five"; }).map(leagueCard).join("") + '</div></section>' +
     '<section><a class="card" href="#/apex" style="display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center;background:var(--horn-soft);border-color:var(--horn)"><div><p class="eyebrow" style="color:var(--horn)">' + esc(D.apex.local) + '</p><h2>The Apex League</h2><p class="lede" style="margin-top:6px">36 of the world\'s best clubs chase ' + esc(D.apex.trophy) + ', ' + esc(D.apex.trophyDesc) + '. Midweek nights, one big league phase, then two-leg knockouts.</p></div>' + hornArt(110) + '</a></section>' + foot() + '</div>';
@@ -544,6 +547,20 @@ function fmtTime(iso){ var d = new Date(iso); if (isNaN(d)) return String(iso); 
 
 // ---------- router ----------
 var lastRoute = "";
+function fixMacrons(el){
+  el.querySelectorAll("h1,h2,h3,.brand b,.local").forEach(function(h){
+    var w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()) if (/[āēīōū]/i.test(w.currentNode.nodeValue) && !(w.currentNode.parentNode.classList && w.currentNode.parentNode.classList.contains("mac"))) nodes.push(w.currentNode);
+    nodes.forEach(function(t){
+      var f = document.createDocumentFragment();
+      t.nodeValue.split(/([āēīōūĀĒĪŌŪ])/).forEach(function(part, i){
+        if (!part) return;
+        if (i % 2){ var sp = document.createElement("span"); sp.className = "mac"; sp.textContent = part; f.appendChild(sp); } else f.appendChild(document.createTextNode(part));
+      });
+      t.parentNode.replaceChild(f, t);
+    });
+  });
+}
 function route(keepScroll){
   if (!D) return;
   var p = (location.hash || "#/").slice(2).split("/");
@@ -555,6 +572,7 @@ function route(keepScroll){
   else if (p[0] === "scores") viewScores();
   else if (p[0] === "arenas") viewArenas();
   else viewWorld();
+  fixMacrons(V);
   if (!keepScroll && key !== lastRoute) window.scrollTo(0, 0);
   lastRoute = key;
 }
