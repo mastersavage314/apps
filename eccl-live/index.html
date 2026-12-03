@@ -110,6 +110,20 @@ button.fc.me b{color:var(--ac)}
 .empty{background:var(--sf);border:1px dashed var(--ln);border-radius:12px;padding:22px;color:var(--mu)}
 .note{font-size:13px;color:var(--mu);margin-top:10px}
 @media(max-width:720px){.chain{grid-template-columns:1fr}.cl:not(:last-child)::after{right:auto;left:38px;top:auto;bottom:-9px;width:2px;height:8px}.fhd{display:none}.fr{grid-template-columns:1fr;gap:6px}.ar{display:none}.fc.nc{opacity:.8}}
+/* desktop score cards, NHL.com-style (Nick Dec 3): time chip, name with record under it, moneyline before the game */
+.ml{display:none}
+@media(min-width:601px){
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.card{padding:16px 18px}
+.card .st{align-items:center;margin-bottom:10px}
+.card .st>b{background:var(--chip,color-mix(in srgb,var(--ink) 8%,transparent));color:var(--ink);padding:4px 10px;border-radius:6px;font-size:15px;white-space:nowrap}
+.card .st>span{text-align:right;text-transform:uppercase;letter-spacing:.03em;font-size:12px}
+.row{grid-template-columns:40px minmax(0,1fr) auto auto;padding:6px 0}
+.row .lg{width:40px!important;height:40px!important}
+.tn small{display:block;margin:2px 0 0;font-size:15px}
+.ml{display:block;font:500 17px/1 var(--ft);color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.pre .sc{display:none}
+}
 @media(max-width:600px){td.t .sf{display:none}td.t .sa{display:inline}.tn .nf{display:none}.tn .nn{display:inline}th,td{padding:7px 6px;font-size:13px}.tn{font-size:19px}.sc{font-size:25px}.li{grid-template-columns:minmax(0,1fr) auto}.li .d{grid-column:1/-1;min-width:0}.top{grid-template-columns:1fr}.tzw{text-align:left}}
 
 :root{color-scheme:light dark;--ft:Overpass,system-ui,sans-serif;--fn:Overpass,"Arial Narrow",sans-serif;--fd:Overpass,sans-serif;
@@ -176,6 +190,10 @@ const P=k=>S.ncl[k]||{name:k,city:k,colors:['#888','#ccc','#444']};
 const logo=(k,px)=>S.logos[k]?`<span class="lg"${px?` style="width:${px}px;height:${px}px"`:''}><svg viewBox="0 0 100 100" role="img" aria-label="${esc((k[0]==='n'&&S.logos[k]&&!S.teams[k]&&!S.sis[k]?P(k.slice(1)):T(k)).name)} logo"><use href="#lg-${esc(k)}"/></svg></span>`:'';
 const recOf=(st,k)=>{const t=st&&st.teams&&st.teams[k];return t?`${t.w}-${t.l}-${t.otl}-${t.sol}`:''};
 const rec=k=>recOf(S.stand,k);
+const pctOf=k=>{const t=S.stand&&S.stand.teams&&S.stand.teams[k];return t&&t.gp?t.pts/(4*t.gp):.5};
+const ml=(a,h)=>{const A=Math.min(.985,Math.max(.015,pctOf(a))),B=Math.min(.985,Math.max(.015,pctOf(h)));let pa=(A-A*B)/(A+B-2*A*B);pa=Math.min(.97,Math.max(.03,pa-.03));
+ const am=i=>{i=Math.min(.98,Math.max(.03,i+.0225));const v=i>=.5?-100*i/(1-i):100*(1-i)/i;const r=Math.round(Math.abs(v)/5)*5;return i>=.5?'-'+Math.max(105,r):'+'+Math.max(100,r)};
+ return [am(pa),am(1-pa)]};
 const result=(d,a,h)=>((S.nights[d]||{}).games||[]).find(g=>g.away===a&&g.home===h);
 const liveOf=(d,a,h)=>S.live[`${d}_${a}_${h}`];
 const decTxt=g=>g.dec==='OT'?'Final/OT':g.dec==='SO'?'Final/SO':'Final';
@@ -204,16 +222,17 @@ function lineScore(r){
 function card(g){
   const [d,start,a,h,old]=g;const r=result(d,a,h);const lv=!r&&liveOf(d,a,h);const sc=r||lv;
   const key=`${d}_${a}_${h}`;
-  const teamRow=(k,s,win,done,sog,lead)=>`<div class="row ${done&&!win?'l':''}">${logo(k,34)}<span class="tn" data-team="${esc(k)}"><span class="nf">${esc(T(k).name)}</span><span class="nn">${esc(nick(k))}</span><small>${esc(rec(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span><span class="sc">${done?esc(s):''}</span></div>`;
+  const teamRow=(k,s,win,done,sog,lead,odd)=>`<div class="row ${done&&!win?'l':''}">${logo(k,34)}<span class="tn" data-team="${esc(k)}"><span class="nf">${esc(T(k).name)}</span><span class="nn">${esc(nick(k))}</span><small>${esc(rec(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span><span class="sc">${done?esc(s):''}</span>${odd?`<span class="ml" title="Moneyline (for fun, from the standings)">${esc(odd)}</span>`:''}</div>`;
   const s0=!r&&!old&&!lv?status(g):null;const up=!!(lv||r||old||(s0&&s0.live));
+  const pre=!!(s0&&!s0.live);const od=pre?ml(a,h):[null,null];
   let st,ft='';
   if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>Score as of the ${esc(ASOF[lv.per]||'last break')}</span>`}
   else if(r){st=`<b>${esc(decTxt(r))}</b>`;ft=`<span>${r.len?`Length ${esc(r.len)}`:''}</span><span>${esc(T(h).arena||'')}</span>`}
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
   else{const s=s0;st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>${esc(s.t)}</b>`}
   const org=T(h).parent===C.icefall||T(a).parent===C.icefall;
-  return `<div class="card${lv?' on':''}${up?' up':''}"><div class="st">${st}<span>${org?`<span class="tag">Icefall org</span> · `:''}${esc(r?'':T(h).arena)}</span></div>
-  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh)}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa)}${r?lineScore(r):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
+  return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}"><div class="st">${st}<span>${org?`<span class="tag">Icefall org</span> · `:''}${esc(r?'':T(h).arena)}</span></div>
+  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh,od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa,od[1])}${r?lineScore(r):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
 }
 function latestNight(){const ds=Object.keys(S.nights).filter(d=>(S.nights[d].games||[]).length).sort();return ds[ds.length-1]}
 function ticker(){
