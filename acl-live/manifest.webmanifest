@@ -1,0 +1,47 @@
+{
+  "name": "ACL Live: American Cleek League",
+  "short_name": "ACL Live",
+  "description": "Live scores, standings and schedule for the American Cleek League, the NCL's top farm league.",
+  "id": "/apps/acl-live/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#9b1622",
+  "theme_color": "#9b1622",
+  "lang": "en",
+  "categories": [
+    "sports"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
+}
