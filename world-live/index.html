@@ -574,8 +574,6 @@ Promise.all([fetch("static/clubs.json").then(function(r){ return r.json(); }), f
     byLg[L.id] = L; L.clubs.forEach(function(c){ c.lg = L.id; byId[c.id] = c; });
     if (L.second){ byLg.tua = { id:"tua", shield:"pacific", name:L.second.name, short:"TUA", country:L.country, clubs:L.second.clubs }; L.second.clubs.forEach(function(c){ c.lg = "tua"; byId[c.id] = c; }); }
   });
-  byLg.ncl = { id:"ncl", shield:"heater", name:"NCL", short:"NCL", country:"North America", clubs:(D.ncl && D.ncl.clubs) || [] };
-  byLg.ncl.clubs.forEach(function(c){ c.lg = "ncl"; byId[c.id] = c; });
   route(false);
   connect();
 }).catch(function(){ V.innerHTML = '<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Couldn’t load the clubs</h3><p style="margin:0">Check the connection and reload.</p></div></div>'; });
