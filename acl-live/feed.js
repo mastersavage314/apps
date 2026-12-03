@@ -116,7 +116,7 @@
       var r = rate(), left = r ? Math.max(1, (r.reset * 1000 - t) / 6e4) : 60, rem = r ? r.rem : 60;
       var step = (!r || t > r.reset * 1000 || rem - 4 >= left) ? 1 : 2;
       if (outOfCalls()) step = 1;
-      var m = 6e4 * step, next = Math.floor(t / m) * m + m + 12000;
+      var m = 6e4 * step, next = Math.floor(t / m) * m + m + 20000;
       if (next - t > m) next -= m;
       wait = next - t;
     }
