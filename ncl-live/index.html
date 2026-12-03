@@ -112,6 +112,20 @@ table.ts td:not(.t),table.ts th:not(.t){width:30%}
 .empty{background:var(--sf);border:1px dashed var(--ln);border-radius:12px;padding:22px;color:var(--mu)}
 .note{font-size:13px;color:var(--mu);margin-top:10px}
 .lead td:nth-child(2),.lead th:nth-child(2){text-align:left}
+/* desktop score cards, NHL.com-style (Nick Dec 3): time chip, name with record under it, moneyline before the game */
+.ml{display:none}
+@media(min-width:601px){
+.cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.card{padding:16px 18px}
+.card .st{align-items:center;margin-bottom:10px}
+.card .st>b{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);padding:4px 10px;border-radius:6px;font-size:15px;white-space:nowrap}
+.card .st>span{text-align:right;text-transform:uppercase;letter-spacing:.03em;font-size:12px}
+.row{grid-template-columns:40px minmax(0,1fr) auto auto;padding:6px 0}
+.row .lg{width:40px!important;height:40px!important}
+.tn small{display:block;margin:2px 0 0;font-size:15px}
+.ml{display:block;font:500 17px/1 Inter,sans-serif;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
+.card.pre .sc{display:none}
+}
 @media(max-width:600px){th,td{padding:7px 6px;font-size:13px}.tn{font-size:19px}.sc{font-size:25px}.li{grid-template-columns:minmax(0,1fr) auto}.li .d{grid-column:1/-1;min-width:0}}
 </style>
 
@@ -153,6 +167,10 @@ const NICK=k=>{const t=T(k),n=(t.name||k).split(' '),c=(t.city||'').split(' ');l
 const tnm=(k,under)=>under?`<span class="nk1">${esc(NICK(k))}</span>`:`<span class="fnm">${esc(T(k).name||T(k).city)}</span><span class="nkm">${esc(NICK(k))}</span>`;
 const logo=(k,px)=>S.logos[k]?`<span class="lg"${px?` style="width:${px}px;height:${px}px"`:''}><svg viewBox="0 0 100 100" role="img" aria-label="${esc(T(k).name)} logo"><use href="#lg-${esc(k)}"/></svg></span>`:'';
 const rec=k=>{const t=S.stand&&S.stand.teams[k];return t?`${t.w}-${t.l}-${t.otl}-${t.sol}`:''};
+const pctOf=k=>{const t=S.stand&&S.stand.teams&&S.stand.teams[k];return t&&t.gp?t.pts/(4*t.gp):.5};
+const ml=(a,h)=>{const A=Math.min(.985,Math.max(.015,pctOf(a))),B=Math.min(.985,Math.max(.015,pctOf(h)));let pa=(A-A*B)/(A+B-2*A*B);pa=Math.min(.97,Math.max(.03,pa-.03));
+ const am=i=>{i=Math.min(.98,Math.max(.03,i+.0225));const v=i>=.5?-100*i/(1-i):100*(1-i)/i;const r=Math.round(Math.abs(v)/5)*5;return i>=.5?'-'+Math.max(105,r):'+'+Math.max(100,r)};
+ return [am(pa),am(1-pa)]};
 const result=(d,a,h)=>((S.nights[d]||{}).games||[]).find(g=>g.away===a&&g.home===h);
 const liveOf=(d,a,h)=>S.live[`${d}_${a}_${h}`]||((S.nights[d]||{}).live||[]).find(g=>g.away===a&&g.home===h);
 const PER={P1:'End of 1st',P2:'Halftime',P3:'End of 3rd',REG:'End of regulation, to OT',OT:'End of OT, to the shootout',INT1:'End of 1st',HALF:'Halftime',INT3:'End of 3rd',SO:'Shootout'};
@@ -174,7 +192,8 @@ function status(g){ // scheduled game with no final on file
 function card(g){
   const [d,start,a,h,ig,venue,old]=g;const r=result(d,a,h);const lv=!r&&liveOf(d,a,h);const sc=r||lv;const under=!!r||!!old||!!lv||status(g).live;
   const key=`${d}_${a}_${h}`;
-  const teamRow=(k,s,win,done,sog,lead,side)=>`<div class="row ${done&&!win?'l':''}">${logo(k,34)}<span class="tn" data-team="${esc(k)}">${tnm(k,under)}<small>${esc(rec(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}${lv?` <span class="sit" data-k="${esc(key)}" data-side="${side}">${esc(sitTxt(lv,side))}</span>`:''}</small></span><span class="sc">${done?esc(s):''}</span></div>`;
+  const pre=!under;const od=pre?ml(a,h):[null,null];
+  const teamRow=(k,s,win,done,sog,lead,side,odd)=>`<div class="row ${done&&!win?'l':''}">${logo(k,34)}<span class="tn" data-team="${esc(k)}">${tnm(k,under)}<small>${esc(rec(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}${lv?` <span class="sit" data-k="${esc(key)}" data-side="${side}">${esc(sitTxt(lv,side))}</span>`:''}</small></span><span class="sc">${done?esc(s):''}</span>${odd?`<span class="ml" title="Moneyline (for fun, from the standings)">${esc(odd)}</span>`:''}</div>`;
   let st,ft='';
   const bx=`<button class="bxl" data-box="${esc(key)}">Box score ›</button>`;
   if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>Game stats so far</span>${bx}`}
@@ -182,8 +201,8 @@ function card(g){
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
   else{const s=status(g);st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>${esc(s.t)}</b>`}
   const where=venue?VENUE[venue]:T(h).arena;
-  return `<div class="card"><div class="st">${st}<span>${ig?`<span class="tag">Icefall G${esc(ig)}</span> · `:''}${esc(where)}</span></div>
-  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh,'a')}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa,'h')}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
+  return `<div class="card${pre?' pre':''}"><div class="st">${st}<span>${ig?`<span class="tag">Icefall G${esc(ig)}</span> · `:''}${esc(where)}</span></div>
+  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh,'a',od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa,'h',od[1])}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
 }
 function latestNight(){const ds=Object.keys(S.nights).filter(d=>(S.nights[d].games||[]).length).sort();return ds[ds.length-1]}
 function ticker(){
