@@ -442,11 +442,18 @@ function clubGames(id){
 
 // ---------- Apex ----------
 function hornArt(w){
-  return '<svg class="hornart" width="' + w + '" viewBox="0 0 220 220" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#F7F1E1"/><stop offset=".6" stop-color="#E6D7B2"/><stop offset="1" stop-color="#C9B27C"/></linearGradient></defs>' +
-    '<path d="M38 196c10-4 22-6 34-12 46-22 84-70 104-150 2-8 6-14 12-18-2 8-2 16-6 24-14 74-50 132-106 166-14 8-26 10-38 10z" fill="url(#hg)" stroke="var(--horn)" stroke-width="2"/>' +
-    '<g stroke="var(--horn)" stroke-width="1.4" fill="none" opacity=".7"><path d="M66 186c8-6 14-14 16-22"/><path d="M90 170c8-6 14-14 18-24"/><path d="M114 148c8-8 12-16 16-26"/><path d="M134 120c6-8 10-16 12-26"/><path d="M150 88c4-8 8-16 8-26"/></g>' +
-    '<ellipse cx="42" cy="198" rx="12" ry="7" fill="none" stroke="var(--horn)" stroke-width="2"/><circle cx="187" cy="18" r="3" fill="var(--horn)"/></svg>';
+  // The Horn: a big carved ice-white horn, mouth low left, tip high right, with carved bands
+  var bands = [[0.18],[0.32],[0.46],[0.6],[0.73]].map(function(b){ var t = b[0];
+    function P(t, o){ var x = (1-t)*(1-t)*(1-t)*30 + 3*(1-t)*(1-t)*t*40 + 3*(1-t)*t*t*110 + t*t*t*192, y = (1-t)*(1-t)*(1-t)*170 + 3*(1-t)*(1-t)*t*120 + 3*(1-t)*t*t*50 + t*t*t*18;
+      var x2 = (1-t)*(1-t)*(1-t)*70 + 3*(1-t)*(1-t)*t*90 + 3*(1-t)*t*t*150 + t*t*t*192, y2 = (1-t)*(1-t)*(1-t)*196 + 3*(1-t)*(1-t)*t*130 + 3*(1-t)*t*t*60 + t*t*t*18; return [x, y, x2, y2]; }
+    var q = P(t); return '<path d="M' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + 'Q' + ((q[0]+q[2])/2 + 6).toFixed(1) + ' ' + ((q[1]+q[3])/2 + 6).toFixed(1) + ' ' + q[2].toFixed(1) + ' ' + q[3].toFixed(1) + '"/>'; }).join("");
+  return '<svg class="hornart" width="' + w + '" viewBox="0 0 220 220" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#FBF7EC"/><stop offset=".55" stop-color="#EDE2C4"/><stop offset="1" stop-color="#CDB47A"/></linearGradient></defs>' +
+    '<path d="M30 170C40 120 110 50 192 18C150 60 90 130 70 196Z" fill="url(#hg)" stroke="var(--horn)" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<g stroke="var(--horn)" stroke-width="1.6" fill="none" opacity=".75">' + bands + '</g>' +
+    '<ellipse cx="50" cy="183" rx="23" ry="9" transform="rotate(33 50 183)" fill="#F7F1E1" stroke="var(--horn)" stroke-width="2.4"/>' +
+    '<ellipse cx="50" cy="183" rx="15" ry="5" transform="rotate(33 50 183)" fill="var(--horn)" opacity=".35"/></svg>';
 }
+
 function viewApex(sub){
   setTab("apex");
   var A = D.apex; sub = sub || "table";
