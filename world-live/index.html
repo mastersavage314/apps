@@ -425,7 +425,7 @@ function viewLeague(id, sub){
     seg([["table","Table"],["matches","Matches"],["clubs","Clubs"]], sub, "#/tables/" + id + "/", "League views");
   if (sub === "matches"){
     var gs = allGames().filter(function(g){ return lgOf(g) === id; });
-    h += '<section class="tight">' + (gs.length ? matchList(gs, "day") : noGames(NO_SCHED)) + '</section>';
+    h += '<section class="tight">' + (gs.length ? matchList(trimGames(gs, 2, 4), "day") + '<p class="note">Last two and next four matchdays. Every day is on the Matches tab.</p>' : noGames(NO_SCHED)) + '</section>';
   } else if (sub === "clubs"){
     h += '<section class="tight">' + clubGrid(L.clubs) + '</section>';
   } else if (isT){
@@ -474,9 +474,14 @@ function viewClub(id){
     '</div></section><section><h2 class="sec">Matches</h2>' + clubGames(id) + '</section>' + foot() + '</div>';
   V.innerHTML = h;
 }
+function trimGames(gs, past, ahead){
+  var t = today(), days = Object.keys(gs.reduce(function(o, g){ o[g.date] = 1; return o; }, {})).sort();
+  var keep = days.filter(function(d){ return d < t; }).slice(-past).concat(days.filter(function(d){ return d >= t; }).slice(0, ahead));
+  return gs.filter(function(g){ return keep.indexOf(g.date) >= 0; });
+}
 function clubGames(id){
   var gs = allGames().filter(function(g){ return g.away === id || g.home === id; });
-  return gs.length ? matchList(gs, "day") : noGames(NO_SCHED);
+  return gs.length ? matchList(trimGames(gs, 5, 10), "day") : noGames(NO_SCHED);
 }
 
 // ---------- Apex ----------
