@@ -18,3 +18,11 @@ Each app works offline after the first visit. The start page at the root links t
 Fonts: Unbounded, Space Grotesk, Barlow and Big Shoulders Display, under the SIL Open Font License 1.1 (see the `OFL` files in each app's `fonts/`). ALT 327K 2.0 also bundles Three.js r128 (MIT) in `vendor/` so the 3D scene works offline.
 
 Map data: the land on Parallax 2.0's time globe (`parallax-2-0/land.json`) is Natural Earth's 1:50m land outlines (public domain), via the world-atlas package. Parallax 2.0 now also bundles Unbounded, Space Grotesk and Three.js r128, the same files as ALT 327K 2.0.
+
+## League apps
+
+**NCL Live** (`/ncl-live/`), **ACL Live** (`/acl-live/`) and **ECCL Live** (`/eccl-live/`) are the GitHub copies of the three league apps: live scores, standings, schedules and stats, installable on a phone's Home Screen like the apps above.
+
+Each page is the same app as its Claude artifact. Scores, finals and standings come from the league's feed branch (`feed-ncl`, `feed-acl`, `feed-eccl`), which the league's Claude session writes at the same moment it updates the artifact, and which only ever holds results already played. The page reads GitHub's API for the branch's newest commit (about once a minute while games are on, every 10 minutes otherwise; GitHub allows 60 such calls an hour per network) and then reads that commit's files, so it is never more than a minute or two behind the artifact. If the hour's calls run out, it falls back to the branch copy, which can be up to 5 minutes behind.
+
+Built by `gh/ghsite.py` and fed by `gh/ghfeed.py` in the league project's files; edit the page there, not here.

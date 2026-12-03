@@ -51,46 +51,78 @@
   };
   window.claude = { use: function (cap) { return cap === 'db' ? Promise.resolve(db) : Promise.reject(new Error('Not available here')); } };
 
-  function apiUrl(f) { return 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + f + '?ref=' + BR; }
-  function rawUrl(f) { return 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/' + BR + '/' + f + '?t=' + Date.now(); }
-  function get(f) {
-    function raw() { return fetch(rawUrl(f), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); }
-    if (Date.now() < rawUntil) return raw();
-    return fetch(apiUrl(f), { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-cache' }).then(function (r) {
-      var rem = r.headers.get('x-ratelimit-remaining'), reset = +r.headers.get('x-ratelimit-reset') || 0;
-      if (r.ok) { if (rem !== null && +rem < 3) rawUntil = reset ? reset * 1000 : Date.now() + 6e5; return r.text(); }
-      if (r.status === 403 || r.status === 429) rawUntil = reset ? reset * 1000 : Date.now() + 6e5;
-      return raw();
-    }, raw);
-  }
-  var busy = {};
-  function poll(f) {
-    if (busy[f]) return; busy[f] = true;
-    get(f + '.json').then(function (t) {
-      busy[f] = false;
-      if (t === txt[f]) return;
-      txt[f] = t;
-      var j = JSON.parse(t);
-      if (part[f] && part[f].at && j.at && j.at < part[f].at) return;
-      part[f] = j;
-      if (f === 'main') cols = j.cols || cols;
-      if (part.main) {
-        ready = true;
-        try { localStorage.setItem(KEY, JSON.stringify(part)); } catch (e) {}
-        subs.forEach(fire);
+  /* Fresh data without a login: ask GitHub for the feed branch's newest commit (one tiny API call),
+     then read that exact commit's files from raw.githubusercontent.com, which never serves a stale copy
+     of a commit. GitHub allows 60 of those calls an hour per network, shared by every tab and app on
+     this site, so the pace follows the schedule: every minute or two while games are on (lined up just
+     after the moments updates land), every 10 minutes otherwise. If the hour's calls run out, it reads
+     the branch copy instead, which can be up to 5 minutes behind, until GitHub resets the count. */
+  var API = 'https://api.github.com/repos/' + OWNER + '/' + REPO + '/commits/' + BR;
+  var RAW = 'https://raw.githubusercontent.com/' + OWNER + '/' + REPO + '/';
+  var RK = 'gh-rate', sha = part.sha || null, busy = false, starts = null, timer = 0;
+  function rate() { try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; } }
+  function outOfCalls() { var r = rate(); return r && r.rem <= 2 && Date.now() < r.reset * 1000; }
+  function getSha() {
+    if (outOfCalls()) return Promise.resolve(null);
+    return fetch(API, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }).then(function (r) {
+      var rem = r.headers.get('x-ratelimit-remaining'), reset = r.headers.get('x-ratelimit-reset');
+      if (rem !== null && reset) try { localStorage.setItem(RK, JSON.stringify({ rem: +rem, reset: +reset })); } catch (e) {}
+      if (!r.ok) {
+        if ((r.status === 403 || r.status === 429) && reset) try { localStorage.setItem(RK, JSON.stringify({ rem: 0, reset: +reset })); } catch (e) {}
+        return null;
       }
-    }, function () { busy[f] = false; });
+      return r.text().then(function (t) { t = t.trim(); return /^[0-9a-f]{40}$/.test(t) ? t : null; });
+    }, function () { return null; });
   }
-  function tick() { poll('main'); poll('live'); }
-  tick();
-  var n = 0;
-  setInterval(function () {
-    n++;
-    var hidden = document.visibilityState === 'hidden';
-    if (hidden && n % 8) return;
-    poll('live');
-    if (n % 2 === 0) poll('main');
-  }, 15000);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') tick(); });
-  addEventListener('online', tick);
+  function getJ(ref, f) {
+    return fetch(RAW + ref + '/' + f, { cache: ref === BR ? 'no-store' : 'default' }).then(function (r) {
+      if (!r.ok) throw new Error(r.status); return r.json();
+    });
+  }
+  function poll() {
+    if (busy) return; busy = true;
+    getSha().then(function (s) {
+      if (s && s === sha && part.main) return;
+      var ref = s || BR;
+      return getJ(ref, 'live.json').then(function (L) {
+        if (part.live && L.at && part.live.at && L.at < part.live.at) return;
+        var needMain = !part.main || !L.mainv || L.mainv !== part.main.v;
+        return (needMain ? getJ(ref, 'main.json') : Promise.resolve(null)).then(function (M) {
+          if (M && !(part.main && M.at && part.main.at && M.at < part.main.at)) { part.main = M; cols = M.cols || cols; }
+          part.live = L;
+          if (s) { sha = s; part.sha = s; }
+          if (part.main) {
+            ready = true;
+            try { localStorage.setItem(KEY, JSON.stringify(part)); } catch (e) {}
+            subs.forEach(fire);
+          }
+        });
+      });
+    }).then(function () { busy = false; }, function () { busy = false; });
+  }
+  fetch('./static/schedule.json').then(function (r) { return r.json(); }).then(function (rows) {
+    starts = rows.map(function (r) { return Date.parse(r[1]); }).filter(function (x) { return x; });
+  }).catch(function () {});
+  function gameWindow(t) {
+    if (!starts) return true;
+    for (var i = 0; i < starts.length; i++) if (starts[i] - 6e5 <= t && t <= starts[i] + 5.5 * 36e5) return true;
+    return false;
+  }
+  function plan() {
+    clearTimeout(timer);
+    var t = Date.now(), wait;
+    if (!gameWindow(t)) wait = 6e5;
+    else {
+      var r = rate(), left = r ? Math.max(1, (r.reset * 1000 - t) / 6e4) : 60, rem = r ? r.rem : 60;
+      var step = (!r || t > r.reset * 1000 || rem - 4 >= left) ? 1 : 2;
+      if (outOfCalls()) step = 1;
+      var m = 6e4 * step, next = Math.floor(t / m) * m + m + 12000;
+      if (next - t > m) next -= m;
+      wait = next - t;
+    }
+    timer = setTimeout(function () { if (document.visibilityState !== 'hidden') poll(); plan(); }, wait);
+  }
+  poll(); plan();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { poll(); plan(); } });
+  addEventListener('online', function () { poll(); plan(); });
 })();
