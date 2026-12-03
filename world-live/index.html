@@ -416,7 +416,7 @@ function viewMatches(lgArg, dayArg){
 // ---------- Tables (one league at a time, with its matches and clubs) ----------
 function viewLeague(id, sub){
   setTab("tables");
-  if (!byLg[id]) id = ls.get("twl-tablelg") || "ntl";
+  if (!byLg[id] || id === "ncl") id = ls.get("twl-tablelg") || "ntl";
   if (!byLg[id]) id = "ntl";
   ls.set("twl-tablelg", id);
   var L = byLg[id], isT = id === "tua", T = isT ? byLg.ntl.second : null; sub = sub || "table";
@@ -448,7 +448,7 @@ function standingNote(doc){
 var clubLg = ls.get("twl-clublg") || "ntl";
 function viewClubs(lgArg){
   setTab("clubs");
-  if (lgArg && byLg[lgArg]){ clubLg = lgArg; ls.set("twl-clublg", clubLg); }
+  if (lgArg && byLg[lgArg] && lgArg !== "ncl"){ clubLg = lgArg; ls.set("twl-clublg", clubLg); }
   if (!byLg[clubLg]) clubLg = "ntl";
   V.innerHTML = '<div class="wrap"><div class="pagehead"><h1>Clubs</h1></div>' + pills(clubLg, function(x){ return "#/clubs/" + x; }) + '<section class="tight">' + clubGrid(byLg[clubLg].clubs) + '</section>' + foot() + '</div>';
 }
@@ -461,16 +461,16 @@ function clubGrid(list){
 function viewClub(id){
   setTab("clubs");
   var c = byId[id]; if (!c) return viewClubs();
-  var L = byLg[c.lg], rows = sortRows(L.clubs.map(function(x){ return rowFor(x.id, S.league[c.lg] && S.league[c.lg].rows); }));
+  var L = byLg[c.lg], isN = c.lg === "ncl", rows = sortRows(L.clubs.map(function(x){ return rowFor(x.id, S.league[c.lg] && S.league[c.lg].rows); }));
   var pos = rows.findIndex(function(r){ return r.id === id; }) + 1, me = rows[pos - 1];
   var fg = onColor(c.c1, c.c2);
   var h = '<div class="clubhero" style="--c1:' + c.c1 + ';--c2:' + c.c2 + ';--onc:' + fg + '"><div class="wrap">' + crest(c, 96).replace('class="crest"', 'class="crest big"') +
-    '<div><a class="back" href="#/tables/' + c.lg + '">' + esc(L.name) + '</a><h1>' + esc(c.name) + '</h1><div class="local">' + esc(c.local) + '</div></div></div></div>' +
+    '<div><a class="back" href="' + (isN ? "#/apex" : "#/tables/" + c.lg) + '">' + esc(isN ? "NCL · Apex League" : L.name) + '</a><h1>' + esc(c.name) + '</h1><div class="local">' + esc(c.local) + '</div></div></div></div>' +
     '<div class="wrap"><section class="tight"><div class="facts">' +
-    '<div class="fact"><span>Position</span><b>' + (me && me.gp ? pos + ' of ' + rows.length : '–') + '</b></div>' +
+    (isN ? '' : '<div class="fact"><span>Position</span><b>' + (me && me.gp ? pos + ' of ' + rows.length : '–') + '</b></div>' +
     '<div class="fact"><span>Points</span><b>' + me.pts + '</b></div>' +
-    '<div class="fact"><span>W-L-OTL-SOL-TIE</span><b>' + [me.w, me.l, me.otl, me.sol, me.tie].join("-") + '</b></div>' +
-    '<div class="fact"><span>Arena</span><b class="sm">' + esc(c.arena) + '<small>' + c.cap.toLocaleString("en-US") + ' seats</small></b></div>' +
+    '<div class="fact"><span>W-L-OTL-SOL-TIE</span><b>' + [me.w, me.l, me.otl, me.sol, me.tie].join("-") + '</b></div>') +
+    '<div class="fact"><span>Arena</span><b class="sm">' + esc(c.arena) + (c.cap ? '<small>' + c.cap.toLocaleString("en-US") + ' seats</small>' : '') + '</b></div>' +
     '</div></section><section><h2 class="sec">Matches</h2>' + clubGames(id) + '</section>' + foot() + '</div>';
   V.innerHTML = h;
 }
@@ -496,7 +496,7 @@ function hornArt(w){
 function viewApex(sub){
   setTab("apex");
   var A = D.apex; sub = sub || "table";
-  var doc = S.league.apex || {}, entrants = Array.isArray(doc.clubs) ? doc.clubs.filter(function(x){ return byId[x]; }) : [];
+  var doc = S.league.apex || {}, entrants = (Array.isArray(doc.clubs) && doc.clubs.length ? doc.clubs : (A.entrants || [])).filter(function(x){ return byId[x]; });
   var h = '<div class="apexhero"><div class="wrap">' + hornArt(84) + '<div><p class="eyebrow" style="color:var(--horn)">' + esc(A.local) + '</p><h1>Apex League</h1><p class="sub">36 clubs. One table. Two-leg knockouts for The Horn.</p></div></div></div>' +
     '<div class="wrap" style="margin-top:16px">' + seg([["matches","Matches"],["table","League phase"],["bracket","Knockouts"]], sub, "#/apex/", "Apex views");
   if (sub === "matches"){
@@ -569,6 +569,8 @@ Promise.all([fetch("static/clubs.json").then(function(r){ return r.json(); }), f
     byLg[L.id] = L; L.clubs.forEach(function(c){ c.lg = L.id; byId[c.id] = c; });
     if (L.second){ byLg.tua = { id:"tua", shield:"pacific", name:L.second.name, short:"TUA", country:L.country, clubs:L.second.clubs }; L.second.clubs.forEach(function(c){ c.lg = "tua"; byId[c.id] = c; }); }
   });
+  byLg.ncl = { id:"ncl", shield:"heater", name:"NCL", short:"NCL", country:"North America", clubs:(D.ncl && D.ncl.clubs) || [] };
+  byLg.ncl.clubs.forEach(function(c){ c.lg = "ncl"; byId[c.id] = c; });
   route(false);
   connect();
 }).catch(function(){ V.innerHTML = '<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Couldn’t load the clubs</h3><p style="margin:0">Check the connection and reload.</p></div></div>'; });
