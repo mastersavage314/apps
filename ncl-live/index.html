@@ -114,7 +114,8 @@ table.ts td:not(.t),table.ts th:not(.t){width:30%}
 .lead td:nth-child(2),.lead th:nth-child(2){text-align:left}
 /* desktop score cards, NHL.com-style (Nick Dec 3): time chip, name with record under it, moneyline before the game */
 .ml{display:none}
-@media(min-width:601px){
+/* same NHL-app card on phones too (Nick Dec 3) */
+@media all{
 .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
 .card{padding:16px 18px}
 .card .st{align-items:center;margin-bottom:10px}
@@ -127,6 +128,7 @@ table.ts td:not(.t),table.ts th:not(.t){width:30%}
 .card.pre .sc{display:none}
 }
 @media(max-width:600px){th,td{padding:7px 6px;font-size:13px}.tn{font-size:19px}.sc{font-size:25px}.li{grid-template-columns:minmax(0,1fr) auto}.li .d{grid-column:1/-1;min-width:0}}
+@media(max-width:600px){.cards{gap:14px}.card{padding:16px;border-radius:16px}.card .tn{font-size:22px}.ml{font-size:18px}.card .sc{font-size:28px}.card .st>span{font-size:11px}}
 </style>
 
 <header class="board g">
