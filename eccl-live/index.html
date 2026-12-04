@@ -168,7 +168,7 @@ h1{font-weight:900}.sc{font-weight:900}.tn{font-weight:800}
  </div>
  <div class="mkw" aria-hidden="true"><svg class="mk" viewBox="0 0 220 200"><rect x="96" y="120" width="10" height="80" fill="#9aa59e"/><rect x="114" y="120" width="10" height="80" fill="#9aa59e"/><path d="M30 14 Q70 2 110 14 Q150 2 190 14 L194 50 Q206 120 110 168 Q14 120 26 50 Z" fill="#fff"/><path d="M38 22 Q74 12 110 22 Q146 12 182 22 L186 52 Q196 114 110 158 Q24 114 34 52 Z" fill="#0b5d3b"/><path d="M36 58 H184" stroke="#fff" stroke-width="3"/><text x="110" y="48" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="900" font-size="20" fill="#fff" letter-spacing="2">FARM ROUTE</text><text x="110" y="112" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="900" font-size="46" fill="#fff">ECCL</text><text x="110" y="136" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="800" font-size="13" fill="#f2b705" letter-spacing="1.5">32 CLUBS</text></svg></div>
 </div><div class="ticker" id="ticker" aria-label="Live scores and latest finals"></div></div></header>
-<nav class="g"><div class="wrap tabs" id="tabs"><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#schedule">Schedule</a><a href="#myteam">My Team</a><a href="#teams">Teams</a><a href="#farm">Farm System</a></div></nav>
+<nav class="g"><div class="wrap tabs" id="tabs"><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#schedule">Schedule</a><a href="#myteam">My Team</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#farm">Farm System</a></div></nav>
 <main class="g"><div class="wrap" id="view"><p class="sub">Loading…</p></div></main>
 <script>window.__LG={lg:'ECCL',key:'eccl',po:4,cup:'Merrow Cup',icefall:'SUM',divs:{West:['Mountain','Frontier'],East:['North','Heartland']},code:k=>k};</script>
 <script>
@@ -236,7 +236,7 @@ function card(g){
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
   else{const s=s0;st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>${esc(s.t)}</b>`}
   const org=T(h).parent===C.icefall||T(a).parent===C.icefall;
-  return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}"><div class="st">${st}<span>${org?`<span class="tag">Icefall org</span> · `:''}${esc(r?'':T(h).arena)}</span></div>
+  return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}"><div class="st">${st}<span>${poTag(key)}${org?`<span class="tag">Icefall org</span> · `:''}${esc(r?'':T(h).arena)}</span></div>
   ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh,'a',od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa,'h',od[1])}${r?lineScore(r):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
 }
 function latestNight(){const ds=Object.keys(S.nights).filter(d=>(S.nights[d].games||[]).length).sort();return ds[ds.length-1]}
@@ -384,25 +384,63 @@ const PLN={
  thru(b){if(b&&b.thru)return b.thru;const m=/after \w+ (\w+) (\d+), (\d{4})/.exec((b&&b.title)||'');if(!m)return '';const d=new Date(`${m[1]} ${m[2]}, ${m[3]} 12:00 UTC`);return isNaN(d)?'':d.toISOString().slice(0,10)}
 };
 
+const SSN_VIS=5;
+/* WHOLE SEASON ON BOARD (Dec 4 2026; Nick: "If they're dependent on you, that's a problem and I want you to fix it."):
+   every 2026-27 game, regular season and playoffs, is locked and sits hidden in static/season/ (gzip, base64).
+   The page shows each game only as its own clock reaches it: score, shots, period, final, box, standings, bracket. */
+const SSN={fin:[],sfin:[],meta:null,base:null,sbase:null,days:{},req:{},pk:{},ptag:{}};
+async function ssnGet(f){const r=await fetch('static/season/'+f+'.txt');if(!r.ok)throw new Error(f);const t=(await r.text()).trim(),b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+function ssnDay(d){if(!d||!SSN.meta||SSN.days[d]||SSN.req[d]||!SSN.meta.dates.includes(d))return;SSN.req[d]=1;
+ ssnGet('d-'+d).then(a=>{const o={};a.forEach(p=>{o[`${p.date}_${p.away}_${p.home}`]=p});SSN.days[d]=o;render()}).catch(()=>{SSN.req[d]=0})}
+const ssnK=f=>`${f.date}_${f.away}_${f.home}`;
+const ssnClean=f=>{const o={};for(const k in f)if(k[0]!=='_')o[k]=f[k];return o};
+function ssnPlans(){return Object.assign({},...Object.values(SSN.days),S.plans)}
+function ssnFill(now,nights,fins,all,thru,seen,live){ // finals and live games straight from the locked season
+ if(!SSN.fin.length)return;for(const k in all)delete all[k];
+ for(const f of SSN.fin){const k=ssnK(f);if(!f._p)all[f.date]=(all[f.date]||0)+1;
+  if(now>=f._e){const n=nights[f.date]||(nights[f.date]={date:f.date,games:[]});if(!n.games.some(g=>g.away===f.away&&g.home===f.home))n.games.push(ssnClean(f));delete live[k];
+   if(!f._p&&f.date>thru&&!seen[k]){seen[k]=1;fins.push(Object.assign({end:f._e},ssnClean(f)))}}
+  else if(now>=f._d)ssnDay(f.date)}}
+function ssnSched(now){if(!SSN.meta||!S.sched0)return;const add=SSN.meta.rows.filter(r=>r[SSN_VIS]<=now);if(add.length!==S.poN||S.sched.length!==S.sched0.length+add.length){S.poN=add.length;S.sched=S.sched0.concat(add)}}
+function poTag(key){const t=SSN.ptag[key];if(!t||!SSN.meta)return '';const r=SSN.meta.po.rounds[+t[0].split('-')[1]];return r?`<span class="tag">${esc(r.name)} · G${esc(t[1])}</span> · `:''}
+function vPlayoffs(){const M=SSN.meta,now=Date.now();
+ if(!M)return `<h1>Playoffs</h1><p class="sub">Loading…</p>`;
+ const po=M.po,head=`<h1>Playoffs</h1>`;
+ if(now<po.open)return head+`<p class="sub">The ${esc(po.trophy)} playoffs start ${esc(fDate(po.start,{year:'numeric'}))}. The bracket fills in here the moment the regular season ends.</p>`;
+ const W={};SSN.fin.forEach(f=>{if(f._p&&now>=f._e){const w=W[f._p]||(W[f._p]={}),k=f.as>f.hs?f.away:f.home;w[k]=(w[k]||0)+1}});
+ let champ='';
+ const body=po.rounds.map((r,ri)=>{const vs=r.series.filter(s=>s.vis<=now);if(!vs.length)return '';
+  return `<h2>${esc(r.name)}</h2><div class="list">${vs.map(s=>{const w=W[s.id]||{},a=w[s.hi]||0,b=w[s.lo]||0,n=Math.floor(s.bo/2)+1,hi=Math.max(a,b),lo=Math.min(a,b),lead=a>b?s.hi:s.lo;
+   let txt;if(hi>=n){txt=`${T(lead).city} wins ${hi}-${lo}`;if(ri===po.rounds.length-1)champ=`<div class="empty"><b>${esc(T(lead).name)}</b> win the ${esc(po.trophy)}, ${hi}-${lo}.</div>`}
+   else if(a===b)txt=a?`Tied ${a}-${a}`:'Game 1 up next';else txt=`${T(lead).city} leads ${hi}-${lo}`;
+   const sd=x=>x?`(${esc(x)}) `:'';
+   return `<div class="li"><span class="d">${esc(s.div||(s.conf==='Final'?'':s.conf)||'')}</span><span class="m">${sd(s.hs)}${logo(s.hi,20)} ${esc(T(s.hi).city)} vs ${sd(s.ls)}${logo(s.lo,20)} ${esc(T(s.lo).city)} <span class="sub">· best of ${esc(s.bo)}</span></span><span class="r"><b>${esc(txt)}</b></span></div>`}).join('')}</div>`}).join('');
+ return head+`<p class="sub">${esc(po.trophy)} playoffs. Each series shows up once its teams are set; series scores count finals only.</p>`+champ+body}
+Promise.all(['sfin','sbase'].map(ssnGet)).then(([f,b])=>{SSN.sfin=f;SSN.sbase=b;render()}).catch(()=>{});
+Promise.all(['fin','meta','base'].map(ssnGet)).then(([f,m,b])=>{SSN.fin=f;SSN.meta=m;SSN.base=b;
+ f.forEach(x=>{if(x._p){const k=ssnK(x);SSN.pk[k]=1;SSN.ptag[k]=[x._p,x._g]}});ssnDay(todayET());render()}).catch(()=>{});
 S.plans={};S.plansis={};S.dbLive={};S.dbNights={};S.dbStand=null;S.dbSister=null;S.vsig='';
 function sync(){const now=Date.now(),live=Object.assign({},S.dbLive),nights={};
  for(const d in S.dbNights)nights[d]={date:d,games:(S.dbNights[d].games||[]).slice()};
- const thru=PLN.thru(S.dbStand),fins=[],all={};
- Object.values(S.plans).forEach(p=>{const k=`${p.date}_${p.away}_${p.home}`;all[p.date]=(all[p.date]||0)+1;
-  if(PLN.done(p,now)){const n=nights[p.date]||(nights[p.date]={date:p.date,games:[]});if(!n.games.some(g=>g.away===p.away&&g.home===p.home))n.games.push(Object.assign({},p.fin));delete live[k];if(p.date>thru)fins.push(Object.assign({end:p.drop+p.len*60000},p.fin))}
+ ssnSched(now);const PP=ssnPlans();S.P=PP;const base=S.dbStand||SSN.base,thru=PLN.thru(base),fins=[],all={},seen={};
+ Object.values(PP).forEach(p=>{const k=`${p.date}_${p.away}_${p.home}`;all[p.date]=(all[p.date]||0)+1;
+  if(PLN.done(p,now)){const n=nights[p.date]||(nights[p.date]={date:p.date,games:[]});if(!n.games.some(g=>g.away===p.away&&g.home===p.home))n.games.push(Object.assign({},p.fin));delete live[k];if(p.date>thru&&!SSN.pk[k]&&!seen[k]){seen[k]=1;fins.push(Object.assign({end:p.drop+p.len*60000},p.fin))}}
   else{const v=PLN.live(p,now);if(v)live[k]=v;else delete live[k]}});
+ ssnFill(now,nights,fins,all,thru,seen,live);
  fins.sort((a,b)=>a.end-b.end);
- const sthru=PLN.thru(S.dbSister),sf=[],sall={};
- Object.values(S.plansis).forEach(x=>{(x.g||[]).forEach(r=>{sall[x.date]=(sall[x.date]||0)+1;if(x.date>sthru&&now>=r[5])sf.push({date:x.date,away:r[0],home:r[1],as:r[2],hs:r[3],dec:r[4],end:r[5]})})});
+ const sbase=S.dbSister||SSN.sbase,sthru=PLN.thru(sbase),sf=[],sall={},sseen={};
+ Object.values(S.plansis).forEach(x=>{(x.g||[]).forEach(r=>{const k=`${x.date}_${r[0]}_${r[1]}`;if(!SSN.sfin.length)sall[x.date]=(sall[x.date]||0)+1;if(x.date>sthru&&now>=r[5]&&!sseen[k]){sseen[k]=1;sf.push({date:x.date,away:r[0],home:r[1],as:r[2],hs:r[3],dec:r[4],end:r[5]})}})});
+ SSN.sfin.forEach(r=>{const k=`${r[0]}_${r[1]}_${r[2]}`;sall[r[0]]=(sall[r[0]]||0)+1;if(r[0]>sthru&&now>=r[6]&&!sseen[k]){sseen[k]=1;sf.push({date:r[0],away:r[1],home:r[2],as:r[3],hs:r[4],dec:r[5],end:r[6]})}});
  sf.sort((a,b)=>a.end-b.end);
- S.live=live;S.nights=nights;S.stand=PLN.stand(S.dbStand,fins,all,false);S.sister=PLN.stand(S.dbSister,sf,sall,false);
+ S.live=live;S.nights=nights;S.stand=PLN.stand(base,fins,all,false);S.sister=PLN.stand(sbase,sf,sall,false);
  return Object.keys(live).sort().map(k=>{const x=live[k];return [k,x.as,x.hs,x.sa,x.sh,x.st].join()}).join('|')+'#'+fins.length+'#'+sf.length+'#'+Object.values(nights).reduce((t,n)=>t+(n.games||[]).length,0)}
 function render(){
   S.vsig=sync();
   const h=(location.hash||'#scores').slice(1);const view=document.getElementById('view');
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(h.startsWith('team-')?'teams':h)));
   if(!S.sched.length){view.innerHTML='<p class="sub">Loading the schedule…</p>';return}
-  view.innerHTML=h==='standings'?vStandings():h==='schedule'?vSchedule():h==='teams'?vTeams():h==='farm'?vFarm():h==='myteam'?vMyTeam():h.startsWith('team-')?vTeam(h.slice(5)):vScores();
+  view.innerHTML=h==='standings'?vStandings():h==='schedule'?vSchedule():h==='teams'?vTeams():h==='playoffs'?vPlayoffs():h==='farm'?vFarm():h==='myteam'?vMyTeam():h.startsWith('team-')?vTeam(h.slice(5)):vScores();
   const sel=document.getElementById('schTeam');if(sel)sel.onchange=()=>{S.schTeam=sel.value;render()};
   ticker();
   const u=document.getElementById('upd');if(S.stand)u.textContent='Standings '+S.stand.title.replace(/^.*standings, /,'');
@@ -424,12 +462,12 @@ addEventListener('hashchange',()=>{render()});
 {const z=document.getElementById('tzSel');z.innerHTML=TZS.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join('');z.value=tz;z.onchange=()=>{tz=z.value;ls.set(K('tz'),tz);render()}}
 
 fetch('static/logos.json').then(r=>r.json()).then(l=>{S.logos=l;const sp=document.createElement('div');sp.setAttribute('aria-hidden','true');sp.style.cssText='position:absolute;width:0;height:0;overflow:hidden';sp.innerHTML='<svg xmlns="http://www.w3.org/2000/svg">'+Object.keys(l).map(k=>'<symbol id="lg-'+k+'" viewBox="0 0 100 100">'+l[k].svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</symbol>').join('')+'</svg>';document.body.appendChild(sp);render()}).catch(()=>{});
-Promise.all(['teams','schedule','sister','ncl'].map(f=>fetch('static/'+f+'.json').then(r=>r.json()))).then(([t,s,si,n])=>{S.teams=t;S.sched=s;S.sis=si;S.ncl=n;render()}).catch(()=>{document.getElementById('view').innerHTML='<div class="empty">The schedule did not load. Try reopening the page.</div>'});
+Promise.all(['teams','schedule','sister','ncl'].map(f=>fetch('static/'+f+'.json').then(r=>r.json()))).then(([t,s,si,n])=>{S.teams=t;S.sched0=s;S.sched=s.slice();S.sis=si;S.ncl=n;render()}).catch(()=>{document.getElementById('view').innerHTML='<div class="empty">The schedule did not load. Try reopening the page.</div>'});
 
 (async()=>{
   const timer=setTimeout(()=>{if(S.db==='wait'){S.db='slow';render()}},10000);
   let db=null;try{db=await claude.use('db')}catch(e){}
-  if(!db){S.db=null;clearTimeout(timer);render();document.getElementById('upd').textContent='Live data unavailable here';return}
+  if(!db){S.db=null;clearTimeout(timer);render();return}
   S.db=db;
   const done=()=>clearTimeout(timer);
   db.collection('nights').onSnapshot(q=>{done();S.dbNights={};q.docs.forEach(d=>{const x=d.data()||{},dt=x.date||d.id.slice(0,10),n=S.dbNights[dt]||(S.dbNights[dt]={date:dt,games:[]});(x.games||[]).forEach(g=>{if(!n.games.some(o=>o.away===g.away&&o.home===g.home))n.games.push(g)})});render()},()=>{done()});

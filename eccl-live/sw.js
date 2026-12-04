@@ -1,8 +1,8 @@
 /* ECCL Live: offline support. The app and its schedule are saved on the first visit;
    live scores always come fresh from the feed and are never served from this cache. */
-const CACHE = 'eccl-live-bd9ab61fde';
+const CACHE = 'eccl-live-e840be9126';
 const CORE = ['./', './index.html', './feed.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
-  './icons/apple-touch-icon.png', './icons/favicon-32.png', './static/logos.json', './static/ncl.json', './static/schedule.json', './static/sister.json', './static/teams.json'];
+  './icons/apple-touch-icon.png', './icons/favicon-32.png', './static/logos.json', './static/ncl.json', './static/schedule.json', './static/sister.json', './static/teams.json', './static/season/meta.txt', './static/season/fin.txt', './static/season/base.txt', './static/season/sfin.txt', './static/season/sbase.txt'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

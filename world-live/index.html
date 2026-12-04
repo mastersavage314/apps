@@ -208,6 +208,13 @@ a.mhead:hover{color:var(--ink)}
 /* room for macron vowels in big display type */
 .mac{margin-right:.02em}
 footer{color:var(--muted);font-size:13px;padding:28px 0 40px;border-top:1px solid var(--line);margin-top:40px}
+.favrow{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.favtile{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c1);text-decoration:none;color:inherit;min-width:0}
+.favtile span{min-width:0}.favtile b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.favtile small{color:var(--muted);font-size:13px}.favtile .live{color:var(--down)}
+.fstar{color:#D9A400;font-size:14px;margin:0 4px}
+.match.is-fav{background:linear-gradient(90deg,rgba(217,164,0,.08),transparent 60%)}
+.rdtag{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.starbtn{margin-top:10px;font:600 13px/1 inherit;padding:8px 12px;border-radius:999px;border:1px solid currentColor;background:transparent;color:var(--onc,inherit);cursor:pointer}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .dbstate{font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
 .dbstate i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
@@ -347,6 +354,7 @@ function seg(items, cur, base, label){
 
 // ---------- games: fixtures from the schedule, live and finals from the feed ----------
 function allGames(){
+  if (S.ssnGames) return S.ssnGames.filter(function(x){ return byId[x.away] && byId[x.home]; });
   var map = {}, out = [];
   function key(g){ return (g.date || "") + "|" + g.away + "|" + g.home; }
   function put(g){ var k = key(g); if (map[k]) Object.assign(map[k], g); else { map[k] = g; out.push(g); } }
@@ -371,10 +379,11 @@ function matchRow(x){
       (x.state === "live" ? esc((x.per || "Live") + (x.clock ? " " + x.clock : "")) : "Final" + (x.res && x.res !== "R" ? " · " + esc(x.res) : "")) + '</small>';
   }
   var aw = x.state !== "pre" && as > hs, hw = x.state !== "pre" && hs > as, done = x.state === "final";
-  return '<div class="match' + (x.state === "live" ? " is-live" : "") + '">' +
-    '<a class="tm away' + (done && !aw ? " lose" : "") + '" href="#/club/' + esc(a.id) + '"><span class="nm">' + esc(a.name) + '</span><span class="cd">' + esc(a.code) + '</span>' + crest(a, 28) + '</a>' +
+  var star = function(c){ return isFav(c.id) ? '<span class="fstar" aria-label="My club">★</span>' : ""; };
+  return '<div class="match' + (x.state === "live" ? " is-live" : "") + (isFav(x.away) || isFav(x.home) ? " is-fav" : "") + '">' + (x.rd ? '<div class="rdtag">' + esc(x.rd + (x.gno ? (x.leg ? " · Leg " + x.gno : x.sid && /asc/.test(x.sid) && !/-2-/.test(x.sid) ? " · Game " + x.gno : "") : "")) + '</div>' : "") +
+    '<a class="tm away' + (done && !aw ? " lose" : "") + '" href="#/club/' + esc(a.id) + '">' + star(a) + '<span class="nm">' + esc(a.name) + '</span><span class="cd">' + esc(a.code) + '</span>' + crest(a, 28) + '</a>' +
     '<div class="mid">' + mid + '</div>' +
-    '<a class="tm home' + (done && !hw ? " lose" : "") + '" href="#/club/' + esc(b.id) + '">' + crest(b, 28) + '<span class="nm">' + esc(b.name) + '</span><span class="cd">' + esc(b.code) + '</span></a></div>';
+    '<a class="tm home' + (done && !hw ? " lose" : "") + '" href="#/club/' + esc(b.id) + '">' + crest(b, 28) + '<span class="nm">' + esc(b.name) + '</span><span class="cd">' + esc(b.code) + '</span>' + star(b) + '</a></div>';
 }
 function matchList(games, groupBy){
   if (groupBy === "league"){
@@ -389,7 +398,7 @@ function matchList(games, groupBy){
   games.forEach(function(g){ (byDay[g.date] = byDay[g.date] || []).push(g); });
   return Object.keys(byDay).sort().map(function(d){ return '<div class="mgroup"><div class="mhead"><span>' + esc(dayLabel(d, true)) + '</span></div>' + sortGames(byDay[d]).map(matchRow).join("") + '</div>'; }).join("");
 }
-function sortGames(list){ var rank = { live:0, pre:1, final:2 }; return list.slice().sort(function(a,b){ return (rank[a.state] - rank[b.state]) || String(a.at || "").localeCompare(String(b.at || "")); }); }
+function sortGames(list){ var rank = { live:0, pre:1, final:2 }, fv = function(g){ return isFav(g.away) || isFav(g.home) ? 0 : 1; }; return list.slice().sort(function(a,b){ return (fv(a) - fv(b)) || (rank[a.state] - rank[b.state]) || String(a.at || "").localeCompare(String(b.at || "")); }); }
 function noGames(what){ return '<div class="empty"><h3>No matches yet</h3><p style="margin:0">' + esc(what) + '</p></div>'; }
 var NO_SCHED = "The " + "2026-27 overseas schedules aren’t out yet. Fixtures, live scores and finals land here as soon as they are.";
 
@@ -403,7 +412,7 @@ function viewMatches(lgArg, dayArg){
   var t = today(), day = dayArg || matchDay;
   if (!day || days.indexOf(day) < 0) day = days.filter(function(d){ return d >= t; })[0] || days[days.length - 1];
   matchDay = day;
-  var h = '<div class="wrap"><div class="pagehead"><h1>Matches</h1></div>' + pills(matchLg, function(id){ return "#/matches/" + id; }, { all:1, apex:1 });
+  var h = '<div class="wrap"><div class="pagehead"><h1>Matches</h1></div>' + (matchLg === "all" ? favStrip() : "") + pills(matchLg, function(id){ return "#/matches/" + id; }, { all:1, apex:1 });
   if (!days.length) h += noGames(SCHED_READY ? "No matches for this league yet." : NO_SCHED);
   else {
     h += '<div class="days" role="group" aria-label="Pick a day">' + days.map(function(d){ return '<a href="#/matches/' + matchLg + '/' + d + '"' + (d === day ? ' aria-current="page"' : '') + '>' + esc(dayLabel(d)) + '</a>'; }).join("") + '</div>';
@@ -422,8 +431,10 @@ function viewLeague(id, sub){
   var L = byLg[id], isT = id === "tua", T = isT ? byLg.ntl.second : null; sub = sub || "table";
   var h = '<div class="wrap"><div class="pagehead"><h1>Tables</h1></div>' + pills(id, function(x){ return "#/tables/" + x + "/" + sub; }) +
     '<div class="lhead">' + leagueMark(L, 44) + '<div><h2>' + esc(L.name) + '</h2><p class="eyebrow">' + esc(isT ? "NTL second division" : L.country) + '</p></div></div>' +
-    seg([["table","Table"],["matches","Matches"],["clubs","Clubs"]], sub, "#/tables/" + id + "/", "League views");
-  if (sub === "matches"){
+    seg([["table","Table"]].concat(id === "ntl" ? [["ascent","The Ascent"]] : []).concat([["matches","Matches"],["clubs","Clubs"]]), sub, "#/tables/" + id + "/", "League views");
+  if (sub === "ascent" && id === "ntl"){
+    h += viewAscent();
+  } else if (sub === "matches"){
     var gs = allGames().filter(function(g){ return lgOf(g) === id; });
     h += '<section class="tight">' + (gs.length ? matchList(trimGames(gs, 2, 4), "day") + '<p class="note">Last two and next four matchdays. Every day is on the Matches tab.</p>' : noGames(NO_SCHED)) + '</section>';
   } else if (sub === "clubs"){
@@ -455,7 +466,7 @@ function viewClubs(lgArg){
 function clubGrid(list){
   return '<div class="clubs">' + list.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).map(function(c){
     return '<a class="clubtile" href="#/club/' + esc(c.id) + '" style="--c1:' + c.c1 + ';--c2:' + c.c2 + '">' + crest(c, 40) + '<span style="min-width:0"><b>' + esc(c.name) + '</b><small>' + esc(c.arena) + '</small></span>' +
-      (c.new ? '<span class="chip plain sm">New 27-28</span>' : '') + '</a>';
+      (c.new ? '<span class="chip plain sm">New 27-28</span>' : '') + (isFav(c.id) ? '<span class="fstar" aria-label="My club">★</span>' : '') + '</a>';
   }).join("") + '</div>';
 }
 function viewClub(id){
@@ -465,7 +476,7 @@ function viewClub(id){
   var pos = rows.findIndex(function(r){ return r.id === id; }) + 1, me = rows[pos - 1];
   var fg = onColor(c.c1, c.c2);
   var h = '<div class="clubhero" style="--c1:' + c.c1 + ';--c2:' + c.c2 + ';--onc:' + fg + '"><div class="wrap">' + crest(c, 96).replace('class="crest"', 'class="crest big"') +
-    '<div><a class="back" href="' + (isN ? "#/apex" : "#/tables/" + c.lg) + '">' + esc(isN ? "NCL · Apex League" : L.name) + '</a><h1>' + esc(c.name) + '</h1><div class="local">' + esc(c.local) + '</div></div></div></div>' +
+    '<div><a class="back" href="' + (isN ? "#/apex" : "#/tables/" + c.lg) + '">' + esc(isN ? "NCL · Apex League" : L.name) + '</a><h1>' + esc(c.name) + '</h1><button type="button" class="starbtn" data-fav="' + esc(c.id) + '" aria-pressed="' + isFav(c.id) + '">' + (isFav(c.id) ? "★ My club" : "☆ Add to my clubs") + '</button><div class="local">' + esc(c.local) + '</div></div></div></div>' +
     '<div class="wrap"><section class="tight"><div class="facts">' +
     (isN ? '' : '<div class="fact"><span>Position</span><b>' + (me && me.gp ? pos + ' of ' + rows.length : '–') + '</b></div>' +
     '<div class="fact"><span>Points</span><b>' + me.pts + '</b></div>' +
@@ -501,7 +512,7 @@ function hornArt(w){
 function viewApex(sub){
   setTab("apex");
   var A = D.apex; sub = sub || "table";
-  var doc = S.league.apex || {}, entrants = (Array.isArray(doc.clubs) && doc.clubs.length ? doc.clubs : (A.entrants || [])).filter(function(x){ return byId[x]; });
+  var doc = S.league.apex || {}, entrants = (Array.isArray(doc.clubs) && doc.clubs.length ? doc.clubs : (Array.isArray(A.entrants) ? A.entrants : [])).filter(function(x){ return byId[x]; });
   var h = '<div class="apexhero"><div class="wrap">' + hornArt(84) + '<div><p class="eyebrow" style="color:var(--horn)">' + esc(A.local) + '</p><h1>Apex League</h1><p class="sub">36 clubs. One table. Two-leg knockouts for The Horn.</p></div></div></div>' +
     '<div class="wrap" style="margin-top:16px">' + seg([["matches","Matches"],["table","League phase"],["bracket","Knockouts"]], sub, "#/apex/", "Apex views");
   if (sub === "matches"){
@@ -521,7 +532,9 @@ function viewApex(sub){
   } else {
     var KO = doc.ko || {};
     var rounds = [["Playoff", 8], ["Round of 16", 8], ["Quarterfinals", 4], ["Semifinals", 2], ["Final", 1]];
-    h += '<section class="tight"><div class="bracket">' + rounds.map(function(R, ri){
+    var champ = "";
+    if (SSN.meta){ var fin = SSN.meta.po.apex.rounds[4].series[0], xs = ssnSeries("apex", Date.now())[fin.id]; if (xs && xs.n) champ = '<div class="empty" style="margin-bottom:14px"><h3>' + esc(byId[xs.last].name) + ' win ' + esc(A.trophy) + '</h3></div>'; }
+    h += '<section class="tight">' + champ + '<div class="bracket">' + rounds.map(function(R, ri){
       var ties = (KO[ri] || []), cells = "";
       for (var t = 0; t < R[1]; t++){ var T = ties[t] || {}, a = byId[T.a], b = byId[T.b];
         cells += '<div class="tie' + (R[1] === 1 ? " final" : "") + '"><div>' + (a ? '<span>' + crest(a, 18) + esc(a.code) + '</span><b>' + esc(T.as == null ? "" : T.as) + '</b>' : '<span class="tbd">TBD</span>') + '</div><div>' + (b ? '<span>' + crest(b, 18) + esc(b.code) + '</span><b>' + esc(T.bs == null ? "" : T.bs) + '</b>' : '<span class="tbd">TBD</span>') + '</div></div>'; }
@@ -553,6 +566,7 @@ function fixMacrons(el){
 }
 function route(keepScroll){
   if (!D) return;
+  ssnSync();
   var p = (location.hash || "#/").slice(2).split("/");
   var key = location.hash;
   if (p[0] === "tables" || p[0] === "league") viewLeague(p[1], p[2]);
@@ -566,6 +580,147 @@ function route(keepScroll){
   lastRoute = key;
 }
 addEventListener("hashchange", function(){ route(false); });
+V.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-fav]"); if (b) toggleFav(b.getAttribute("data-fav")); });
+
+// ---------- WHOLE SEASON ON BOARD (Dec 4 2026; Nick: "If they're dependent on you, that's a problem and I want you to fix it.") ----------
+// Every 2026-27 overseas game (nine leagues, The Ascent, the Apex League and its knockouts) is locked and sits hidden in
+// static/season/ (gzip, base64). The app shows each game only as its own clock reaches it, and builds the tables itself.
+var FAV_LOCKED = ["val-alt","eis-eld","gel-mar","giv-val","cos-por","ijs-hav","ver-pla","qas-rab","ntl-fmi"];
+function favs(){ try { var v = JSON.parse(ls.get("twl-favs") || "null"); if (Array.isArray(v)) return v; } catch(e){} return FAV_LOCKED.slice(); }
+function isFav(id){ return favs().indexOf(id) >= 0; }
+function toggleFav(id){ var f = favs(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); ls.set("twl-favs", JSON.stringify(f)); route(true); }
+var SSN = { fx:null, meta:null, days:{}, req:{}, sig:"", byId:{} };
+function ssnGet(f){
+  return fetch("static/season/" + f + ".txt").then(function(r){ if (!r.ok) throw new Error(f); return r.text(); }).then(function(t){
+    var b = Uint8Array.from(atob(t.trim()), function(c){ return c.charCodeAt(0); });
+    return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }).then(JSON.parse);
+}
+function ssnDay(d){
+  if (!d || !SSN.meta || SSN.days[d] || SSN.req[d] || SSN.meta.dates.indexOf(d) < 0) return;
+  SSN.req[d] = 1;
+  ssnGet("d-" + d).then(function(a){ var o = {}; a.forEach(function(p){ o[p.id] = p; }); SSN.days[d] = o; redraw(); }, function(){ SSN.req[d] = 0; });
+}
+var SEGNAME = { "1":"P1", "INT1":"1st Int", "2":"P2", "HALF":"Halftime", "3":"P3", "INT3":"3rd Int", "4":"P4", "OT":"OT", "SO":"Shootout" };
+function ssnLive(f, now){
+  var p = (SSN.days[f.date] || {})[f.id];
+  if (!p) { ssnDay(f.date); return { as:0, hs:0, per:"Live", wait:1 }; }
+  var t = (now - p.drop) / 60000, a = 0, h = 0, s = null;
+  p.ev.forEach(function(e){ if (e[0] <= t){ if (e[1] === 0) a += e[2]; else h += e[2]; } });
+  p.seg.forEach(function(x){ if (t >= x[1] && t < x[2]) s = x; });
+  var o = { as:a, hs:h, per: s ? SEGNAME[s[0]] || s[0] : "Live", clock:"" };
+  if (s && /^[1-4]$/.test(s[0])){ var left = Math.max(0, Math.round(900 * (1 - (t - s[1]) / (s[2] - s[1])))); o.clock = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); }
+  return o;
+}
+function ssnGames(now){
+  var out = [];
+  SSN.fx.forEach(function(f){
+    if (f._v && f._v > now) return;
+    var g = { id:f.id, lg:f.lg, date:f.date, away:f.away, home:f.home, at:f.at, arena:f.arena, rd:f.rd, leg:f.leg, sid:f._p, gno:f._g };
+    if (now >= f._e){ g.state = "final"; g.as = f.as; g.hs = f.hs; g.res = f.res; }
+    else if (now >= f._d){ var L = ssnLive(f, now); g.state = "live"; g.as = L.as; g.hs = L.hs; g.per = L.per; g.clock = L.clock; }
+    else g.state = "pre";
+    out.push(g);
+  });
+  return out;
+}
+function ssnTables(now){
+  var T = {}, last = {}, nfin = 0;
+  function row(lg, id){ var t = T[lg] || (T[lg] = {}); return t[id] || (t[id] = { gp:0, w:0, otw:0, sow:0, l:0, otl:0, sol:0, tie:0, pf:0, pa:0, pts:0, form:"" }); }
+  SSN.fx.forEach(function(f){
+    if (f._p || now < f._e) return; nfin++;
+    var lg = f.lg; if (!last[lg] || f._e > last[lg]) last[lg] = f._e;
+    [[f.away, f.as, f.hs], [f.home, f.hs, f.as]].forEach(function(x){
+      var r = row(lg, x[0]), me = x[1], op = x[2]; r.gp++; r.pf += me; r.pa += op;
+      if (f.res === "TIE"){ r.tie++; r.pts += 1; r.form += "T"; }
+      else if (me > op){ if (f.res === "OT"){ r.otw++; r.pts += 3; } else if (f.res === "SO"){ r.sow++; r.pts += 2; } else { r.w++; r.pts += 4; } r.form += "W"; }
+      else if (f.res === "R"){ r.l++; r.form += "L"; }
+      else { if (f.res === "OT") r.otl++; else r.sol++; r.pts += 1; r.form += "O"; }
+    });
+  });
+  var L = {};
+  Object.keys(byLg).forEach(function(k){ L[k] = { rows: T[k] || {}, at: last[k] ? new Date(last[k]).toISOString() : null }; });
+  L.apex = { rows: T.apex || {}, at: last.apex ? new Date(last.apex).toISOString() : null, clubs: SSN.meta.ent, ko: ssnKO(now) };
+  return { L:L, n:nfin };
+}
+function ssnSeries(comp, now){ // per series: wins (best-of) or aggregate (two legs), legs played
+  var W = {};
+  SSN.fx.forEach(function(f){
+    if (!f._p || now < f._e) return;
+    var s = W[f._p] || (W[f._p] = { w:{}, agg:{}, n:0 }); s.n++;
+    s.agg[f.away] = (s.agg[f.away] || 0) + f.as; s.agg[f.home] = (s.agg[f.home] || 0) + f.hs;
+    var win = f.as > f.hs ? f.away : f.home; s.w[win] = (s.w[win] || 0) + 1; s.last = win;
+  });
+  return W;
+}
+function ssnKO(now){
+  var W = ssnSeries("apex", now), KO = {};
+  SSN.meta.po.apex.rounds.forEach(function(r, ri){
+    KO[ri] = r.series.filter(function(s){ return s.vis <= now; }).map(function(s){ var x = W[s.id] || { agg:{}, n:0 };
+      return { a:s.hi, b:s.lo, as: x.n ? x.agg[s.hi] || 0 : null, bs: x.n ? x.agg[s.lo] || 0 : null }; });
+  });
+  return KO;
+}
+function ssnSync(){
+  if (!SSN.fx || !D) return;
+  var now = Date.now(), t = ssnTables(now);
+  S.league = t.L; S.ssnGames = ssnGames(now);
+  SCHED_READY = true;
+}
+function koWinner(s, x, legs){ // who has won a tie, if it's over
+  if (!x) return null;
+  if (s.bo){ var need = Math.floor(s.bo / 2) + 1; if ((x.w[s.hi] || 0) >= need) return s.hi; if ((x.w[s.lo] || 0) >= need) return s.lo; return null; }
+  return x.n >= legs ? x.last : null;
+}
+function viewAscent(){
+  var M = SSN.meta, now = Date.now();
+  if (!M) return '<section class="tight"><p class="note">Loading…</p></section>';
+  var po = M.po.ntl;
+  if (now < po.open) return '<section class="tight"><div class="empty"><h3>The Ascent</h3><p style="margin:0">The top 8 play for ' + esc(po.trophy) + ' once the regular season ends. Quarterfinals best of 5, semifinals best of 7, then The Summit at Te Fare Nui. The bracket fills in here the moment the table is final.</p></div></section>';
+  return '<section class="tight">' + bracketList(po, ssnSeries("ntl", now), now, function(){ return 1; }) + '</section>';
+}
+function bracketList(po, W, now, legsOf){
+  var champ = "", body = po.rounds.map(function(r, ri){
+    var vs = r.series.filter(function(s){ return s.vis <= now; }); if (!vs.length) return "";
+    return '<h2 class="sec">' + esc(r.name) + '</h2><div class="mgroup">' + vs.map(function(s){
+      var x = W[s.id], a = byId[s.hi], b = byId[s.lo], win = koWinner(s, x, legsOf(r, s)), txt;
+      if (s.bo && s.bo > 1){ var wa = x ? x.w[s.hi] || 0 : 0, wb = x ? x.w[s.lo] || 0 : 0;
+        txt = win ? byId[win].name + " win " + Math.max(wa, wb) + "-" + Math.min(wa, wb) : !x ? "Game 1 up next" : wa === wb ? "Tied " + wa + "-" + wb : byId[wa > wb ? s.hi : s.lo].name + " lead " + Math.max(wa, wb) + "-" + Math.min(wa, wb); }
+      else if (s.bo === 1){ txt = win ? byId[win].name + " win" : "Up next"; }
+      else { var ga = x ? x.agg[s.hi] || 0 : 0, gb = x ? x.agg[s.lo] || 0 : 0;
+        txt = win ? byId[win].name + " win " + Math.max(ga, gb) + "-" + Math.min(ga, gb) + " on aggregate" : !x ? "First leg up next" : "Aggregate " + ga + "-" + gb + " after leg 1"; }
+      if (win && ri === po.rounds.length - 1) champ = '<div class="empty" style="margin-bottom:14px"><h3>' + esc(byId[win].name) + ' win ' + esc(po.trophy) + '</h3></div>';
+      var sd = function(n){ return n ? '<span class="cd">' + esc(n) + '</span> ' : ""; };
+      return '<div class="match"><a class="tm away" href="#/club/' + esc(a.id) + '">' + sd(s.hs) + '<span class="nm">' + esc(a.name) + '</span><span class="cd">' + esc(a.code) + '</span>' + crest(a, 28) + '</a>' +
+        '<div class="mid"><small>' + esc(s.bo ? (s.bo > 1 ? "Best of " + s.bo : "One game") : "Two legs") + '</small></div>' +
+        '<a class="tm home" href="#/club/' + esc(b.id) + '">' + crest(b, 28) + '<span class="nm">' + esc(b.name) + '</span><span class="cd">' + esc(b.code) + '</span> ' + sd(s.ls) + '</a></div>' +
+        '<p class="note" style="margin:4px 14px 10px">' + esc(txt) + '</p>';
+    }).join("") + '</div>';
+  }).join("");
+  return champ + body;
+}
+function favStrip(){
+  var f = favs().filter(function(id){ return byId[id]; }); if (!f.length) return "";
+  var gs = S.ssnGames || [], now = today();
+  return '<section class="tight favs"><h2 class="sec">★ My clubs</h2><div class="favrow">' + f.map(function(id){
+    var c = byId[id], mine = gs.filter(function(g){ return g.away === id || g.home === id; });
+    var live = mine.filter(function(g){ return g.state === "live"; })[0], last = mine.filter(function(g){ return g.state === "final"; }).slice(-1)[0], next = mine.filter(function(g){ return g.state === "pre"; })[0], line;
+    function opp(g){ var o = byId[g.away === id ? g.home : g.away]; return (g.away === id ? "at " : "vs ") + o.code; }
+    if (live) line = '<b class="live">' + esc(opp(live)) + ' · ' + live[live.away === id ? "as" : "hs"] + '-' + live[live.away === id ? "hs" : "as"] + '</b>';
+    else if (last && (!next || last.date >= now)) line = esc(opp(last)) + ' · ' + (last[last.away === id ? "as" : "hs"] > last[last.away === id ? "hs" : "as"] ? "W " : last.res === "TIE" ? "T " : "L ") + last[last.away === id ? "as" : "hs"] + '-' + last[last.away === id ? "hs" : "as"];
+    else if (next) line = esc(opp(next)) + ' · ' + esc(dayLabel(next.date));
+    else line = "";
+    return '<a class="favtile" href="#/club/' + esc(id) + '" style="--c1:' + c.c1 + '">' + crest(c, 34) + '<span><b>' + esc(c.name) + '</b><small>' + line + '</small></span></a>';
+  }).join("") + '</div></section>';
+}
+Promise.all(["fx", "meta"].map(ssnGet)).then(function(r){
+  SSN.fx = r[0]; SSN.meta = r[1];
+  var now = Date.now(); SSN.fx.forEach(function(f){ if (now >= f._d && now < f._e) ssnDay(f.date); });
+  redraw();
+  setInterval(function(){ var now = Date.now(), live = 0, sig = "";
+    SSN.fx.forEach(function(f){ if (now >= f._d && now < f._e) live++; if (now >= f._e) sig = f.id; });
+    var s = sig + "|" + live; if (live || s !== SSN.sig){ SSN.sig = s; route(true); } }, 15000);
+}, function(){});
 
 // ---------- data ----------
 Promise.all([fetch("static/clubs.json").then(function(r){ return r.json(); }), fetch("static/schedule.json").then(function(r){ return r.json(); }).catch(function(){ return []; })]).then(function(res){
