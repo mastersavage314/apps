@@ -311,9 +311,10 @@ function vBox(key){
   if(!S.db)return back+'<div class="empty">Box scores need the live data, which is not available here.</div>';
   boxSub(key);
   const r=result(d,a,h),lv=!r&&liveOf(d,a,h);
-  const B=S.boxDoc;
-  if(!S.boxSeen||!S.LU)return back+'<p class="sub">Loading the box score…</p>';
-  if(S.boxErr)return back+'<div class="empty">The box score did not load. Try reopening the page.</div>';
+  const PB=S.plans[key]&&S.plans[key].box?S.plans[key]:null;
+  const B=PB?PLN.box(PB,Date.now()):S.boxDoc;
+  if((!S.boxSeen&&!PB)||!S.LU)return back+'<p class="sub">Loading the box score…</p>';
+  if(S.boxErr&&!PB)return back+'<div class="empty">The box score did not load. Try reopening the page.</div>';
   if(!B){return back+`<div class="empty">${r||lv?'The box score for this game is not posted yet.':'No box score yet: the knur hasn\'t dropped.'}</div>`}
   const tm=[B.a,B.h],LU=S.LU||{},lu=s=>(LU[tm[s]]||{sk:[],w:[]});
   const nm=(s,i)=>typeof i==='number'?((lu(s).sk[i]||[])[1]||'Unknown'):String(i||'Unknown');
@@ -373,7 +374,57 @@ function vBox(key){
   return back+head+note+lineTbl('Scoring by period',ps,tot)+lineTbl('Shots on goal',ss,sh)+tstats+summary+so+breaches+ptbl(0)+ptbl(1)+`<p class="sub keyl">G goals · 3G three-point goals · A assists · P goals plus assists · PTS scoreboard points · SOG shots on goal</p>`;
 }
 
+/* SELF-RUNNING GAMES (Dec 4 2026): each game's locked timeline sits in plan/<date>_<away>_<home>; the page shows
+   only what has happened by now (score, shots, clock, period, final, box, standings) and nothing ahead of its minute. */
+const PLN={
+ seg(p,t){for(const s of p.seg)if(t>=s[1]&&t<s[2])return s;return null},
+ iso(ms){return new Date(ms).toISOString().slice(0,19)+'Z'},
+ live(p,now){const t=(now-p.drop)/60000;if(t<0||t>=p.len)return null;
+  let a=0,h=0,sa=0,sh=0;for(const e of p.ev){if(e[0]>t)break;if(e[1]===0){a+=e[2];sa+=e[3]}else{h+=e[2];sh+=e[3]}}
+  const s=PLN.seg(p,t),o={date:p.date,away:p.away,home:p.home,as:a,hs:h,sa,sh,st:s?s[0]:null,clk:0,at:PLN.iso(now)};
+  if(s){const bp=(p.bp||{})[s[0]];
+   if(bp&&bp.length){let ci=0;bp.forEach((x,i)=>{if(x[0]<=t)ci=i});const c=bp[ci];o.clk=Math.max(0,c[1]-(c[2]?Math.round((t-c[0])*60):0));
+    o.sch=bp.slice(ci).map(x=>[p.drop+Math.round(x[0]*60000),x[1],x[2],x[3],x[4]]);
+    const br=bp.filter(x=>x[0]<=t&&x[3]==='Breach');if(br.length){const b=br[br.length-1];o.pp=[b[4],b[1]]}}
+   else if(s[0]==='INT1'||s[0]==='HALF'||s[0]==='INT3')o.brk=PLN.iso(p.drop+s[2]*60000)}
+  return o},
+ done(p,now){return now>=p.drop+p.len*60000},
+ box(p,now){const B=p.box;if(!B)return null;const t=(now-p.drop)/60000;if(t<0)return null;
+  if(t>=p.len)return Object.assign({},B,{len:(p.fin||{}).len});
+  const per=[],ps=[],ss=[];p.seg.filter(s=>['1','2','3','4','OT'].includes(s[0])).forEach(s=>{if(t<s[1])return;const pi=per.length;per.push(s[0]);ps.push([0,0]);ss.push([0,0]);
+   for(const e of p.ev)if(e[0]>=s[1]&&e[0]<=s[2]&&e[0]<=t&&(e[0]<s[2]||s[0]==='OT')){ps[pi][e[1]]+=e[2];ss[pi][e[1]]+=e[3]}});
+  const G=B.g.filter((g,i)=>B.gt[i]<=t&&g[0]<per.length),BR=B.b.filter((b,i)=>B.bt[i]<=t&&b[0]<per.length);
+  per.forEach((_,pi)=>[0,1].forEach(s=>{ss[pi][s]=Math.max(ss[pi][s],G.filter(g=>g[0]===pi&&g[2]===s).length)}));
+  const sg=[0,1].map(s=>{const arr=((B.sg||[])[s]||[]).map(()=>0);G.forEach(g=>{if(g[2]===s&&typeof g[4]==='number')arr[g[4]]=(arr[g[4]]||0)+1});
+   const miss=Math.max(0,ss.reduce((x,y)=>x+y[s],0)-G.filter(g=>g[2]===s).length);((B.mi||[])[s]||[]).slice(0,miss).forEach(j=>{arr[j]=(arr[j]||0)+1});return arr});
+  return {k:B.k,d:B.d,a:B.a,h:B.h,at:PLN.iso(now),fin:0,dec:'',per,ps,ss,g:G,b:BR,sg,w:B.w}},
+ dlong(d){const x=new Date(d+'T12:00:00Z'),o=k=>x.toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},k));return `${o({weekday:'short'})} ${o({month:'short'})} ${x.getUTCDate()}, ${x.getUTCFullYear()}`},
+ stand(base,fins,all,ncl){ // fins: revealed finals after base.thru, oldest first; all: every planned game by date
+  if(!base||!base.teams||!fins.length)return base;const tm=JSON.parse(JSON.stringify(base.teams));
+  const st=(t,p)=>{const m=new RegExp('^'+p+'(\\d+)$').exec(t.strk||'');t.strk=p+(m?+m[1]+1:1)};
+  const up=(k,win,dec,df)=>{const t=tm[k];if(!t)return;t.gp++;t.diff+=df;
+   if(win){t.w++;t.pts+=dec==='OT'?3:dec==='SO'?2:4;if(!dec)t.rw++;st(t,'W')}else if(dec){if(dec==='OT')t.otl++;else t.sol++;t.pts++;st(t,'OT')}else{t.l++;st(t,'L')}};
+  fins.forEach(f=>{const aw=f.as>f.hs;up(f.away,aw,f.dec||'',f.as-f.hs);up(f.home,!aw,f.dec||'',f.hs-f.as)});
+  const P=t=>t.gp?t.pts/(4*t.gp):0;
+  Object.keys(tm).sort((x,y)=>{const a=tm[x],b=tm[y];return ncl?(b.pts-a.pts)||(a.gp-b.gp)||(b.rw-a.rw)||(b.w-a.w):(b.pts-a.pts)||(P(b)-P(a))||(a.gp-b.gp)||(b.rw-a.rw)}).forEach((k,i)=>{tm[k].lr=i+1});
+  const last=fins[fins.length-1].date,n=fins.filter(f=>f.date===last).length,tot=(all[last]||0);
+  const pre=String(base.title||'Standings').split(', after')[0];
+  return Object.assign({},base,{teams:tm,title:n>=tot?`${pre}, after ${PLN.dlong(last)}`:`${pre}, through ${n} of ${tot} finals on ${PLN.dlong(last)}`})},
+ thru(b){if(b&&b.thru)return b.thru;const m=/after \w+ (\w+) (\d+), (\d{4})/.exec((b&&b.title)||'');if(!m)return '';const d=new Date(`${m[1]} ${m[2]}, ${m[3]} 12:00 UTC`);return isNaN(d)?'':d.toISOString().slice(0,10)}
+};
+
+S.plans={};S.dbLive={};S.dbNights={};S.dbStand=null;S.vsig='';
+function sync(){const now=Date.now(),live=Object.assign({},S.dbLive),nights={};
+ for(const d in S.dbNights)nights[d]=Object.assign({},S.dbNights[d],{games:((S.dbNights[d]||{}).games||[]).slice()});
+ const thru=PLN.thru(S.dbStand),fins=[],all={};
+ Object.values(S.plans).forEach(p=>{const k=`${p.date}_${p.away}_${p.home}`;all[p.date]=(all[p.date]||0)+1;
+  if(PLN.done(p,now)){const n=nights[p.date]||(nights[p.date]={date:p.date,games:[]});if(!n.games.some(g=>g.away===p.away&&g.home===p.home))n.games.push(Object.assign({},p.fin));delete live[k];if(p.date>thru)fins.push(Object.assign({end:p.drop+p.len*60000},p.fin))}
+  else{const v=PLN.live(p,now);if(v)live[k]=v;else delete live[k]}});
+ fins.sort((a,b)=>a.end-b.end);
+ S.live=live;S.nights=nights;S.stand=PLN.stand(S.dbStand,fins,all,true);
+ return Object.keys(live).sort().map(k=>{const x=live[k];return [k,x.as,x.hs,x.sa,x.sh,x.st].join()}).join('|')+'#'+fins.length+'#'+Object.values(nights).reduce((t,n)=>t+(n.games||[]).length,0)}
 function render(){
+  S.vsig=sync();
   const h=(location.hash||'#scores').slice(1);const view=document.getElementById('view');
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(h.startsWith('team-')?'teams':h.startsWith('box-')?'scores':h)));
   if(!S.sched.length){view.innerHTML='<p class="sub">Loading the schedule…</p>';return}
@@ -408,12 +459,14 @@ Promise.all([fetch('static/teams.json').then(r=>r.json()),fetch('static/schedule
   if(!db){S.db=null;clearTimeout(timer);render();document.getElementById('upd').textContent='Live data unavailable here';return}
   S.db=db;
   const done=()=>clearTimeout(timer);
-  db.collection('nights').onSnapshot(q=>{done();S.nights={};q.docs.forEach(d=>{S.nights[d.id]=d.data()||{}});render()},()=>{done()});
-  db.collection('live').onSnapshot(q=>{S.live={};q.docs.forEach(d=>{const x=d.data()||{};if(!(x.away&&x.home&&x.date))return;const k=`${x.date}_${x.away}_${x.home}`,o=S.live[k];if(!o||String(x.at||'')>=String(o.at||''))S.live[k]=x});render()},()=>{});
-  db.doc('league/standings').onSnapshot(d=>{done();S.stand=d.exists?d.data():null;render()},()=>{});
+  db.collection('nights').onSnapshot(q=>{done();S.dbNights={};q.docs.forEach(d=>{S.dbNights[d.id]=d.data()||{}});render()},()=>{done()});
+  db.collection('live').onSnapshot(q=>{S.dbLive={};q.docs.forEach(d=>{const x=d.data()||{};if(!(x.away&&x.home&&x.date))return;const k=`${x.date}_${x.away}_${x.home}`,o=S.dbLive[k];if(!o||String(x.at||'')>=String(o.at||''))S.dbLive[k]=x});render()},()=>{});
+  db.collection('plan').onSnapshot(q=>{S.plans={};q.docs.forEach(d=>{const x=d.data()||{};if(x.away&&x.home&&x.date&&Array.isArray(x.ev)&&Array.isArray(x.seg))S.plans[`${x.date}_${x.away}_${x.home}`]=x});render()},()=>{});
+  db.doc('league/standings').onSnapshot(d=>{done();S.dbStand=d.exists?d.data():null;render()},()=>{});
   db.doc('league/leaders').onSnapshot(d=>{S.leaders=d.exists?d.data():null;render()},()=>{});
 })();
 setInterval(()=>{const h=location.hash||'#scores';if(h==='#scores')render()},60000);
+setInterval(()=>{if(!S.sched.length)return;const sg=sync();if(sg!==S.vsig)render()},1000);
 setInterval(()=>{document.querySelectorAll('.lclk').forEach(el=>{const lv=S.live[el.dataset.k];if(lv){const t=liveTxt(lv);if(el.textContent!==t)el.textContent=t}});document.querySelectorAll('.sit').forEach(el=>{const lv=S.live[el.dataset.k];if(lv){const t=sitTxt(lv,el.dataset.side);if(el.textContent!==t)el.textContent=t}})},1000);
 }
 </script>
