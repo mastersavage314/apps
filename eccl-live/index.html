@@ -127,6 +127,7 @@ button.fc.me b{color:var(--ac)}
 }
 @media(max-width:600px){td.t .sf{display:none}td.t .sa{display:inline}.tn .nf{display:none}.tn .nn{display:inline}th,td{padding:7px 6px;font-size:13px}.tn{font-size:19px}.sc{font-size:25px}.li{grid-template-columns:minmax(0,1fr) auto}.li .d{grid-column:1/-1;min-width:0}.top{grid-template-columns:1fr}.tzw{text-align:left}}
 @media(max-width:600px){.cards{gap:14px}.card{padding:16px;border-radius:16px}.card .tn{font-size:22px}.ml{font-size:18px}.card .sc{font-size:28px}.card .st>span{font-size:11px}}
+.sit{color:var(--hotx);font-weight:800;font-size:11px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
 :root{color-scheme:light dark;--ft:Overpass,system-ui,sans-serif;--fn:Overpass,"Arial Narrow",sans-serif;--fd:Overpass,sans-serif;
 --bg:#edf1ec;--sf:#ffffff;--sf2:#e1eae2;--ink:#0e1f16;--mu:#53665a;--ln:#cfdcd2;--ac:#0a6a3c;--hot:#f2b705;--hotx:#7d5a00;--onhot:#111a12;--bink:#ffffff;--sign:#0b5d3b}
@@ -200,18 +201,20 @@ const result=(d,a,h)=>((S.nights[d]||{}).games||[]).find(g=>g.away===a&&g.home==
 const liveOf=(d,a,h)=>S.live[`${d}_${a}_${h}`];
 const decTxt=g=>g.dec==='OT'?'Final/OT':g.dec==='SO'?'Final/SO':'Final';
 const mmss=c=>`${Math.floor(c/60)}:${String(c%60).padStart(2,'0')}`;
-// break after each period break alert: [label while on break, minutes, label after]
-const BRK={P1:['1st intermission',12,'2nd period'],P2:['Halftime',15,'3rd period'],P3:['3rd intermission',12,'4th period'],REG:['Heading to overtime',2,'Overtime'],OT:['Heading to the shootout',2,'Shootout']};
-const ASOF={P1:'end of the 1st',P2:'end of the 2nd',P3:'end of the 3rd',REG:'end of regulation',OT:'end of overtime'};
-const liveTxt=lv=>{const b=BRK[lv.per];if(!b)return 'In progress';const at=Date.parse(lv.at);const left=at?at+b[1]*60000-Date.now():0;return left>0?`${b[0]} ${mmss(Math.round(left/1000))}`:b[2]};
+const PER={P1:'End of 1st',P2:'Halftime',P3:'End of 3rd',REG:'End of regulation, to OT',OT:'End of OT, to the shootout',INT1:'End of 1st',HALF:'Halftime',INT3:'End of 3rd',SO:'Shootout'};
+const RUN={'1':'1st','2':'2nd','3':'3rd','4':'4th',OT:'OT'};
+const BRK={INT1:'1st intermission',HALF:'Halftime',INT3:'3rd intermission'};
+const clkNow=lv=>{const now=Date.now();if(Array.isArray(lv.sch)&&lv.sch.length){let e=lv.sch[0];for(const x of lv.sch){if(Number(x[0])<=now)e=x;else break}const run=Number(e[2])===1&&Number(e[0])<=now;let c=Number(e[1])||0;if(run)c-=(now-Number(e[0]))/1000;return{c:Math.max(0,Math.round(c)),run,why:run?'':String(e[3]||'')}}const at=Date.parse(lv.at);let c=Number(lv.clk)||0;if(lv.rate&&at)c-=Number(lv.rate)*Math.max(0,(now-at)/1000);return{c:Math.max(0,Math.round(c)),run:true,why:''}};
+const surge=lv=>{if(!RUN[lv.st])return null;const now=Date.now();let b=Array.isArray(lv.pp)?lv.pp:null;if(Array.isArray(lv.sch))for(const x of lv.sch)if(Number(x[0])<=now&&x[3]==='Breach'&&(x[4]==='a'||x[4]==='h'))b=[x[4],x[1]];if(!b)return null;const left=240-(Number(b[1])-clkNow(lv).c);return left>0?{pen:b[0],left}:null};
+const sitTxt=(lv,side)=>{const s=surge(lv);if(!s)return '';return s.pen===side?`SIEGE KILL ${mmss(s.left)}`:`SURGE PLAY ${mmss(s.left)}`};
+const liveTxt=lv=>{if(RUN[lv.st]){const k=clkNow(lv);let why=k.why;if(why==='Breach'){const s=surge(lv);if(s)why=`Breach, ${T(s.pen==='a'?lv.away:lv.home).city}`}return `${RUN[lv.st]} ${mmss(k.c)}${why?` · ${why}`:''}`}if(BRK[lv.st]){const b=Date.parse(lv.brk);return b?`${BRK[lv.st]} ${mmss(Math.max(0,Math.round((b-Date.now())/1000)))}`:BRK[lv.st]}return PER[lv.st||lv.per]||''};
 const pct=r=>r.gp?r.pts/(4*r.gp):0;
 const pctTxt=r=>pct(r).toFixed(3).replace(/^0/,'');
 
 function status(g){
   const start=new Date(g[1]).getTime(),drop=start+8*60000,now=Date.now();
   if(now<drop)return {t:fTime(g[1])+' '+(tz==='local'?tzAbbr():tzI()[1]),live:0};
-  if(now<drop+37*60000)return {t:'1st period',live:1};
-  if(now<drop+240*60000)return {t:'In progress',live:1};
+  if(now<drop+230*60000)return {t:'In progress',live:1};
   return {t:'Final coming',live:1};
 }
 function lineScore(r){
@@ -224,17 +227,17 @@ function lineScore(r){
 function card(g){
   const [d,start,a,h,old]=g;const r=result(d,a,h);const lv=!r&&liveOf(d,a,h);const sc=r||lv;
   const key=`${d}_${a}_${h}`;
-  const teamRow=(k,s,win,done,sog,lead,odd)=>`<div class="row ${done&&!win?'l':''}">${logo(k,34)}<span class="tn" data-team="${esc(k)}"><span class="nf">${esc(T(k).name)}</span><span class="nn">${esc(nick(k))}</span><small>${esc(rec(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span><span class="sc">${done?esc(s):''}</span>${odd?`<span class="ml" title="Moneyline (for fun, from the standings)">${esc(odd)}</span>`:''}</div>`;
+  const teamRow=(k,s,win,done,sog,lead,side,odd)=>`<div class="row ${done&&!win?'l':''}">${logo(k,34)}<span class="tn" data-team="${esc(k)}"><span class="nf">${esc(T(k).name)}</span><span class="nn">${esc(nick(k))}</span><small>${esc(rec(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}${lv?` <span class="sit" data-k="${esc(key)}" data-side="${side}">${esc(sitTxt(lv,side))}</span>`:''}</small></span><span class="sc">${done?esc(s):''}</span>${odd?`<span class="ml" title="Moneyline (for fun, from the standings)">${esc(odd)}</span>`:''}</div>`;
   const s0=!r&&!old&&!lv?status(g):null;const up=!!(lv||r||old||(s0&&s0.live));
   const pre=!!(s0&&!s0.live);const od=pre?ml(a,h):[null,null];
   let st,ft='';
-  if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>Score as of the ${esc(ASOF[lv.per]||'last break')}</span>`}
+  if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>${lv.st?'Game stats so far':esc(PER[lv.per]||'Last break')}</span><span>${esc(T(h).arena||'')}</span>`}
   else if(r){st=`<b>${esc(decTxt(r))}</b>`;ft=`<span>${r.len?`Length ${esc(r.len)}`:''}</span><span>${esc(T(h).arena||'')}</span>`}
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
   else{const s=s0;st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>${esc(s.t)}</b>`}
   const org=T(h).parent===C.icefall||T(a).parent===C.icefall;
   return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}"><div class="st">${st}<span>${org?`<span class="tag">Icefall org</span> · `:''}${esc(r?'':T(h).arena)}</span></div>
-  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh,od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa,od[1])}${r?lineScore(r):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
+  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh,'a',od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa,'h',od[1])}${r?lineScore(r):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
 }
 function latestNight(){const ds=Object.keys(S.nights).filter(d=>(S.nights[d].games||[]).length).sort();return ds[ds.length-1]}
 function ticker(){
@@ -249,7 +252,7 @@ function vScores(){
   if(!S.sDate)S.sDate=todayET();
   const d=S.sDate;const games=S.sched.filter(g=>g[0]===d);
   const done=games.filter(g=>result(g[0],g[2],g[3])).length,nlive=games.filter(g=>!result(g[0],g[2],g[3])&&liveOf(g[0],g[2],g[3])).length;
-  return `<h1>Scores</h1><p class="sub">Away team on top. Times in ${esc(tzName())}. Live scores update at every period break; a final shows only once the game ends.</p>
+  return `<h1>Scores</h1><p class="sub">Away team on top. Times in ${esc(tzName())}. Live games tick as they're played; a final shows only once the game ends.</p>
   <div class="bar"><button data-day="-1" aria-label="Previous day">‹</button><span class="dlabel">${esc(fDate(d,{year:'numeric'}))}</span><button data-day="1" aria-label="Next day">›</button><button data-day="0">Today</button>${latestNight()?`<button data-goto="${esc(latestNight())}">Latest finals</button>`:''}</div>
   ${games.length?`<p class="sub">${games.length} game${games.length>1?'s':''} · ${done} final${nlive?` · ${nlive} live`:''}</p><div class="cards">${games.map(card).join('')}</div>`:`<div class="empty">No ${esc(C.lg)} games on this date.</div>`}`;
 }
@@ -382,7 +385,7 @@ Promise.all(['teams','schedule','sister','ncl'].map(f=>fetch('static/'+f+'.json'
   db.doc('league/sister').onSnapshot(d=>{S.sister=d.exists?d.data():null;render()},()=>{});
 })();
 setInterval(()=>{const h=location.hash||'#scores';if(h==='#scores')render()},60000);
-setInterval(()=>{document.querySelectorAll('.lclk').forEach(el=>{const lv=S.live[el.dataset.k];if(lv){const t=liveTxt(lv);if(el.textContent!==t)el.textContent=t}})},1000);
+setInterval(()=>{document.querySelectorAll('.lclk').forEach(el=>{const lv=S.live[el.dataset.k];if(lv){const t=liveTxt(lv);if(el.textContent!==t)el.textContent=t}});document.querySelectorAll('.sit').forEach(el=>{const lv=S.live[el.dataset.k];if(lv){const t=sitTxt(lv,el.dataset.side);if(el.textContent!==t)el.textContent=t}})},1000);
 }
 
 </script>
