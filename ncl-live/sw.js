@@ -1,6 +1,6 @@
 /* NCL Live: offline support. The app and its schedule are saved on the first visit;
    live scores always come fresh from the feed and are never served from this cache. */
-const CACHE = 'ncl-live-6f70aa1501';
+const CACHE = 'ncl-live-1f3d2fc3bd';
 const CORE = ['./', './index.html', './feed.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png', './static/leaders.json', './static/lineups.json', './static/logos.json', './static/schedule.json', './static/teams.json', './static/season/meta.txt', './static/season/fin.txt', './static/season/base.txt'];
 self.addEventListener('install', e => {
