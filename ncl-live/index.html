@@ -409,15 +409,17 @@ function jumbo(compact){
   const {mode,d,a,h}=p;const row=p.row||S.sched.find(g=>g[0]===d&&g[2]===a&&g[3]===h);
   const r=p.r||result(d,a,h);const lv=p.lv||(!r&&liveOf(d,a,h));
   const fin=mode==='final'&&r;const live=mode==='live'&&lv;const show=!!(fin||live);
-  const as=show?(fin?r.as:lv.as):'',hs=show?(fin?r.hs:lv.hs):'';
+  const src=show?(fin?r:lv):null;
+  const as=show?src.as:'',hs=show?src.hs:'';
+  const sa=src&&src.sa!=null?src.sa:null,sh=src&&src.sh!=null?src.sh:null;
   const loseA=!!(fin&&r.as<r.hs),loseH=!!(fin&&r.hs<r.as);
   const where=row&&row[5]?(VENUE[row[5]]||T(h).arena):T(h).arena;
   const stLive=status(row||[d,0,a,h]);
   const st=live?`<span class="lb">LIVE</span> <span class="lclk" data-k="${esc(d+'_'+a+'_'+h)}">${esc(liveTxt(lv))}</span>`:fin?esc(decTxt(r)):(row?(stLive.live?esc(stLive.t):('Knur drop '+esc(fTime(row[1]))+' '+esc(tzAbbr()))):'');
-  const side=(k,sc,lose)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(NICK(k))}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
+  const side=(k,sc,lose,sog,lead)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(NICK(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
   const drop=(!show&&row&&!stLive.live)?`<div class="jdrop"><span class="led words">Knur drop</span><b>${esc(fTime(row[1]))} ${esc(tzAbbr())}</b></div>`:'';
   const cta=`<button class="pri" data-box="${esc(d+'_'+a+'_'+h)}">Box score</button><button data-date="${esc(d)}">This night</button>`;
-  return `<section class="jumbo${live?' live':''}${compact?' compact':''}"><div class="jtop"><span class="jk">Featured</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA)}<div class="jvs">at</div>${side(h,hs,loseH)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
+  return `<section class="jumbo${live?' live':''}${compact?' compact':''}"><div class="jtop"><span class="jk">Featured</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA,sa,sa!=null&&sh!=null&&sa>sh)}<div class="jvs">at</div>${side(h,hs,loseH,sh,sa!=null&&sh!=null&&sh>sa)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
 }
 
 function vScores(){

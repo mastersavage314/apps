@@ -374,8 +374,9 @@ function card(g){
   const s0=!r&&!old&&!lv?status(g):null;const up=!!(lv||r||old||(s0&&s0.live));
   const pre=!!(s0&&!s0.live);const od=pre?ml(a,h):[null,null];
   let st,ft='';
-  if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>${lv.st?'Game stats so far':esc(PER[lv.per]||'Last break')}</span><span>${esc(T(h).arena||'')}</span>`}
-  else if(r){st=`<b>${esc(decTxt(r))}</b>`;ft=`<span>${r.len?`Length ${esc(r.len)}`:''}</span><span>${esc(T(h).arena||'')}</span>`}
+  const bx=`<button class="bxl" data-box="${esc(key)}">Box score ›</button>`;
+  if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>${lv.st?'Game stats so far':esc(PER[lv.per]||'Last break')}</span><span>${esc(T(h).arena||'')}</span>${bx}`}
+  else if(r){st=`<b>${esc(decTxt(r))}</b>`;ft=`<span>${r.len?`Length ${esc(r.len)}`:''}</span><span>${esc(T(h).arena||'')}</span>${bx}`}
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
   else{const s=s0;st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>Knur drop ${esc(fTime(g[1]))} ${esc(tzAbbr())}</b>`}
   return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}"><div class="st">${st}<span>${poTag(key)}${esc(r?'':T(h).arena)}</span></div>
@@ -414,17 +415,82 @@ function jumbo(compact){
   const {mode,d,a,h}=p;const row=p.row||S.sched.find(g=>g[0]===d&&g[2]===a&&g[3]===h);
   const r=p.r||result(d,a,h);const lv=p.lv||(!r&&liveOf(d,a,h));
   const fin=mode==='final'&&r;const live=mode==='live'&&lv;const show=!!(fin||live);
-  const as=show?(fin?r.as:lv.as):'',hs=show?(fin?r.hs:lv.hs):'';
+  const src=show?(fin?r:lv):null;
+  const as=show?src.as:'',hs=show?src.hs:'';
+  const sa=src&&src.sa!=null?src.sa:null,sh=src&&src.sh!=null?src.sh:null;
   const loseA=!!(fin&&r.as<r.hs),loseH=!!(fin&&r.hs<r.as);
   const where=T(h).arena||'';
   const stLive=status(row||[d,0,a,h]);
   const st=live?`<span class="lb">LIVE</span> <span class="lclk" data-k="${esc(d+'_'+a+'_'+h)}">${esc(liveTxt(lv))}</span>`:fin?esc(decTxt(r)):(row?(stLive.live?esc(stLive.t):('Knur drop '+esc(fTime(row[1]))+' '+esc(tzAbbr()))):'');
-  const side=(k,sc,lose)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(nick(k))}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
+  const side=(k,sc,lose,sog,lead)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(nick(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
   const drop=(!show&&row&&!stLive.live)?`<div class="jdrop"><span class="led words">Knur drop</span><b>${esc(fTime(row[1]))} ${esc(tzAbbr())}</b></div>`:'';
-  const cta=`<button class="pri" data-date="${esc(d)}">This night</button>`;
-  return `<section class="jumbo${live?' live':''}${compact?' compact':''}"><div class="jtop"><span class="jk">Featured</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA)}<div class="jvs">at</div>${side(h,hs,loseH)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
+  const cta=`<button class="pri" data-box="${esc(d+'_'+a+'_'+h)}">Box score</button><button data-date="${esc(d)}">This night</button>`;
+  return `<section class="jumbo${live?' live':''}${compact?' compact':''}"><div class="jtop"><span class="jk">Featured</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA,sa,sa!=null&&sh!=null&&sa>sh)}<div class="jvs">at</div>${side(h,hs,loseH,sh,sa!=null&&sh!=null&&sh>sa)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
 }
 
+const PL_={'1':'1st','2':'2nd','3':'3rd','4':'4th',OT:'OT',SO:'SO'};
+const PLONG={'1':'1st Period','2':'2nd Period','3':'3rd Period','4':'4th Period',OT:'Overtime',SO:'Shootout'};
+/* Box from the locked plan only. Finals use the official period lines; a game still going uses events up to now. Nothing before knur drop. */
+function revealed(p,now){
+  const t=(now-p.drop)/60000;if(t<0)return null;
+  const done=t>=p.len,fin=p.fin||{},segs=(p.seg||[]).filter(s=>['1','2','3','4','OT'].includes(s[0]));
+  const lim=done?Infinity:t;
+  const goals=[];
+  segs.forEach(s=>{if(!done&&t<s[1])return;for(const e of p.ev||[]){if(!(e[2]>0)||e[0]<s[1]||e[0]>lim)continue;const inSeg=s[0]==='OT'?e[0]<=s[2]:e[0]<s[2];if(inSeg)goals.push({per:s[0],side:e[1],pts:e[2],sec:Math.max(0,Math.round((e[0]-s[1])*60))})}});
+  let per,ps,ss,shots;
+  if(done&&Array.isArray(fin.ps)&&fin.ps.length){
+    per=fin.ps.map((_,i)=>i<4?String(i+1):i===4?'OT':'SO');
+    ps=fin.ps.map((row,i)=>[row[0]-(i?fin.ps[i-1][0]:0),row[1]-(i?fin.ps[i-1][1]:0)]);
+    const src=Array.isArray(fin.ss)&&fin.ss.length===fin.ps.length?fin.ss:null;
+    ss=src?src.map((row,i)=>[row[0]-(i?src[i-1][0]:0),row[1]-(i?src[i-1][1]:0)]):ps.map(()=>[0,0]);
+    shots=[fin.sa,fin.sh];
+  }else{
+    per=[];ps=[];ss=[];
+    segs.forEach(s=>{if(t<s[1])return;const row=[0,0],sh=[0,0];for(const e of p.ev||[]){if(e[0]<s[1]||e[0]>t)continue;const inSeg=s[0]==='OT'?e[0]<=s[2]:e[0]<s[2];if(!inSeg)continue;row[e[1]]+=e[2]||0;sh[e[1]]+=e[3]||0}per.push(s[0]);ps.push(row);ss.push(sh)});
+    shots=[0,1].map(s=>ss.reduce((n,r)=>n+(+r[s]||0),0));
+  }
+  const br=[];
+  Object.values(p.bp||{}).forEach(rows=>{(rows||[]).forEach(r=>{if(r[3]!=='Breach'||(!done&&r[0]>t))return;if(r[4]==='a'||r[4]==='h')br.push(r[4]==='h'?1:0)})});
+  const cnt=(s,pred)=>goals.filter(g=>g.side===s&&pred(g)).length;
+  const gN=[0,1].map(s=>cnt(s,()=>true)),g3=[0,1].map(s=>cnt(s,g=>g.pts===3)),g2=[0,1].map(s=>cnt(s,g=>g.pts===2)),g1=[0,1].map(s=>cnt(s,g=>g.pts===1));
+  const brN=[0,1].map(s=>br.filter(x=>x===s).length);
+  const saves=[shots[1]-gN[1],shots[0]-gN[0]];
+  return {done,dec:done?(fin.dec||''):'',len:done?(fin.len||''):'',per,ps,ss,shots,goals,gN,g3,g2,g1,brN,saves};
+}
+function vBox(key){
+  const m=/^(\d{4}-\d\d-\d\d)_([A-Z]+)_([A-Z]+)$/.exec(key);if(!m)return '<div class="empty">That game is not on the schedule.</div>';
+  const [,d,a,h]=m;const back=`<button class="back" data-goto="${esc(d)}">← ${esc(fDate(d))} scores</button>`;
+  ssnDay(d);
+  const p=(S.P||{})[key],inS=SSN.meta&&SSN.meta.dates.includes(d);
+  if(!p&&inS&&!SSN.days[d])return back+'<p class="sub">Loading the box score…</p>';
+  if(!p)return back+'<div class="empty">No box score on file for this game.</div>';
+  const now=Date.now();
+  if(now<p.drop)return back+'<div class="empty">No box score yet: the knur hasn\'t dropped.</div>';
+  const B=revealed(p,now);if(!B)return back+'<div class="empty">No box score yet: the knur hasn\'t dropped.</div>';
+  const r=result(d,a,h),lv=!r&&liveOf(d,a,h);
+  const as=r?r.as:(lv?lv.as:B.ps.reduce((n,row)=>n+(+row[0]||0),0)),hs=r?r.hs:(lv?lv.hs:B.ps.reduce((n,row)=>n+(+row[1]||0),0));
+  const fin=!!(B.done||r);
+  let st;
+  if(r)st=`<b>${esc(decTxt(r))}</b>${r.len?` · Length ${esc(r.len)}`:''}`;
+  else if(lv)st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;
+  else if(B.done)st=`<b>${esc(B.dec==='OT'?'Final/OT':B.dec==='SO'?'Final/SO':'Final')}</b>${B.len?` · Length ${esc(B.len)}`:''}`;
+  else st=`<b class="live">In progress</b>`;
+  const loseA=fin&&as<hs,loseH=fin&&hs<as;
+  const head=`<div class="bxh"><div class="bxt ${loseA?'l':''}">${logo(a,46)}<span><b>${esc(T(a).city)}</b><small>${esc(nick(a))}</small></span><span class="bxs">${esc(as)}</span></div><div class="bxm">${st}<small>${esc(fDate(d))} · ${esc(T(h).arena||'')}</small></div><div class="bxt r ${loseH?'l':''}"><span class="bxs">${esc(hs)}</span><span><b>${esc(T(h).city)}</b><small>${esc(nick(h))}</small></span>${logo(h,46)}</div></div>`;
+  const lineTbl=(title,arr,tot)=>`<h3 class="tbl-h">${title}</h3><div class="scroll"><table><thead><tr><th class="t">Team</th>${B.per.map(p=>`<th>${esc(PL_[p]||p)}</th>`).join('')}<th>T</th></tr></thead><tbody>${[0,1].map(s=>`<tr><td class="t">${esc(C.code(s?h:a))}</td>${B.per.map((p,i)=>`<td>${esc((arr[i]||[])[s]??'')}</td>`).join('')}<td><b>${esc(tot[s])}</b></td></tr>`).join('')}</tbody></table></div>`;
+  const pct=(n,d)=>d?(n/d).toFixed(3).replace(/^0/,''):'.000';
+  const rowsTS=[['Shots on goal',B.shots[0],B.shots[1]],['Goals',B.gN[0],B.gN[1]],['3-point goals',B.g3[0],B.g3[1]],['2-point goals',B.g2[0],B.g2[1]]];
+  if(B.g1[0]||B.g1[1])rowsTS.push(['Penalty shot goals',B.g1[0],B.g1[1]]);
+  rowsTS.push(['Breaches',B.brN[0],B.brN[1]],['Warden saves',`${B.saves[0]} of ${B.shots[1]}`,`${B.saves[1]} of ${B.shots[0]}`],['Save %',pct(B.saves[0],B.shots[1]),pct(B.saves[1],B.shots[0])]);
+  const tstats=`<h3 class="tbl-h">Team stats</h3><div class="scroll"><table class="ts"><thead><tr><th class="t"></th><th>${esc(C.code(a))}</th><th>${esc(C.code(h))}</th></tr></thead><tbody>${rowsTS.map(row=>`<tr><td class="t">${esc(row[0])}</td><td>${esc(row[1])}</td><td>${esc(row[2])}</td></tr>`).join('')}</tbody></table></div>`;
+  const typ=pts=>pts===1?'Penalty shot, 1 pt':pts===3?'3-pt goal':'2-pt goal';
+  let run=[0,0];const by={};
+  B.goals.forEach(g=>{run[g.side]+=g.pts;(by[g.per]=by[g.per]||[]).push({g,sc:[run[0],run[1]]})});
+  let summary=`<h3 class="tbl-h">Scoring summary</h3>`+B.per.filter(p=>p!=='SO').map(p=>{const L=by[p]||[];return `<div class="bxp"><div class="bxph">${esc(PLONG[p]||p)}</div>${L.length?L.map(({g,sc})=>`<div class="gl">${logo(g.side?h:a,26)}<div class="gb"><div class="gt"><span class="gtm">${esc(mmss(g.sec))}</span> ${esc(C.code(g.side?h:a))} · ${esc(typ(g.pts))}<span class="gsc">${esc(C.code(a))} ${esc(sc[0])}, ${esc(C.code(h))} ${esc(sc[1])}</span></div></div></div>`).join(''):'<div class="mu gl0">No scoring</div>'}</div>`}).join('');
+  if(B.done&&B.dec==='SO'&&B.per[B.per.length-1]==='SO'){const row=B.ps[B.ps.length-1]||[0,0];const side=row[0]>row[1]?0:1;summary+=`<div class="bxp"><div class="bxph">Shootout</div><div class="gl">${logo(side?h:a,26)}<div class="gb"><div class="gt">${esc(C.code(side?h:a))} · Shootout goal<span class="gsc">${esc(C.code(a))} ${esc(as)}, ${esc(C.code(h))} ${esc(hs)}</span></div></div></div></div>`}
+  const note=B.done?'':'<p class="sub">Updates as the game goes. Only what has happened so far is here.</p>';
+  return back+head+note+lineTbl('Scoring by period',B.ps, [as,hs])+lineTbl('Shots on goal',B.ss,B.shots)+tstats+summary+`<p class="sub keyl">Goals are scoring plays. 3-pt and 2-pt are the scoreboard value of each. Warden saves are shots faced minus goals allowed. No player names are on file for this league.</p>`;
+}
 function vScores(){
   if(!S.sDate)S.sDate=todayET();
   const d=S.sDate;const games=S.sched.filter(g=>g[0]===d);
@@ -615,16 +681,17 @@ function sync(){const now=Date.now(),live=Object.assign({},S.dbLive),nights={};
 function render(){
   S.vsig=sync();
   const h=(location.hash||'#scores').slice(1);const view=document.getElementById('view');
-  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(h.startsWith('team-')?'teams':h)));
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(h.startsWith('team-')?'teams':h.startsWith('box-')?'scores':h)));
   if(!S.sched.length){view.innerHTML='<p class="sub">Loading the schedule…</p>';return}
-  view.innerHTML=h==='standings'?vStandings():h==='schedule'?vSchedule():h==='teams'?vTeams():h==='playoffs'?vPlayoffs():h==='farm'?vFarm():h==='myteam'?vMyTeam():h.startsWith('team-')?vTeam(h.slice(5)):vScores();
+  view.innerHTML=h==='standings'?vStandings():h==='schedule'?vSchedule():h==='teams'?vTeams():h==='playoffs'?vPlayoffs():h==='farm'?vFarm():h==='myteam'?vMyTeam():h.startsWith('team-')?vTeam(h.slice(5)):h.startsWith('box-')?vBox(h.slice(4)):vScores();
   const sel=document.getElementById('schTeam');if(sel)sel.onchange=()=>{S.schTeam=sel.value;render()};
   ticker();
   const u=document.getElementById('upd');if(S.stand)u.textContent='Standings '+S.stand.title.replace(/^.*standings, /,'');
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-day],[data-goto],[data-st],[data-mo],[data-team],[data-pick],[data-setmine],[data-change],[data-schteam],[data-date]');if(!b)return;
+  const b=e.target.closest('[data-day],[data-goto],[data-st],[data-mo],[data-team],[data-pick],[data-setmine],[data-change],[data-schteam],[data-date],[data-box]');if(!b)return;
   const ds=b.dataset;
+  if(ds.box){location.hash='#box-'+ds.box;scrollTo(0,0);return}
   if(ds.day!==undefined){S.sDate=ds.day==='0'?todayET():addDays(S.sDate,+ds.day);render()}
   else if(ds.goto||ds.date){S.sDate=ds.goto||ds.date;location.hash='#scores';render()}
   else if(ds.st){S.stMode=ds.st;render()}
