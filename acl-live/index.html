@@ -378,8 +378,7 @@ function card(g){
   else if(r){st=`<b>${esc(decTxt(r))}</b>`;ft=`<span>${r.len?`Length ${esc(r.len)}`:''}</span><span>${esc(T(h).arena||'')}</span>`}
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
   else{const s=s0;st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>Knur drop ${esc(fTime(g[1]))} ${esc(tzAbbr())}</b>`}
-  const org=T(h).parent===C.icefall||T(a).parent===C.icefall;
-  return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}"><div class="st">${st}<span>${poTag(key)}${org?`<span class="tag">Icefall org</span> · `:''}${esc(r?'':T(h).arena)}</span></div>
+  return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}"><div class="st">${st}<span>${poTag(key)}${esc(r?'':T(h).arena)}</span></div>
   ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?sc.sa:null,sc&&sc.sa>sc.sh,'a',od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?sc.sh:null,sc&&sc.sh>sc.sa,'h',od[1])}${r?lineScore(r):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
 }
 function latestNight(){const ds=Object.keys(S.nights).filter(d=>(S.nights[d].games||[]).length).sort();return ds[ds.length-1]}
@@ -422,9 +421,8 @@ function jumbo(compact){
   const st=live?`<span class="lb">LIVE</span> <span class="lclk" data-k="${esc(d+'_'+a+'_'+h)}">${esc(liveTxt(lv))}</span>`:fin?esc(decTxt(r)):(row?(stLive.live?esc(stLive.t):('Knur drop '+esc(fTime(row[1]))+' '+esc(tzAbbr()))):'');
   const side=(k,sc,lose)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(nick(k))}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
   const drop=(!show&&row&&!stLive.live)?`<div class="jdrop"><span class="led words">Knur drop</span><b>${esc(fTime(row[1]))} ${esc(tzAbbr())}</b></div>`:'';
-  const extra=(T(a).parent===C.icefall||T(h).parent===C.icefall)?' · Icefall org':'';
   const cta=`<button class="pri" data-date="${esc(d)}">This night</button>`;
-  return `<section class="jumbo${live?' live':''}${compact?' compact':''}"><div class="jtop"><span class="jk">Featured</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA)}<div class="jvs">at</div>${side(h,hs,loseH)}</div>${drop}<p class="jmeta">${esc(where||'')}${extra}</p><div class="jacts">${cta}</div></section>`;
+  return `<section class="jumbo${live?' live':''}${compact?' compact':''}"><div class="jtop"><span class="jk">Featured</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA)}<div class="jvs">at</div>${side(h,hs,loseH)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
 }
 
 function vScores(){
