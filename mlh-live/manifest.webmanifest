@@ -1,0 +1,47 @@
+{
+  "name": "MLH Live",
+  "short_name": "MLH",
+  "description": "Schedule, standings, scores and the rulebook for Major League Harrow.",
+  "id": "/apps/mlh-live/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#160C38",
+  "theme_color": "#160C38",
+  "lang": "en",
+  "categories": [
+    "sports"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
+}

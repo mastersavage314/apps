@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Schedule, standings, scores and the rulebook for Major League Harrow.">
+<title>MLH Live</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#160C38">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MLH">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<style>
+  :root { color-scheme: dark; }
+  html { background: #160C38; }
+  body { margin: 0; background: #160C38; color: #F5F2FF; }
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: #160C38; z-index: 80; pointer-events: none; }
+  #root { min-height: 100dvh; }
+  .mlh { min-height: 100dvh !important; border-radius: 0 !important; }
+  .mlh-side { top: calc(18px + env(safe-area-inset-top, 0px)) !important; }
+  .mlh-bottom { bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="./app.js"></script>
+<script>if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!done){done=true;location.reload()}});addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')r.update().catch(function(){})})}).catch(function(){})})}</script>
+</body>
+</html>
