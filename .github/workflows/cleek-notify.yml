@@ -1,11 +1,14 @@
 name: Cleek alerts
 
 on:
-  repository_dispatch:
-    types: [feed-push]
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'mlh-live/src/app.tsx'
+      - 'mlh-live/app.js'
 
 permissions:
   contents: read
@@ -33,4 +36,4 @@ jobs:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
           PUSH_WORKER_URL: ${{ secrets.PUSH_WORKER_URL }}
-          PUSH_DISPATCH_SECRET: ${{ secrets.PUSH_DISPATCH_SECRET }}
+          PUSH_TOKEN: ${{ secrets.PUSH_TOKEN }}

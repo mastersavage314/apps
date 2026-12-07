@@ -1,68 +1,55 @@
-# Cleek live alerts
+# Alerts
 
-NCL Live, ACL Live, and ECCL Live can send Web Push alerts for the clubs in My Teams. On a new device that list is the Summitbrook Icefall, the Aspenwood Seracs, and the Summitcrest Crevasse, one in each app. A phone gets the strike-off, every goal with the score, period changes (including halftime), and the final.
+NCL Live, ACL Live, ECCL Live, and MLH Live can send a phone alert for the clubs in My Teams. One person, a couple of phones. On a new device the cleek apps follow the Summitbrook Icefall, the Aspenwood Seracs, and the Summitcrest Crevasse. MLH Live follows the Summitbrook Moraine.
+
+Cleek alerts are the strike-off, every goal with the score, period changes, and the final. They come from `live.json` and `main.json` on `feed-ncl`, `feed-acl`, and `feed-eccl`. The publisher does not change.
+
+Harrow alerts use the words already in MLH Live: kickoff, quarter, and final. Scores are not a feed branch. They are the `RESULTS` list in `mlh-live/src/app.tsx` on `main`, pasted in when a week is played and rebuilt. There is no live play-by-play, so a new result is the final. If a later paste adds quarters to a result that was already there, that quarter is an alert too. Kickoff is the time already in that file. The first run does not alert for games that already kicked off.
 
 iPhone delivers these only to a Home Screen app, on iOS 16.4 or newer. In Safari, tap Share, then Add to Home Screen, open the app from the icon, and tap Notify me.
 
-GitHub Pages cannot store subscriptions or keep a private key. The browser registers with a Cloudflare Worker. A GitHub Action on this repo diffs `live.json` and `main.json` when `feed-ncl`, `feed-acl`, or `feed-eccl` moves, and sends the alerts. The feed publisher does not change: those branches still hold only `live.json` and `main.json`. The Action runs from `main`, because a workflow file on the feed branch would have to be kept there by the publisher.
-
-The first time the Action runs, it records the current feed commit and does not alert for games already on the feed. Alerts start with the next update. Each alert is claimed once, so a retry does not send it again.
-
-The public VAPID key is in `config.json`. The private key is not in git.
+The public VAPID key is in `config.json`. The private key is not in git. The phone never sees a write token. It only posts its own push subscription.
 
 ## One-time setup
 
-1. Create a free Cloudflare account.
-2. From this `push/` folder, log in and create the store:
+1. Create a free Cloudflare account. From this folder:
 
    ```
    npx wrangler login
    npx wrangler kv namespace create SUBS
    ```
 
-3. Paste the namespace id into `wrangler.toml` in place of `REPLACE_WITH_KV_NAMESPACE_ID`, and commit that change. The id is not a secret.
-4. Set the worker secrets (the values are in the setup note that came with this change, or generate new ones and, for a new VAPID pair, replace `vapidPublicKey` in `config.json`):
+   Paste the namespace id into `wrangler.toml` in place of `REPLACE_WITH_KV_NAMESPACE_ID` and commit that. The id is not a secret.
+
+2. Put the same long random string in both places. One is the worker, one is a GitHub Actions secret named `PUSH_TOKEN`:
 
    ```
-   npx wrangler secret put DISPATCH_SECRET
-   npx wrangler secret put WEBHOOK_SECRET
+   npx wrangler secret put TOKEN
    ```
 
-5. Deploy:
+3. Deploy, and copy the `*.workers.dev` URL:
 
    ```
    npx wrangler deploy
    ```
 
-   Copy the `*.workers.dev` URL.
-6. In the GitHub repo, open Settings, then Secrets and variables, then Actions, and add:
+4. Add two more GitHub Actions secrets:
 
    - `VAPID_PRIVATE_KEY` — the private key that matches `config.json`. Never commit it.
    - `PUSH_WORKER_URL` — the workers.dev URL, with no path on the end.
-   - `PUSH_DISPATCH_SECRET` — the same value as the worker's `DISPATCH_SECRET`.
 
    `VAPID_SUBJECT` is optional. If you skip it, alerts use `mailto:mastersavage314@users.noreply.github.com`.
-7. Put the same workers.dev URL in `config.json` as `workerUrl` and push that to `main`. Until this is set, Notify me explains that the server is not connected.
-8. In GitHub, open Settings, then Webhooks, then Add webhook.
 
-   - Payload URL: `https://<your-worker>/hook`
-   - Content type: `application/json`
-   - Secret: the worker's `WEBHOOK_SECRET`
-   - Events: just the push event
+5. Set `workerUrl` in `config.json` to that same URL and push it to `main`. Until then, Notify me says the server is not connected.
 
-9. Optional, for alerts within seconds of a feed push instead of on the five-minute schedule: create a fine-grained personal access token for this repo only, with Actions set to Read and write. Then:
+6. On the iPhone, add each app to the Home Screen, open it from the icon, and tap Notify me.
 
-   ```
-   npx wrangler secret put GITHUB_DISPATCH_TOKEN
-   ```
+GitHub Actions has to be allowed for the repo (Settings, then Actions, then General). The scheduled run checks the feed branches about every five minutes and sends whatever changed. A push to `main` that updates MLH results starts a run right away. The first run records the current commits and does not replay old games.
 
-   Without that token the webhook is recorded as received and the scheduled Action still sends. With it, the webhook starts the Action immediately.
-10. If GitHub Actions is turned off for the repo, turn it on under Settings, then Actions, then General. This workflow only asks to read the repo. It does not put a write token in the app.
-
-To generate a new key pair if the original private key is lost:
+To make a new key pair:
 
 ```
 node --input-type=module -e 'import { createECDH } from "node:crypto"; const e = createECDH("prime256v1"); e.generateKeys(); console.log("public", e.getPublicKey(null, "uncompressed").toString("base64url")); console.log("private", e.getPrivateKey().toString("base64url"));'
 ```
 
-Put the public key in `config.json`, and the private key only in the `VAPID_PRIVATE_KEY` secret. `DISPATCH_SECRET` and `WEBHOOK_SECRET` can be any long random string, the same in both places each one is stored.
+Put the public key in `config.json` and the private key only in `VAPID_PRIVATE_KEY`.

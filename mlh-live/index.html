@@ -19,6 +19,19 @@
   body { margin: 0; background: #160C38; color: #F5F2FF; }
   body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background: #160C38; z-index: 80; pointer-events: none; }
   #root { min-height: 100dvh; }
+  #notifySlot { display: block; margin-top: 10px; }
+  #notifySlot button { font: 700 12px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; min-height: 36px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.08); color: #F5F2FF; }
+  #notifySlot button.on { background: #6EE7F9; color: #160C38; border-color: transparent; }
+  .alertcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; margin: 0 0 16px; padding: 16px; border-radius: 22px; background: linear-gradient(160deg, rgba(110,231,249,0.16), rgba(139,92,246,0.14)); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16); }
+  .alertcard .kicker { font: 700 11px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #6EE7F9; margin: 0 0 4px; }
+  .alertcard b { display: block; font: 760 22px/1.05 ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; color: #fff; }
+  .alertcard p { margin: 6px 0 0; color: rgba(232,224,255,0.72); font-size: 14px; }
+  .alertcard .btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+  .alertcard .chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #6EE7F9; color: #160C38; font: 700 13px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+  .alertcard .hint { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.12); color: rgba(232,224,255,0.72); font-size: 13px; }
+  .alertcard button { font: 700 14px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em; text-transform: uppercase; min-height: 42px; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.06); color: #F5F2FF; cursor: pointer; }
+  .alertcard button.pri { background: #6EE7F9; color: #160C38; border-color: transparent; }
+  @media (max-width: 600px) { .alertcard { grid-template-columns: 1fr; } .alertcard .btns { justify-content: flex-start; } }
   .mlh { min-height: 100dvh !important; border-radius: 0 !important; }
   .mlh-side { top: calc(18px + env(safe-area-inset-top, 0px)) !important; }
   .mlh-bottom { bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; }
@@ -26,6 +39,8 @@
 </head>
 <body>
 <div id="root"></div>
+<script>window.CLEEK_PUSH={league:"mlh",app:"MLH Live",favKey:"mlh-favs",defaults:[{id:"sum",name:"Summitbrook Moraine"}],line:"Kickoff and the final, and the end of a quarter when that score is posted, for "};</script>
+<script src="../push/notify.js"></script>
 <script src="./app.js"></script>
 <script>if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!done){done=true;location.reload()}});addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')r.update().catch(function(){})})}).catch(function(){})})}</script>
 </body>

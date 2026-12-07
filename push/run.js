@@ -1,34 +1,32 @@
 /**
- * Diff new commits on feed-ncl, feed-acl, and feed-eccl, and send Web Push
- * alerts for the clubs each phone follows. Run by GitHub Actions.
- * The first run records the current commit and sends nothing, so old games
- * do not flood anyone.
+ * Sends alerts for a couple of phones.
+ * Cleek leagues: diff live.json and main.json on feed-ncl, feed-acl, feed-eccl.
+ * Harrow: diff RESULTS in mlh-live/src/app.tsx on main, and send a kickoff
+ * once the scheduled time has passed. The first run only records where the
+ * feeds are, so old games do not all alert at once.
  */
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import webpush from 'web-push'
-import { describe } from './lib/copy.js'
+import { describe, describeMlh } from './lib/copy.js'
 import { roster } from './lib/names.js'
+import { diffResults, kickoffsDue, parseMlh } from './lib/mlh.js'
 import { diffFeeds, forTeams } from './lib/state.js'
 import { publicKeyFromPrivate } from './lib/vapid.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const LEAGUES = [
+const FEEDS = [
   { branch: 'feed-ncl', league: 'ncl', folder: 'ncl-live' },
   { branch: 'feed-acl', league: 'acl', folder: 'acl-live' },
   { branch: 'feed-eccl', league: 'eccl', folder: 'eccl-live' }
 ]
 const BATCH = 40
 
-function git(args, opts = {}) {
-  return execFileSync('git', args, {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    ...opts
-  })
+function git(args) {
+  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
 }
 
 function hasCommit(sha) {
@@ -40,9 +38,16 @@ function hasCommit(sha) {
   }
 }
 
+function showText(sha, file) {
+  return git(['show', `${sha}:${file}`])
+}
+
 function showJson(sha, file) {
-  const raw = git(['show', `${sha}:${file}`])
-  return JSON.parse(raw)
+  return JSON.parse(showText(sha, file))
+}
+
+function token() {
+  return process.env.PUSH_TOKEN || process.env.PUSH_DISPATCH_SECRET || ''
 }
 
 function workerBase() {
@@ -53,142 +58,164 @@ async function worker(path, options = {}) {
   const res = await fetch(workerBase() + path, {
     method: options.method || 'GET',
     headers: {
-      authorization: 'Bearer ' + process.env.PUSH_DISPATCH_SECRET,
+      authorization: 'Bearer ' + token(),
       'content-type': 'application/json'
     },
     body: options.body ? JSON.stringify(options.body) : undefined
   })
   const text = await res.text()
   let body = null
-  try { body = text ? JSON.parse(text) : null } catch { body = { raw: text.slice(0, 200) } }
-  if (!res.ok && res.status !== 409) {
-    throw new Error(`${path} ${res.status} ${text.slice(0, 180)}`)
-  }
-  return { status: res.status, body }
+  try { body = text ? JSON.parse(text) : null } catch { body = null }
+  if (!res.ok) throw new Error(`${path} ${res.status} ${text.slice(0, 180)}`)
+  return body
 }
 
 function missingSetup() {
-  const need = ['VAPID_PRIVATE_KEY', 'PUSH_WORKER_URL', 'PUSH_DISPATCH_SECRET']
-  const missing = need.filter(k => !process.env[k])
+  const missing = ['VAPID_PRIVATE_KEY', 'PUSH_WORKER_URL'].filter((k) => !process.env[k])
+  if (!token()) missing.push('PUSH_TOKEN')
   if (!missing.length) return ''
-  return `Cleek alerts are not configured yet (missing ${missing.join(', ')}). Skipping. See push/README.md.`
+  return `Alerts are not configured yet (missing ${missing.join(', ')}). Skipping. See push/README.md.`
 }
 
-function loadConfig() {
-  return JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8'))
+function topic(id) {
+  return createHash('sha256').update(id).digest('base64url').slice(0, 32)
 }
 
-async function cas(branch, sha, replaces) {
-  const { status, body } = await worker('/state', { method: 'POST', body: { branch, sha, replaces } })
-  if (status === 409) return { ok: false, current: (body && body.current) || '' }
-  return { ok: true, current: sha }
-}
-
-async function claimOne(id) {
-  const { body } = await worker('/claim', { method: 'POST', body: { ids: [id] } })
-  return ((body && body.claimed) || []).includes(id)
-}
-
-async function deliver(league, events, names) {
-  if (!events.length) return
-  const { body } = await worker('/subs?league=' + league)
-  const subs = (body && body.subs) || []
-  const dead = []
-  let sent = 0
-  let skipped = 0
-  let failed = 0
+async function deliver(events, subs, namesFor, sent) {
+  const drop = []
+  const fresh = []
   for (const ev of events) {
-    if (!(await claimOne(ev.id))) {
-      skipped++
-      continue
-    }
-    const note = describe(ev, names)
+    if (sent.has(ev.id)) continue
+    const note = ev.sport === 'harrow' ? describeMlh(ev, namesFor(ev)) : describe(ev, namesFor(ev))
     const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag })
-    const matches = subs.filter(sub => forTeams([ev], sub.teams || []).length)
-    if (!matches.length) {
-      sent++
-      continue
-    }
-    let ok = 0
+    const matches = subs.filter((sub) => sub.league === ev.league && forTeams([ev], sub.teams || []).length)
     let bad = 0
     for (const sub of matches) {
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: sub.keys },
           payload,
-          { TTL: 21600, urgency: 'high' }
+          { TTL: 21600, urgency: 'high', topic: topic(ev.id) }
         )
-        ok++
       } catch (err) {
         const code = err && err.statusCode
-        if (code === 404 || code === 410) dead.push(sub.endpoint)
+        if (code === 404 || code === 410) drop.push(sub.endpoint)
         else {
           bad++
-          console.log(`${league}: push ${code || 'error'} for ${ev.id}`)
+          console.log(`${ev.league}: push ${code || 'error'} for ${ev.id}`)
         }
       }
     }
-    if (ok === 0 && bad > 0) {
-      await worker('/unclaim', { method: 'POST', body: { ids: [ev.id] } })
-      failed++
-      break
-    }
-    sent++
+    if (bad > 0) throw new Error(`${ev.league}: alert ${ev.id} did not send`)
+    sent.add(ev.id)
+    fresh.push(ev.id)
   }
-  if (dead.length) await worker('/prune', { method: 'POST', body: { endpoints: [...new Set(dead)] } })
-  console.log(`${league}: sent ${sent}, already sent ${skipped}, failed ${failed}, removed ${new Set(dead).size} expired subscription(s)`)
-  if (failed) throw new Error(`${league}: an alert failed before everyone who follows that club got it`)
+  return { ids: fresh, drop }
 }
 
-async function processBranch(meta, state) {
+async function save(patch) {
+  if (!patch.sent.length && !patch.drop.length && !patch.cursor && patch.kickChecked == null) return
+  await worker('/book', { method: 'PUT', body: patch })
+}
+
+async function processFeed(meta, book, subs) {
   let head
-  try {
-    head = git(['rev-parse', `origin/${meta.branch}`]).trim()
-  } catch {
-    console.log(`${meta.branch}: not fetched`)
-    return
-  }
-  let stored = state[meta.branch] || ''
+  try { head = git(['rev-parse', `origin/${meta.branch}`]).trim() }
+  catch { console.log(`${meta.branch}: not fetched`); return }
+  const stored = book.cursor[meta.branch] || ''
   if (!stored) {
-    const res = await cas(meta.branch, head, '')
-    if (res.ok) console.log(`${meta.branch}: baseline ${head}. No alerts for games already on the feed.`)
-    else console.log(`${meta.branch}: baseline was set by another run (${res.current})`)
+    book.cursor[meta.branch] = head
+    await save({ cursor: { [meta.branch]: head } })
+    console.log(`${meta.branch}: baseline ${head}. No alerts for games already on the feed.`)
     return
   }
   if (!hasCommit(stored)) {
-    try { git(['fetch', '--deepen=400', 'origin', meta.branch]) } catch { /* deepen is best-effort */ }
-  }
-  if (!hasCommit(stored)) {
-    const res = await cas(meta.branch, head, stored)
-    console.log(`${meta.branch}: saved commit is not in this history. Baseline reset (${res.ok ? 'ok' : 'busy'}).`)
+    book.cursor[meta.branch] = head
+    await save({ cursor: { [meta.branch]: head } })
+    console.log(`${meta.branch}: saved commit is gone. Baseline reset.`)
     return
   }
   if (stored === head) {
     console.log(`${meta.branch}: up to date`)
     return
   }
-  const list = git(['rev-list', '--reverse', `${stored}..origin/${meta.branch}`]).trim().split('\n').filter(Boolean)
-  const batch = list.slice(0, BATCH)
-  const names = roster(JSON.parse(git(['show', `HEAD:${meta.folder}/static/teams.json`])))
+  const list = git(['rev-list', '--reverse', `${stored}..origin/${meta.branch}`]).trim().split('\n').filter(Boolean).slice(0, BATCH)
+  const names = roster(JSON.parse(showText('HEAD', `${meta.folder}/static/teams.json`)))
+  const sent = new Set(book.sent)
   let prev = stored
-  for (const sha of batch) {
-    const events = diffFeeds(
-      showJson(prev, 'live.json'),
-      showJson(prev, 'main.json'),
-      showJson(sha, 'live.json'),
-      showJson(sha, 'main.json'),
-      meta.league
-    )
+  for (const sha of list) {
+    const events = diffFeeds(showJson(prev, 'live.json'), showJson(prev, 'main.json'), showJson(sha, 'live.json'), showJson(sha, 'main.json'), meta.league)
     console.log(`${meta.branch}: ${sha.slice(0, 10)} ${events.length} event(s)`)
-    await deliver(meta.league, events, names)
-    const res = await cas(meta.branch, sha, prev)
-    if (!res.ok) {
-      console.log(`${meta.branch}: another run moved the cursor to ${res.current}. Stopping.`)
-      return
-    }
+    const patch = await deliver(events, subs, () => names, sent)
+    book.cursor[meta.branch] = sha
+    book.sent = [...sent].slice(-500)
+    await save({ cursor: { [meta.branch]: sha }, sent: patch.ids, drop: patch.drop })
     prev = sha
   }
-  if (list.length > batch.length) console.log(`${meta.branch}: ${list.length - batch.length} commit(s) left for the next run`)
+}
+
+async function processMlh(book, subs) {
+  let head
+  try { head = git(['rev-parse', 'origin/main']).trim() }
+  catch { console.log('main: not fetched'); return }
+  const stored = book.cursor.main || ''
+  const now = Date.now()
+  if (!stored) {
+    book.cursor.main = head
+    book.kickChecked = now
+    await save({ cursor: { main: head }, kickChecked: now })
+    console.log(`mlh: baseline ${head}. No alerts for games already final, and no kickoffs before now.`)
+    return
+  }
+  const sent = new Set(book.sent)
+  let names = {}
+  if (stored !== head && hasCommit(stored)) {
+    const list = git(['rev-list', '--reverse', `${stored}..origin/main`]).trim().split('\n').filter(Boolean).slice(0, BATCH)
+    let prev = stored
+    for (const sha of list) {
+      let changed = true
+      try { git(['diff', '--quiet', prev, sha, '--', 'mlh-live/src/app.tsx']); changed = false } catch { changed = true }
+      if (changed) {
+        let before = ''
+        let after = ''
+        try { before = showText(prev, 'mlh-live/src/app.tsx') } catch { before = '' }
+        try { after = showText(sha, 'mlh-live/src/app.tsx') } catch { after = '' }
+        if (before || after) {
+          const prevM = before ? parseMlh(before) : { results: [], teams: {}, schedule: [] }
+          const nextM = after ? parseMlh(after) : prevM
+          names = nextM.teams
+          const events = diffResults(prevM.results, nextM.results)
+          console.log(`mlh: ${sha.slice(0, 10)} ${events.length} result event(s)`)
+          const patch = await deliver(events, subs, () => names, sent)
+          await save({ sent: patch.ids, drop: patch.drop })
+        }
+      }
+      book.cursor.main = sha
+      await save({ cursor: { main: sha } })
+      prev = sha
+    }
+  } else if (stored === head) {
+    console.log('mlh: results up to date')
+  } else {
+    book.cursor.main = head
+    await save({ cursor: { main: head } })
+    console.log('mlh: saved commit is gone. Baseline reset.')
+    return
+  }
+  let src = ''
+  try { src = showText(head, 'mlh-live/src/app.tsx') } catch { src = '' }
+  if (!src) return
+  const parsed = parseMlh(src)
+  names = parsed.teams
+  const kicks = kickoffsDue(parsed.schedule, book.kickChecked, now)
+  if (kicks.length) {
+    console.log(`mlh: ${kicks.length} kickoff(s)`)
+    const patch = await deliver(kicks, subs, () => names, sent)
+    await save({ sent: patch.ids, drop: patch.drop })
+  }
+  book.kickChecked = now
+  book.sent = [...sent].slice(-500)
+  await save({ kickChecked: now })
 }
 
 async function main() {
@@ -197,24 +224,28 @@ async function main() {
     console.log(skip)
     return
   }
-  const config = loadConfig()
-  const derived = publicKeyFromPrivate(process.env.VAPID_PRIVATE_KEY)
-  if (derived !== config.vapidPublicKey) {
+  const config = JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8'))
+  if (publicKeyFromPrivate(process.env.VAPID_PRIVATE_KEY) !== config.vapidPublicKey) {
     throw new Error('VAPID_PRIVATE_KEY does not match push/config.json. Refusing to send.')
   }
-  const subject = process.env.VAPID_SUBJECT || 'mailto:mastersavage314@users.noreply.github.com'
-  webpush.setVapidDetails(subject, config.vapidPublicKey, process.env.VAPID_PRIVATE_KEY)
-
-  for (const meta of LEAGUES) {
+  webpush.setVapidDetails(
+    process.env.VAPID_SUBJECT || 'mailto:mastersavage314@users.noreply.github.com',
+    config.vapidPublicKey,
+    process.env.VAPID_PRIVATE_KEY
+  )
+  try { git(['fetch', '--no-tags', 'origin', 'main']) } catch { console.log('main: fetch failed') }
+  for (const meta of FEEDS) {
     try { git(['fetch', '--no-tags', '--depth=120', 'origin', `${meta.branch}:refs/remotes/origin/${meta.branch}`]) }
-    catch (err) { console.log(`${meta.branch}: fetch failed`) }
+    catch { console.log(`${meta.branch}: fetch failed`) }
   }
-  const { body } = await worker('/state')
-  const state = (body && body.states) || {}
-  for (const meta of LEAGUES) await processBranch(meta, state)
+  const body = await worker('/book')
+  const book = (body && body.book) || { subs: [], cursor: {}, sent: [], kickChecked: 0 }
+  const subs = book.subs || []
+  for (const meta of FEEDS) await processFeed(meta, book, subs)
+  await processMlh(book, subs)
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err && err.message ? err.message : err)
   process.exitCode = 1
 })

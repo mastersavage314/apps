@@ -5,8 +5,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createECDH } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { describe } from '../lib/copy.js'
+import { describe, describeMlh } from '../lib/copy.js'
 import { roster } from '../lib/names.js'
+import { diffResults, kickoffsDue, parseMlh } from '../lib/mlh.js'
 import { diffFeeds, forTeams } from '../lib/state.js'
 import { publicKeyFromPrivate } from '../lib/vapid.js'
 
@@ -216,7 +217,51 @@ test('vapid public key matches its private key, and the committed key is a real 
   assert.equal(typeof config.workerUrl, 'string')
 })
 
-test('the three apps offer Notify me and the workers can show a push', () => {
+const MLH = `
+const TEAMS: Team[] = [
+  { id: "sum", city: "Summitbrook", nick: "Moraine", code: "SUM" },
+  { id: "sea", city: "Seattle", nick: "Undertow", code: "SEA" },
+];
+const SCHED_RAW = "1,sea,sum";
+const KICK_RAW = "2027-03-07,L,1625,1225,CRT";
+const RESULTS: Result[] = [];
+`
+
+test('harrow alerts are kickoff and final, in that sport\'s words', () => {
+  const parsed = parseMlh(MLH)
+  assert.equal(parsed.teams.sum.name, 'Summitbrook Moraine')
+  assert.equal(parsed.schedule.length, 1)
+  assert.equal(parsed.schedule[0].h, 'sea')
+  assert.equal(parsed.results.length, 0)
+  const due = kickoffsDue(parsed.schedule, parsed.schedule[0].ms - 1, parsed.schedule[0].ms)
+  assert.equal(due.length, 1)
+  assert.equal(kickoffsDue(parsed.schedule, 0, parsed.schedule[0].ms).length, 0)
+  const kick = describeMlh(due[0], parsed.teams)
+  assert.equal(kick.title, 'Kickoff')
+  assert.match(kick.body, /Week 1 kickoff\. The Summitbrook Moraine at the Seattle Undertow/)
+  banned(kick.title + kick.body)
+  assert.doesNotMatch(kick.body, /strike-off|period|knur/i)
+
+  const final = diffResults([], [{ w: 1, h: 'sea', a: 'sum', hs: 18, as: 24, hq: [3, 7, 3, 5], aq: [7, 7, 3, 7], ot: 0 }])
+  assert.deepEqual(final.map((ev) => ev.kind), ['final'])
+  const note = describeMlh(final[0], parsed.teams)
+  assert.match(note.body, /^Final\. Summitbrook Moraine 24, Seattle Undertow 18/)
+  assert.doesNotMatch(note.body, /strike-off|goal/i)
+
+  const quarters = diffResults(
+    [{ w: 1, h: 'sea', a: 'sum', hs: 3, as: 7, hq: [3], aq: [7], ot: 0 }],
+    [{ w: 1, h: 'sea', a: 'sum', hs: 10, as: 14, hq: [3, 7], aq: [7, 7], ot: 0 }]
+  )
+  assert.deepEqual(quarters.map((ev) => ev.kind), ['quarter'])
+  assert.match(describeMlh(quarters[0], parsed.teams).body, /End of the second quarter/)
+
+  const live = parseMlh(readFileSync(join(root, 'mlh-live/src/app.tsx'), 'utf8'))
+  assert.equal(live.teams.sum.nick, 'Moraine')
+  assert.equal(live.schedule.length, 352)
+  assert.equal(live.results.length, 0)
+})
+
+test('the apps offer Notify me and the workers can show a push', () => {
   for (const app of ['ncl-live', 'acl-live', 'eccl-live']) {
     const html = readFileSync(join(root, app, 'index.html'), 'utf8')
     const sw = readFileSync(join(root, app, 'sw.js'), 'utf8')
@@ -227,6 +272,15 @@ test('the three apps offer Notify me and the workers can show a push', () => {
     assert.match(sw, /\.\.\/push\/notify\.js/)
     assert.doesNotMatch(sw, /CACHE = '[a-z]+-live-(206e26bdf5|f77c4ca148|eefee84db3)'/)
   }
+  const mlhHtml = readFileSync(join(root, 'mlh-live/index.html'), 'utf8')
+  const mlhSw = readFileSync(join(root, 'mlh-live/sw.js'), 'utf8')
+  const mlhApp = readFileSync(join(root, 'mlh-live/src/app.tsx'), 'utf8')
+  assert.match(mlhHtml, /CLEEK_PUSH/)
+  assert.match(mlhHtml, /Kickoff and the final/)
+  assert.match(mlhApp, /notifySlot/)
+  assert.match(mlhSw, /addEventListener\('push'/)
+  assert.match(mlhSw, /\.\.\/push\/notify\.js/)
+  assert.doesNotMatch(mlhSw, /mlh-live-3831d23886/)
   const ui = readFileSync(join(root, 'push/notify.js'), 'utf8')
   assert.match(ui, /Notify me/)
   assert.match(ui, /Strike-off/)

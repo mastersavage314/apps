@@ -1527,6 +1527,13 @@ export default function App() {
     const i = favs.indexOf(id);
     saveFavs(i >= 0 ? favs.filter((x) => x !== id) : favs.concat(id));
   }
+  const alertRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const w = window as unknown as { CleekNotify?: { card: (teams: { id: string; name: string }[], opts?: { fallback?: boolean }) => string; sync: (teams: { id: string; name: string }[]) => void } };
+    const teams = favs.filter((id) => TEAM_BY_ID[id]).map((id) => ({ id, name: teamName(TEAM_BY_ID[id]) }));
+    if (alertRef.current && w.CleekNotify) alertRef.current.innerHTML = w.CleekNotify.card(teams, { fallback: readFavIds() == null });
+    if (w.CleekNotify) w.CleekNotify.sync(teams);
+  }, [favs]);
   const focusId = favs[0] || "sum";
   const focus = TEAM_BY_ID[focusId];
 
@@ -2388,6 +2395,7 @@ export default function App() {
           <button className="mlh-btn" type="button" onClick={() => setPicking((v) => !v)} style={{ ...btn(CY, false), minHeight: 44 }}>{picking ? "Done" : "Add a team"}</button>
         </div>
         <div style={{ color: MUT, fontWeight: 600, marginBottom: 12, fontSize: 14 }}>Selected teams stay on this device. The first one owns the countdown and the featured card. Summitbrook Moraine starts selected.</div>
+        <div ref={alertRef} />
         {tiles.length === 0 ? (
           <div style={{ ...panel, color: MUT, fontWeight: 600 }}>No teams selected. Add one and its next kickoff takes the countdown.</div>
         ) : (
@@ -3190,6 +3198,7 @@ export default function App() {
               );
             })()}
           </div>
+          <div id="notifySlot" style={{ marginTop: 10 }} />
         </aside>
 
         <main style={{ minWidth: 0 }}>

@@ -59,7 +59,7 @@
     try {
       var v = JSON.parse(raw);
       if (!Array.isArray(v)) return null;
-      return v.filter(function (id) { return /^[A-Z][A-Z0-9]{1,6}$/.test(id); }).map(function (id) {
+      return v.filter(function (id) { return /^[A-Za-z][A-Za-z0-9-]{0,16}$/.test(id); }).map(function (id) {
         return { id: id, name: id };
       });
     } catch (e) { return null; }
@@ -90,9 +90,10 @@
   function cardHtml() {
     var list = (cardArgs && cardArgs.teams) || teamList();
     var who = namesOf(list);
+    var lead = cfg.line || 'Strike-off, every goal with the score, period changes, and the final for ';
     var line = who
-      ? 'Strike-off, every goal with the score, period changes, and the final for ' + who + '.'
-      : 'Add a club under My Teams. Alerts follow that list: strike-off, goals, period changes, and the final.';
+      ? lead + who + '.'
+      : 'Add a club under My Teams. Alerts follow that list.';
     var buttons = subscribed
       ? '<div class="btns"><span class="chip">Alerts on</span><button type="button" data-push="off">Turn off</button></div>'
       : '<div class="btns"><button type="button" class="pri" data-push="on">Notify me</button></div>';

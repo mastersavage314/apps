@@ -116,3 +116,35 @@ export function describe(ev, rosterMap) {
   }
   return { title: titleScore, body: `${club.name} scored ${delta} points${bit}. ${line}`, url, tag }
 }
+
+const QWORD = ['first', 'second', 'third', 'fourth']
+
+function harrowLine(home, away, hs, as) {
+  const hn = home.nick || home.name
+  const an = away.nick || away.name
+  if (hs === as) return { title: `${hn} ${hs}, ${an} ${as}`, body: `${home.name} and the ${away.name} are tied, ${hs}–${as}.` }
+  const lead = hs > as ? home : away
+  const trail = hs > as ? away : home
+  const hi = Math.max(hs, as)
+  const lo = Math.min(hs, as)
+  return { title: `${lead.nick || lead.name} ${hi}, ${trail.nick || trail.name} ${lo}`, body: `${lead.name} ${hi}, ${trail.name} ${lo}.` }
+}
+
+/** Harrow copy: kickoff, quarters, final. Not cleek. */
+export function describeMlh(ev, teams) {
+  const home = teams[ev.home] || { name: ev.home, nick: ev.home }
+  const away = teams[ev.away] || { name: ev.away, nick: ev.away }
+  const url = './'
+  const tag = ev.id
+  if (ev.kind === 'kick') {
+    return { title: 'Kickoff', body: `Week ${ev.w} kickoff. The ${away.name} at the ${home.name}.`, url, tag }
+  }
+  const line = harrowLine(home, away, ev.hs, ev.as)
+  if (ev.kind === 'quarter') {
+    const which = QWORD[ev.quarter - 1] || 'overtime'
+    const label = ev.quarter <= 4 ? `End of the ${which} quarter` : 'Overtime'
+    return { title: label, body: `${label}. ${home.name} ${ev.hs}, ${away.name} ${ev.as}.`, url, tag }
+  }
+  const head = ev.ot > 0 ? 'Final in overtime.' : 'Final.'
+  return { title: `Final: ${line.title}`, body: `${head} ${line.body}`, url, tag }
+}
