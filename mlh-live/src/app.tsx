@@ -12,7 +12,7 @@ import {
 
 type Conf = "AHC" | "NHC";
 type Div = "East" | "North" | "South" | "West";
-type Tab = "home" | "scores" | "standings" | "schedule" | "teams" | "scoreboard" | "rules";
+type Tab = "home" | "scores" | "standings" | "schedule" | "playoffs" | "league" | "teams" | "scoreboard" | "rules";
 type ConfFilter = "all" | Conf;
 type Side = "a" | "b";
 
@@ -257,6 +257,31 @@ const SLOT_BADGE: { [s: string]: { label: string; c: string } } = {
   SLT: { label: "Summit Late", c: CY },
   HOL: { label: "Fireworks Night", c: GRN },
 };
+
+type PoRound = { id: string; name: string; dates: string; games: string; note: string };
+const PLAYOFF_ROUNDS: PoRound[] = [
+  { id: "wc", name: "Wild Card", dates: "Sat, Aug 21 – Mon, Aug 23", games: "6 games", note: "2 vs 7, 3 vs 6, 4 vs 5. The higher seed hosts." },
+  { id: "div", name: "Divisional", dates: "Sat, Aug 28 – Sun, Aug 29", games: "4 games", note: "Reseeded. The No. 1 seed hosts the lowest seed still alive." },
+  { id: "cc", name: "Conference Championships", dates: "Sun, Sep 5", games: "2 games", note: "One game in each conference. The higher seed hosts." },
+  { id: "gb", name: "Giga Bowl XLVI", dates: "Sat, Sep 11, 2027", games: "Prime time", note: "Kickoff TBD. Venue TBD. The winner receives the Kowalczyk Trophy." },
+];
+const WC_PAIRS: { hi: number; lo: number }[] = [
+  { hi: 2, lo: 7 },
+  { hi: 3, lo: 6 },
+  { hi: 4, lo: 5 },
+];
+const LEAGUE_TIMELINE: { y: string; t: string }[] = [
+  { y: "1890", t: "Edward “Ed” Kowalczyk is born in Ambridge, Pennsylvania." },
+  { y: "1909–11", t: "Plays guard at Pitt." },
+  { y: "1912–32", t: "Coaches high school football in western Pennsylvania." },
+  { y: "Late 1920s", t: "Writes the rules for harrow in his basement." },
+  { y: "1930", t: "The first organized harrow games are played around Pittsburgh." },
+  { y: "1935", t: "Major League Harrow is founded, with Ed Kowalczyk as commissioner. The first season is 1935." },
+  { y: "1951", t: "Ed Kowalczyk dies of a heart attack in office, at 61." },
+  { y: "1952", t: "The Kowalczyk Trophy is awarded for the first time, to the league champion." },
+  { y: "1982", t: "The championship game becomes the Giga Bowl. Giga Bowl I is played in 1982, fifteen years after Super Bowl I in 1967." },
+  { y: "2027", t: "The 93rd season. The title game is Giga Bowl XLVI, on Saturday, September 11." },
+];
 function wkDate(w: number): string {
   const d = new Date(Date.UTC(2027, 2, 7 + 7 * (w - 1)));
   return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
@@ -289,7 +314,7 @@ function otLabel(n: number): string {
   return n === 0 ? "" : n === 1 ? "OT" : `${n}OT`;
 }
 function daysTo(ms: number): number {
-  return Math.max(0, Math.ceil((ms - Date.now()) / 86400000));
+  return Math.max(0, Math.floor((ms - Date.now()) / 86400000));
 }
 function daysToKick(): number {
   return daysTo(LEAGUE_FIRST.ms);
@@ -355,8 +380,15 @@ const CSS = `
 .mlh-sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.09), transparent); animation: mlh-sweep 7s ease-in-out infinite; pointer-events: none; }
 .mlh-track { display: flex; width: max-content; animation: mlh-ticker 42s linear infinite; }
 .mlh-shell { position: relative; z-index: 1; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; padding: 18px; align-items: start; }
-.mlh-side { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 4px; }
+.mlh-side { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 4px; max-height: calc(100dvh - 36px); overflow: auto; }
 .mlh-bottom { display: none; }
+.mlh-prose p { margin: 0 0 12px; font-size: 15px; line-height: 1.55; font-weight: 600; color: rgba(232,224,255,0.88); }
+.mlh-prose p:last-child { margin-bottom: 0; }
+.mlh-prose ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 8px; }
+.mlh-prose li { font-size: 15px; line-height: 1.45; font-weight: 600; color: rgba(232,224,255,0.88); }
+.mlh-jumps { display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+.mlh-jumps::-webkit-scrollbar { display: none; }
+.mlh-anchor { scroll-margin-top: 14px; }
 .mlh-hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .mlh-nav { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 16px; border: 1px solid transparent; background: transparent; cursor: pointer; text-align: left; transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease; }
 .mlh-nav:hover { background: rgba(255,255,255,0.07); transform: translateX(3px); color: #fff; }
@@ -384,7 +416,9 @@ const CSS = `
 @media (max-width: 760px) {
   .mlh-shell { grid-template-columns: minmax(0, 1fr); padding: 10px 10px 0; gap: 12px; }
   .mlh-side { display: none; }
-  .mlh-bottom { display: flex; }
+  .mlh-bottom { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; justify-content: flex-start; }
+  .mlh-bottom::-webkit-scrollbar { display: none; }
+  .mlh-bnav { flex: 0 0 auto; min-width: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mlh *, .mlh { animation: none !important; transition: none !important; }
@@ -950,7 +984,7 @@ function MoraineSchedule(props: { onOpen: (id: string) => void }) {
   return (
     <div style={{ marginTop: 22 }}>
       <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: MO_CY, marginBottom: 6 }}>2027 regular season</div>
-      <div style={{ fontSize: 13, color: "rgba(232,224,255,0.64)", fontWeight: 600, marginBottom: 12 }}>Mar 7–Aug 15, 2027 · 22 games, byes in Weeks 7 and 15, 11 home / 11 away. Times in Summitbrook (Cordilleran, ET−4) and ET. Playoffs late August through mid-September.</div>
+      <div style={{ fontSize: 13, color: "rgba(232,224,255,0.64)", fontWeight: 600, marginBottom: 12 }}>Mar 7–Aug 15, 2027 · 22 games, byes in Weeks 7 and 15, 11 home / 11 away. Times in Summitbrook (Cordilleran, ET−4) and ET. Wild Card opens Sat, Aug 21. Giga Bowl XLVI is Sat, Sep 11, in prime time. Those kickoff times, and the Giga Bowl venue, are TBD.</div>
       <div style={{ overflowX: "auto" }}>
         <div style={{ minWidth: 760 }}>
           {MORAINE_2027.map((row) => {
@@ -1146,6 +1180,8 @@ const NAV_GEM: { [k: string]: string[] } = {
   scores: ["#FF9ACB", "#DB2777"],
   standings: ["#7DEBFA", "#2563EB"],
   schedule: ["#FFD99A", "#EA580C"],
+  playoffs: ["#FDE68A", "#B45309"],
+  league: ["#FDBA74", "#C2410C"],
   teams: ["#D8B4FE", "#7C3AED"],
   scoreboard: ["#7CF5CF", "#0F9D8A"],
   rules: ["#A5B4FC", "#4338CA"],
@@ -1183,6 +1219,29 @@ function NavIcon(props: { id: Tab; uid: string; size: number }) {
         <circle cx="16" cy="22.8" r="1.4" fill={ink} />
         <circle cx="20" cy="22.8" r="1.4" fill={ink} />
         <circle cx="24" cy="22.8" r="1.4" fill={ink} />
+      </g>
+    );
+  else if (props.id === "playoffs")
+    glyph = (
+      <g fill={ink}>
+        <path d="M16 12 H24 V18.5 A4 4 0 0 1 16 18.5 Z" />
+        <path d="M16 14.2 H13.2 A3.2 3.2 0 0 0 16.2 18.6" fill="none" stroke={ink} strokeWidth="1.7" />
+        <path d="M24 14.2 H26.8 A3.2 3.2 0 0 1 23.8 18.6" fill="none" stroke={ink} strokeWidth="1.7" />
+        <rect x="18.4" y="22.2" width="3.2" height="4.2" rx="0.6" />
+        <rect x="14.5" y="26.2" width="11" height="2.4" rx="1" />
+      </g>
+    );
+  else if (props.id === "league")
+    glyph = (
+      <g fill={ink} stroke={ink} strokeWidth="1.7" strokeLinecap="round">
+        <circle cx="14" cy="15" r="1.7" fill={ink} stroke="none" />
+        <circle cx="14" cy="22" r="1.7" fill={ink} stroke="none" />
+        <circle cx="14" cy="29" r="1.7" fill={ink} stroke="none" />
+        <line x1="14" y1="16.8" x2="14" y2="20.2" />
+        <line x1="14" y1="23.8" x2="14" y2="27.2" />
+        <line x1="17.2" y1="15" x2="28" y2="15" />
+        <line x1="17.2" y1="22" x2="26" y2="22" />
+        <line x1="17.2" y1="29" x2="24" y2="29" />
       </g>
     );
   else if (props.id === "teams")
@@ -1392,6 +1451,8 @@ export default function App() {
     }
     try {
       if (rootRef.current) rootRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      const current = document.querySelector('.mlh-bottom .mlh-bnav[aria-current="page"]');
+      if (current) current.scrollIntoView({ inline: "center", block: "nearest" });
     } catch (e) {
       /* scrolling is optional */
     }
@@ -1661,7 +1722,7 @@ export default function App() {
       { k: "Nickname", v: t.nick ? t.nick : "TBD", tbd: t.nick === null },
       { k: "Home dome", v: "Giant indoor dome · name TBD", tbd: true },
       { k: "Head coach", v: "TBD", tbd: true },
-      { k: "Roster", v: "TBD", tbd: true },
+      { k: "Roster", v: "106 players · 96 active · 32 practice" },
       { k: "Official colors", v: pal(t).label },
       { k: "2027 record", v: `${rec.w}–${rec.l} · PF ${rec.pf} · PA ${rec.pa}` },
       { k: "Div · Conf · Streak", v: `${rec.dv} · ${rec.cf} · ${rec.strk || "—"}` },
@@ -1810,7 +1871,7 @@ export default function App() {
       { key: "conv", label: "+CONV 4", name: "Conversions", hot: false },
       { key: "fg", label: "+FG 6", name: "Field goals", hot: false },
       { key: "s4", label: "+SAFETY 4", name: "4-pt safeties", hot: false },
-      { key: "s3", label: "+SAFETY 3", name: "3-pt safeties", hot: false },
+      { key: "s3", label: "+SAFETY 3", name: "Conversion safeties", hot: false },
     ];
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -2124,6 +2185,9 @@ export default function App() {
           { key: "p5", text: `Week 1: Moraine at ${teamName(TEAM_BY_ID[M_OPENER.h])} · ${gDay(M_OPENER)}, ${gDate(M_OPENER)} · ${sbTime(M_OPENER)} SB / ${fmt12(M_OPENER.et)} ET`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_OPENER.h] },
           { key: "p6", text: `Home opener: Moraine vs ${teamName(TEAM_BY_ID[M_HOME_OPENER.a])} · ${gDay(M_HOME_OPENER)}, ${gDate(M_HOME_OPENER)} · ${sbTime(M_HOME_OPENER)} SB`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_HOME_OPENER.a] },
           { key: "p7", text: "Sunday Night Harrow · 8:20 PM ET every week", strong: false, ca: HOT },
+          { key: "p8", text: "Founded 1935 · 2027 is the 93rd season", strong: false, ca: AMB },
+          { key: "p9", text: "Giga Bowl XLVI · Sat, Sep 11, 2027 · prime time · kickoff TBD · venue TBD", strong: false, ca: AMB },
+          { key: "p10", text: "Wild Card Sat, Aug 21 – Mon, Aug 23 · bracket is seeds only", strong: false, ca: HOT },
         ];
 
   const tabs: { id: Tab; label: string }[] = [
@@ -2131,6 +2195,8 @@ export default function App() {
     { id: "scores", label: "Scores" },
     { id: "standings", label: "Standings" },
     { id: "schedule", label: "Schedule" },
+    { id: "playoffs", label: "Playoffs" },
+    { id: "league", label: "League" },
     { id: "teams", label: "Teams" },
     { id: "scoreboard", label: "Scoreboard" },
     { id: "rules", label: "Rules" },
@@ -2161,6 +2227,8 @@ export default function App() {
     { v: "18", l: "Converted TD", c: MO_RST },
     { v: "180", l: "Yards long", c: MO_CY },
     { v: "0", l: "Ties allowed", c: MO_RST },
+    { v: "1935", l: "Founded", c: AMB },
+    { v: "93rd", l: "Season in 2027", c: AMB },
   ];
 
   const tabBody = (() => {
@@ -2186,6 +2254,7 @@ export default function App() {
                   <Wordmark uid="hero" big />
                 </div>
                 <div style={{ fontSize: "clamp(14px, 1.8vw, 17px)", fontWeight: 500, lineHeight: 1.5, color: MUT, marginTop: 4, maxWidth: 520 }}>Football in the year 2226 · Rugby-level contact · Pads on</div>
+                <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.45, color: "#fff", marginTop: 8, maxWidth: 520 }}>Founded 1935. 2027 is the 93rd season. The title game is the Giga Bowl, and the winner receives the Kowalczyk Trophy.</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(118px, 1fr))", gap: 10, marginTop: 22 }}>
                   {statStrip.map((s) => (
                     <div key={s.l} className="mlh-card" style={{ background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 18, padding: "12px 14px", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14)" }}>
@@ -2229,8 +2298,10 @@ export default function App() {
               {[
                 { t: THRU > 0 ? `Week ${THRU} is final` : "Season kicks off Mar 7", s: THRU > 0 ? `All ${wkRes.length} results with line scores, plus the Moraine scoring summary` : `The Moraine open at the ${TEAM_BY_ID[M_OPENER.h].nick} in Week 1. Each game goes final the night it's played.`, go: "scores" as Tab, c: CY },
                 { t: "The full 2027 schedule", s: "352 games over 24 Fri–Mon weekends, every kickoff time set. Browse by week or by team", go: "schedule" as Tab, c: AMB },
-                { t: "No ties. Overtime decides it", s: "Alternating possessions from the opponent's 40. From the 3rd OT on, it's conversions only", go: "rules" as Tab, c: HOT },
-                { t: "Build a final score", s: "Open the arena scoreboard calculator", go: "scoreboard" as Tab, c: GRN },
+                { t: "Giga Bowl XLVI · Sep 11", s: "Wild Card opens August 21. The bracket is seeds only. Kickoff times and the venue are TBD", go: "playoffs" as Tab, c: AMB },
+                { t: "No ties. Overtime decides it", s: "Each possession starts at the opponent's 38. From the third overtime on, conversions from the 3", go: "rules" as Tab, c: HOT },
+                { t: "Founded 1935", s: "Ed Kowalczyk, the Kowalczyk Trophy, and the league timeline", go: "league" as Tab, c: GRN },
+                { t: "Build a final score", s: "Open the arena scoreboard calculator", go: "scoreboard" as Tab, c: CY },
               ].map((h) => (
                 <button key={h.t} className="mlh-btn mlh-card" onClick={() => go(h.go)} style={{ ...panel, padding: "14px 16px", textAlign: "left", color: "#fff", borderLeft: `4px solid ${h.c}`, flex: 1 }}>
                   <div style={{ fontSize: 17, fontWeight: 720, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{h.t}</div>
@@ -2360,9 +2431,10 @@ export default function App() {
               {modes.map((m) => (
                 <button key={m.v} className="mlh-btn" onClick={() => setSkedMode(m.v)} style={{ padding: "9px 18px", borderRadius: 999, fontWeight: 900, fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: skedMode === m.v ? "#160C38" : CY, background: skedMode === m.v ? CY : "rgba(255,255,255,0.04)", border: `1px solid ${CY}`, boxShadow: skedMode === m.v ? `0 0 18px ${CY}88` : "none" }}>{m.label}</button>
               ))}
+              <button className="mlh-btn" onClick={() => go("playoffs")} style={{ padding: "9px 18px", borderRadius: 999, fontWeight: 900, fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: "#160C38", background: AMB, border: `1px solid ${AMB}` }}>Playoffs</button>
             </div>
           ))}
-          <div style={{ color: MUT, fontWeight: 600, marginBottom: 16, fontSize: 14 }}>352 games over 24 weekends, Sun Mar 7 to Sun Aug 15, 2027. Each week runs Friday to Monday around its Sunday. Every team plays 22 (11 home, 11 away) with 2 byes between Weeks 5 and 20. Times in ET plus the home team's local time; one Sunday Night Harrow every week, with Summit Late and the Monday Nightcap out west.</div>
+          <div style={{ color: MUT, fontWeight: 600, marginBottom: 16, fontSize: 14 }}>352 games over 24 weekends, Sun Mar 7 to Sun Aug 15, 2027. Each week runs Friday to Monday around its Sunday. Every team plays 22 (11 home, 11 away) with 2 byes between Weeks 5 and 20. Times in ET plus the home team's local time; one Sunday Night Harrow every week, with Summit Late and the Monday Nightcap out west. The postseason is a separate bracket: Wild Card opens Saturday, August 21, and Giga Bowl XLVI is Saturday, September 11. Postseason kickoff times are not set.</div>
           {skedMode === "week" ? (
             <Fragment>
               <div style={{ marginBottom: 14 }}>{weekPicker(skedWeek, setSkedWeek)}</div>
@@ -2396,7 +2468,7 @@ export default function App() {
         <div className="mlh-fade">
           {head("By division", "Standings", pills(stFilter, setStFilter))}
           <div style={{ color: MUT, fontWeight: 600, marginBottom: 16, fontSize: 14 }}>
-            {THRU > 0 ? `Canon results through Week ${THRU}, simulated by the league office. Sorted by win percentage, wins, point differential, then points for (display order only; official tiebreakers are TBD). Tap a row to open the team.` : "The 2027 season has not started. Every team is 0–0. Games will be simulated in real time, each one the night it's played, starting Sunday, March 7, 2027. Tap a row to open the team."}
+            {THRU > 0 ? `Canon results through Week ${THRU}, simulated by the league office. Sorted by win percentage, wins, point differential, then points for (display order only; official tiebreakers are TBD). The four division winners are seeds 1–4. The three best remaining clubs in each conference are seeds 5–7. Only the No. 1 seed gets a bye. Tap a row to open the team.` : "The 2027 season has not started. Every team is 0–0. Games will be simulated in real time, each one the night it's played, starting Sunday, March 7, 2027. When it is played, the four division winners become seeds 1–4 and the three best remaining clubs in each conference become seeds 5–7. Only the No. 1 seed gets a bye. Official tiebreakers are TBD. Tap a row to open the team."}
           </div>
           {list.map((d) => standingsTable(d.conf, d.div))}
           <div style={{ textAlign: "center", marginTop: 8 }}>
@@ -2441,85 +2513,390 @@ export default function App() {
               {nameOf(calcA, "Team A")} {totalA} – {totalB} {nameOf(calcB, "Team B")}
             </div>
             <div style={{ fontWeight: 700, color: tied ? AMB : GRN }}>{tied ? "Tied. Harrow has no ties, so overtime decides the winner." : `${winner} lead`}</div>
-            <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700, color: DIM }}>A what-if calculator only. Canon scores come from the league sim. Touchdown 14. Conversion 4 (mandatory attempt after every TD, so conversions can't exceed TDs). Field goal 6. Safety 4, sometimes 3 (the condition is TBD).</div>
+            <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700, color: DIM }}>A what-if calculator only. Canon scores come from the league sim, and none are filled in before a game is played. Touchdown 14. The conversion is mandatory after every touchdown, snapped from the 3, and scores 4. It cannot exceed touchdowns. Field goal 6. A safety scores 4. A safety on a conversion try scores 3. A defensive return of a conversion to the other end zone scores 4.</div>
           </div>
         </div>
       );
     }
 
+    function seedLine(seed: number, role: string) {
+      return (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 14, background: "rgba(8,4,28,0.45)", border: `1px solid ${LINE}` }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{`NO. ${seed}`}</div>
+            <div style={{ fontSize: 18, fontWeight: 760, color: "#fff", letterSpacing: "-0.02em" }}>TBD</div>
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: MUT, textAlign: "right" }}>{role}</div>
+        </div>
+      );
+    }
+
+    function conferenceBracket(conf: Conf) {
+      const color = conf === "AHC" ? HOT : CY;
+      return (
+        <section className="mlh-card mlh-anchor" style={{ ...panel, borderTop: `3px solid ${color}` }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+            <div style={{ fontSize: 22, fontWeight: 760, letterSpacing: "-0.02em", color: "#fff" }}>{conf}</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: MUT }}>{CONF_NAME[conf]}</div>
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: color, margin: "16px 0 8px" }}>Wild Card · Aug 21–23</div>
+          <div style={{ display: "grid", gap: 12 }}>
+            {WC_PAIRS.map((g) => (
+              <div key={`${conf}-${g.hi}`} style={{ display: "grid", gap: 6 }}>
+                {seedLine(g.hi, "Hosts")}
+                {seedLine(g.lo, "Visits")}
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 12 }}>{seedLine(1, "Bye · hosts in the divisional round")}</div>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: color, margin: "18px 0 8px" }}>Divisional · Aug 28–29</div>
+          <div className="mlh-prose">
+            <p>The round reseeds. The No. 1 seed hosts the lowest seed still alive. The other game is the two clubs that remain, and the higher seed hosts. Both clubs in each game are TBD.</p>
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: color, margin: "16px 0 8px" }}>Conference championship · Sep 5</div>
+          <div className="mlh-prose">
+            <p>The two divisional winners meet. The higher seed hosts. Both clubs are TBD.</p>
+          </div>
+        </section>
+      );
+    }
+
+    if (tab === "playoffs") {
+      return (
+        <div className="mlh-fade">
+          {head("2027 postseason", "Playoffs", <span style={chip(AMB, true)}>Seeds only</span>)}
+          <div style={{ position: "relative", overflow: "hidden", borderRadius: 28, padding: "clamp(18px, 4vw, 36px)", marginBottom: 18, background: "linear-gradient(145deg, #7C3AED 0%, #B45309 46%, #1E9BB8 100%)", border: "1px solid rgba(255,255,255,0.22)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 60px rgba(124,58,237,0.35)" }}>
+            <div className="mlh-sweep" />
+            <div style={{ position: "relative" }}>
+              <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(255,255,255,0.86)" }}>Championship</div>
+              <div style={{ fontFamily: MONO, fontSize: "clamp(64px, 16vw, 120px)", fontWeight: 900, lineHeight: 0.85, letterSpacing: "-0.04em", color: "#fff", textShadow: "0 8px 30px rgba(0,0,0,0.35)" }}>XLVI</div>
+              <h2 style={{ margin: "6px 0 8px", fontSize: "clamp(32px, 6vw, 56px)", lineHeight: 0.95, fontWeight: 760, letterSpacing: "-0.03em", color: "#fff" }}>Giga Bowl</h2>
+              <p style={{ margin: "0 0 14px", maxWidth: 560, fontSize: 16, lineHeight: 1.45, fontWeight: 650, color: "rgba(255,255,255,0.94)" }}>Saturday, September 11, 2027, in prime time. The winner receives the Kowalczyk Trophy. The American Harrow Conference champion meets the National Harrow Conference champion. Neither club is known yet.</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <span style={chip("#fff", true)}>Kickoff TBD</span>
+                <span style={chip("#fff", true)}>Venue TBD</span>
+                <span style={chip("#fff", false)}>AHC champion TBD</span>
+                <span style={chip("#fff", false)}>NHC champion TBD</span>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ ...panel, marginBottom: 18, borderLeft: `4px solid ${AMB}` }}>
+            <div style={{ fontSize: 16, fontWeight: 750, color: "#fff", marginBottom: 6 }}>No clubs are in this bracket</div>
+            <div style={{ fontSize: 14, lineHeight: 1.5, fontWeight: 600, color: MUT }}>Week 1 is Sunday, March 7, 2027. The regular season has not been played, so every seed is shown as TBD. This page does not assign clubs, and it does not show a result.</div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, marginBottom: 18 }}>
+            {PLAYOFF_ROUNDS.map((r) => (
+              <div key={r.id} className="mlh-card" style={{ ...panel, padding: 16, borderTop: `3px solid ${r.id === "gb" ? AMB : CY}` }}>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: DIM }}>{r.games}</div>
+                <div style={{ fontSize: 20, fontWeight: 760, letterSpacing: "-0.02em", color: "#fff", marginTop: 4 }}>{r.name}</div>
+                <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 800, color: CY, marginTop: 6 }}>{r.dates}</div>
+                <div style={{ fontSize: 13, lineHeight: 1.4, fontWeight: 600, color: MUT, marginTop: 8 }}>{r.note}</div>
+              </div>
+            ))}
+          </div>
+
+          {head("Fourteen clubs", "How the field is built")}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginBottom: 22 }}>
+            {[
+              ["14 clubs", "Seven from the AHC and seven from the NHC."],
+              ["Seeds 1–4", "The four division winners in each conference, ordered by record."],
+              ["Seeds 5–7", "The three best clubs that did not win a division."],
+              ["The bye", "Only the No. 1 seed skips the Wild Card."],
+              ["Wild Card", "No. 2 vs No. 7, No. 3 vs No. 6, No. 4 vs No. 5. The higher seed hosts."],
+              ["Divisional", "The round reseeds. The No. 1 seed hosts the lowest seed still alive."],
+            ].map((row) => (
+              <div key={row[0]} style={{ ...panel, padding: 16 }}>
+                <div style={{ fontSize: 16, fontWeight: 760, color: "#fff" }}>{row[0]}</div>
+                <div style={{ fontSize: 14, lineHeight: 1.45, fontWeight: 600, color: MUT, marginTop: 4 }}>{row[1]}</div>
+              </div>
+            ))}
+          </div>
+
+          {head("By conference", "Bracket")}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14, marginBottom: 18 }}>
+            {conferenceBracket("AHC")}
+            {conferenceBracket("NHC")}
+          </div>
+          <div style={{ ...panel, textAlign: "center" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.16em", color: AMB }}>GIGA BOWL XLVI · SATURDAY, SEPTEMBER 11, 2027</div>
+            <div style={{ fontSize: "clamp(22px, 4vw, 34px)", fontWeight: 760, color: "#fff", marginTop: 8 }}>AHC champion TBD · NHC champion TBD</div>
+            <div style={{ fontSize: 14, fontWeight: 650, color: MUT, marginTop: 6 }}>Prime time. Kickoff TBD. Venue TBD. The winner receives the Kowalczyk Trophy.</div>
+          </div>
+        </div>
+      );
+    }
+
+    if (tab === "league") {
+      return (
+        <div className="mlh-fade">
+          {head("Since 1935", "The league")}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 18 }}>
+            {[
+              { v: "1935", l: "Founded", c: AMB },
+              { v: "93rd", l: "Season in 2027", c: CY },
+              { v: "1952", l: "First Kowalczyk Trophy", c: HOT },
+              { v: "1982", l: "Giga Bowl I", c: GRN },
+            ].map((s) => (
+              <div key={s.l} className="mlh-card" style={{ ...panel, padding: "14px 16px" }}>
+                <div style={{ fontFamily: MONO, fontSize: 32, fontWeight: 800, color: s.c, lineHeight: 1 }}>{s.v}</div>
+                <div style={{ fontSize: 13, fontWeight: 650, color: MUT, marginTop: 6 }}>{s.l}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mlh-prose" style={{ ...panel, marginBottom: 18 }}>
+            <p>Major League Harrow was founded in 1935. The National Football League was founded in 1920, so the MLH is fifteen years younger. The first MLH season was 1935. The 2027 season is the 93rd.</p>
+            <p>The championship game is the Giga Bowl. The winner receives the Kowalczyk Trophy. The trophy was first awarded in 1952. The championship game took the name Giga Bowl in 1982, and Giga Bowl I was played that year. Giga Bowl XLVI is the 2027 title game.</p>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 22 }}>
+            <button className="mlh-btn" onClick={() => go("playoffs")} style={btn(AMB, true)}>2027 playoff schedule</button>
+            <button className="mlh-btn" onClick={() => openTeam("pit")} style={btn(CY, false)}>Pittsburgh Bessemers</button>
+          </div>
+
+          {head("Founding commissioner", "Ed Kowalczyk")}
+          <div style={{ ...panel, marginBottom: 22, background: "linear-gradient(160deg, rgba(226,78,0,0.16), rgba(255,255,255,0.05))" }}>
+            <div style={{ fontSize: "clamp(28px, 5vw, 42px)", fontWeight: 760, letterSpacing: "-0.03em", color: "#fff", lineHeight: 1.05 }}>Edward “Ed” Kowalczyk</div>
+            <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: AMB, marginTop: 8 }}>1890–1951 · Ambridge, Pennsylvania</div>
+            <div className="mlh-prose" style={{ marginTop: 14 }}>
+              <p>He grew up in Ambridge, a steel town on the Ohio River outside Pittsburgh. His father worked at the mill. He was a guard at Pitt from 1909 through 1911, then coached high school football in western Pennsylvania from 1912 through 1932.</p>
+              <p>He thought the sport was going soft. In the late 1920s he wrote the rules for a rougher, higher-scoring game in his basement. That rulebook became harrow. The first organized harrow games were played around Pittsburgh in 1930.</p>
+              <p>He was the founding commissioner in 1935 and held the office until he died of a heart attack in 1951, at 61. The league named the championship trophy for him the next season. Harrow’s roots in Pittsburgh, and the Pittsburgh Bessemers, run through him.</p>
+            </div>
+          </div>
+
+          {head("1890 to 2027", "Timeline")}
+          <div style={{ ...panel }}>
+            {LEAGUE_TIMELINE.map((row, i) => (
+              <div key={row.y} style={{ display: "grid", gridTemplateColumns: "minmax(92px, 128px) 1fr", gap: 12, padding: "12px 0", borderTop: i === 0 ? "none" : `1px solid ${LINE}` }}>
+                <div style={{ fontFamily: MONO, fontWeight: 800, fontSize: 14, color: CY }}>{row.y}</div>
+                <div style={{ fontSize: 15, lineHeight: 1.45, fontWeight: 650, color: "#fff" }}>{row.t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    const ruleJump: { id: string; label: string }[] = [
+      { id: "r-score", label: "Scoring" },
+      { id: "r-conv", label: "Conversion" },
+      { id: "r-safety", label: "Safeties" },
+      { id: "r-return", label: "Defensive return" },
+      { id: "r-ot", label: "Overtime" },
+      { id: "r-field", label: "Field" },
+      { id: "r-roster", label: "Roster" },
+      { id: "r-line", label: "Lineup" },
+      { id: "r-balls", label: "Two balls" },
+      { id: "r-trick", label: "Trick plays" },
+      { id: "r-drop", label: "Drop timing" },
+      { id: "r-double", label: "Illegal double pass" },
+      { id: "r-ref", label: "Referee" },
+      { id: "r-kick", label: "Kicking" },
+      { id: "r-onside", label: "Onside kicks" },
+      { id: "r-pen", label: "Penalties" },
+      { id: "r-hit", label: "Hitting" },
+      { id: "r-qb", label: "Quarterbacks" },
+    ];
+
+    function jumpRule(id: string) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
     return (
       <div className="mlh-fade">
-        {head("The rulebook", "Rules")}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14, marginBottom: 18 }}>
+        {head("Office copy", "The rulebook")}
+        <div className="mlh-jumps" style={{ marginBottom: 16 }}>
+          {ruleJump.map((j) => (
+            <button key={j.id} className="mlh-btn" onClick={() => jumpRule(j.id)} style={{ padding: "8px 14px", borderRadius: 999, border: `1px solid ${LINE}`, background: "rgba(255,255,255,0.06)", color: "#fff", fontWeight: 700, fontSize: 13 }}>{j.label}</button>
+          ))}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 14 }}>
           {[
-            { p: "14", n: "Touchdown", d: "No extra point follows", c: HOT },
-            { p: "4", n: "Conversion", d: "Mandatory after every TD. Spot TBD", c: CY },
+            { p: "14", n: "Touchdown", d: "No extra point", c: HOT },
+            { p: "4", n: "Conversion", d: "From the 3, after every TD", c: CY },
             { p: "6", n: "Field goal", d: "Worth 6", c: AMB },
-            { p: "4 / 3", n: "Safety", d: "4, sometimes 3. Condition TBD", c: GRN },
+            { p: "4", n: "Safety", d: "3 on a conversion try", c: GRN },
+            { p: "4", n: "Defensive return", d: "Conversion, taken back the length of the field", c: HOT },
           ].map((s) => (
-            <div key={s.n} className="mlh-card" style={{ ...panel, borderTop: `3px solid ${s.c}` }}>
-              <div style={{ fontFamily: MONO, fontSize: 60, fontWeight: 900, color: s.c, textShadow: `0 0 20px ${s.c}`, lineHeight: 1 }}>{s.p}</div>
-              <div style={{ fontSize: 22, fontWeight: 760, letterSpacing: "-0.015em", color: "#fff", marginTop: 6 }}>{s.n}</div>
+            <div key={s.n} className="mlh-card" style={{ ...panel, padding: 16, borderTop: `3px solid ${s.c}` }}>
+              <div style={{ fontFamily: MONO, fontSize: 48, fontWeight: 900, color: s.c, textShadow: `0 0 18px ${s.c}`, lineHeight: 1 }}>{s.p}</div>
+              <div style={{ fontSize: 18, fontWeight: 760, letterSpacing: "-0.02em", color: "#fff", marginTop: 6 }}>{s.n}</div>
               <div style={{ fontSize: 13, color: MUT, fontWeight: 600, marginTop: 2 }}>{s.d}</div>
             </div>
           ))}
         </div>
-        <div style={{ ...panel, textAlign: "center", marginBottom: 28, background: "linear-gradient(100deg, rgba(255,95,162,0.2), rgba(110,231,249,0.18))" }}>
+        <div style={{ ...panel, textAlign: "center", marginBottom: 18, background: "linear-gradient(100deg, rgba(255,95,162,0.2), rgba(110,231,249,0.18))" }}>
           <div style={{ fontFamily: MONO, fontSize: "clamp(34px, 8vw, 72px)", fontWeight: 900, color: "#fff", textShadow: `0 0 24px ${CY}` }}>14 + 4 = 18</div>
           <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.16em", color: MUT }}>A CONVERTED TOUCHDOWN</div>
         </div>
 
-        {head("Dome layout", "The field")}
-        <div style={{ borderRadius: 20, overflow: "hidden", border: `1px solid ${LINE}`, boxShadow: `0 0 40px ${CY}22`, marginBottom: 14 }}>
-          <FieldSVG />
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, marginBottom: 28 }}>
-          {[
-            ["Scale", "1.5× an NFL field in every dimension, and 2.25× the area"],
-            ["Field of play", "150 yards"],
-            ["End zones", "15 yards each"],
-            ["Total", "180 yd (540 ft) long, 80 yd (240 ft) wide"],
-            ["Midfield", "The 75"],
-            ["Venues", "Giant indoor domes with padded walls and rebound nets"],
-          ].map((f) => (
-            <div key={f[0]} style={{ background: "rgba(255,255,255,0.035)", border: `1px solid ${LINE}`, borderRadius: 12, padding: "10px 14px" }}>
-              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: DIM }}>{f[0]}</div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#fff", marginTop: 2 }}>{f[1]}</div>
-            </div>
-          ))}
-        </div>
+        <section id="r-score" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Scoring</h3>
+          <p>A touchdown scores 14 points. A field goal scores 6 points. There is no extra point.</p>
+          <p>A score is followed by a kickoff from the scoring team. The exception is a safety: the team that gave it up free-kicks.</p>
+        </section>
 
-        {head("Format", "Season and overtime")}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14, marginBottom: 28 }}>
-          {[
-            { t: "Regular season", d: "22 games over 24 weeks, with 2 bye weeks per team", c: CY },
-            { t: "Schedule", d: "3 division rivals twice each (6), 4 vs each of two same-conference divisions (8), and 4 vs each of two other-conference divisions (8). Rotates yearly", c: CY },
-            { t: "No ties", d: "Every game has a winner", c: HOT },
-            { t: "Overtime", d: "College-style alternating possessions, each starting at the opponent's 40 (proposed spot). From the 3rd OT on, it's 4-point conversion attempts only", c: HOT },
-            { t: "League", d: "32 teams in two conferences, AHC and NHC, each with East, North, South, and West divisions of 4", c: AMB },
-            { t: "The game", d: "A mix of arena football, the NFL, and rugby. 22 players per side, with pads and rugby-level contact", c: AMB },
-          ].map((r) => (
-            <div key={r.t} className="mlh-card" style={{ ...panel, borderLeft: `4px solid ${r.c}` }}>
-              <div style={{ fontSize: 20, fontWeight: 760, letterSpacing: "-0.015em", color: "#fff" }}>{r.t}</div>
-              <div style={{ fontSize: 14, color: MUT, fontWeight: 600, marginTop: 4, lineHeight: 1.4 }}>{r.d}</div>
-            </div>
-          ))}
-        </div>
+        <section id="r-conv" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The conversion</h3>
+          <p>After every touchdown, the scoring team must attempt a 4-point conversion. The ball is snapped from the 3-yard line. A successful try scores 4. A touchdown plus the conversion scores 18.</p>
+          <p>In the first and second overtime periods, a touchdown is still followed by the 4-point conversion.</p>
+        </section>
 
-        {head("Still open", "TBD list")}
-        <div style={{ ...panel }}>
-          {[
-            ["Conversion spot", "TBD"],
-            ["Condition for a 3-point safety", "TBD"],
-            ["Overtime starting spot", "TBD · a proposal of the opponent's 40 is on file, not locked"],
-            ["Official standings tiebreakers", "TBD"],
-          ].map((r) => (
-            <div key={r[0]} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, padding: "10px 0", borderBottom: `1px solid ${LINE}` }}>
-              <div style={{ fontWeight: 800, color: "#fff" }}>{r[0]}</div>
-              <span style={chip(AMB, false)}>{r[1]}</span>
-            </div>
-          ))}
-        </div>
+        <section id="r-safety" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Safeties</h3>
+          <p>A safety in the ordinary run of play scores 4 points. It is a safety when the ball carrier is tackled in his own end zone, when the ball goes out of bounds behind the offense’s goal line, or when the offense fouls in its own end zone. Holding and intentional grounding are examples of that foul.</p>
+          <p>The team that gave up the safety free-kicks from its own 30-yard line. The team that scored keeps the points and receives the ball.</p>
+          <p>A safety on a conversion try scores 3 points. On the 4-point try after a touchdown, a play that would be a safety against either team scores 3. One such play is a defender who intercepts or recovers the ball, retreats into his own end zone, and is tackled there. The 3-point safety is rare.</p>
+        </section>
+
+        <section id="r-return" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Defensive conversion return</h3>
+          <p>If the defense blocks a kick, intercepts a pass, or recovers a fumble on a conversion try and returns the ball to the other end zone, the defense scores 4 points.</p>
+        </section>
+
+        <section id="r-ot" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Overtime</h3>
+          <p>There are no ties. The same overtime is used in the regular season and the playoffs. It follows the NCAA Division I FBS procedure, measured on the harrow field.</p>
+          <p>A coin toss opens overtime. Each team receives one possession in an overtime period. Each possession starts at the opponent’s 38-yard line. There is no game clock.</p>
+          <p>In the first and second overtime periods, a touchdown must be followed by the 4-point conversion. Harrow has no point after touchdown.</p>
+          <p>Beginning with the third overtime period, the teams do not run drives. They alternate 4-point conversion tries from the 3-yard line until one team scores and the other does not.</p>
+          <p>Each team has one timeout per overtime period. The team that goes first alternates each overtime period.</p>
+        </section>
+
+        <section id="r-field" className="mlh-anchor" style={{ marginBottom: 12 }}>
+          <div style={{ ...panel, marginBottom: 12 }} className="mlh-prose">
+            <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The field</h3>
+            <p>The field is one and a half times an NFL field in each direction, and two and a quarter times the area. The field of play is 150 yards. Each end zone is 15 yards. The whole field is 180 yards (540 feet) long and 80 yards (240 feet) wide. Midfield is the 75.</p>
+            <p>Games are played in giant indoor domes. The playing surface is the full 180 by 80 yards, with padded walls and rebound nets. The building is arena in feel and stadium in scale.</p>
+          </div>
+          <div style={{ borderRadius: 20, overflow: "hidden", border: `1px solid ${LINE}`, boxShadow: `0 0 40px ${CY}22`, marginBottom: 12 }}>
+            <FieldSVG />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+            {[
+              ["Field of play", "150 yards"],
+              ["End zones", "15 yards each"],
+              ["Total length", "180 yd · 540 ft"],
+              ["Width", "80 yd · 240 ft"],
+              ["Midfield", "The 75"],
+              ["Walls", "Padded, with rebound nets"],
+            ].map((f) => (
+              <div key={f[0]} style={{ background: "rgba(255,255,255,0.035)", border: `1px solid ${LINE}`, borderRadius: 12, padding: "10px 14px" }}>
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: DIM }}>{f[0]}</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: "#fff", marginTop: 2 }}>{f[1]}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="r-roster" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Roster</h3>
+          <p>The roster is twice an NFL roster. A club carries 106 players. Ninety-six are active on game day. The practice squad is 32.</p>
+        </section>
+
+        <section id="r-line" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Lineup</h3>
+          <p>Each side fields 22 players. The formation is a football lineup doubled. The rugby in the game is the contact, not the formation. Players wear pads.</p>
+          <p>The offense is 2 quarterbacks, 2 running backs, 2 fullbacks, 4 wide receivers, 2 tight ends, and 10 offensive linemen, including 2 centers. The two quarterbacks, two running backs, and two fullbacks are all required, and they play in sync.</p>
+          <p>The defense is 8 defensive linemen, 6 linebackers, and 8 defensive backs. That is a doubled 4–3.</p>
+        </section>
+
+        <section id="r-balls" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Two balls</h3>
+          <p>Every play starts with two balls. Both centers snap at the same time, one ball to each quarterback. Only the two quarterbacks and the offensive line know which quarterback is throwing. That concealment is part of the play.</p>
+          <p>On a pass, when one quarterback throws, the other quarterback must get rid of his ball.</p>
+          <p>On a run, the running back or fullback who is given the ball is the ball carrier. Every other back blocks for him. The quarterback who does not hand the ball off drops his ball and is out of the play.</p>
+          <p>The quarterback who is not throwing drops his ball and is immediately out of the play. The dropped ball is dead. It is not a fumble. He spikes it, or he drops it. Clubs teach the spike. A quarterback may drop the ball without a spike so the defense has a harder time seeing which quarterback is live.</p>
+        </section>
+
+        <section id="r-trick" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Trick plays</h3>
+          <p>On a declared trick play, both quarterbacks may throw. If one is tackled, the other still has a throw. The offense must tell the referee before the snap, in the same way an eligible receiver is reported. If the play was not declared, the officials throw a flag.</p>
+          <p>A fake punt and a fake field goal are trick plays. The referee must be told before the snap. If he was not told, it is a flag. Trick plays are not allowed on kickoffs.</p>
+        </section>
+
+        <section id="r-drop" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Drop timing</h3>
+          <p>Except on a declared trick play, the quarterback who is not throwing must drop or spike his ball before the live quarterback releases the pass. If the ball is still in his hands when the pass is released, the officials throw a flag.</p>
+          <p>He may pump-fake while he is still holding the ball, provided the live quarterback has not thrown. Once the pass is in the air, he must already be rid of the ball. The foul is 22 yards.</p>
+        </section>
+
+        <section id="r-double" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Illegal double pass</h3>
+          <p>If both quarterbacks throw and the offense did not declare a trick play, the foul is Illegal double pass. The penalty is 22 yards.</p>
+        </section>
+
+        <section id="r-ref" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The referee and the offense</h3>
+          <p>The referee is on a headset with the offense’s play caller for the whole game. The play caller is the head coach, the offensive coordinator, or whoever is calling the plays. Before every snap, the referee knows which quarterback is throwing, or which player is getting the handoff, so he can enforce the two-ball rules. The defense is not on that channel.</p>
+        </section>
+
+        <section id="r-kick" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The kicking game</h3>
+          <p>Two kickers and two punters are on the field for kickoffs, field goals, and punts. A kickoff uses two kickers. One of them kicks or punts. The other gets rid of his ball. The principle is the same as the two balls on offense.</p>
+          <p>After a score, the scoring team kicks off. After a safety, the team that gave up the safety free-kicks from its own 30-yard line. Trick plays are not allowed on kickoffs.</p>
+        </section>
+
+        <section id="r-onside" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Onside kicks</h3>
+          <p>An onside kick uses two kickers, the same as any other kickoff or punt. One kicks. The other gets rid of his ball. In every other respect it is an onside kick of the NFL kind.</p>
+          <p>The ball must travel 15 yards before the kicking team may recover it. The onside kick must be declared in advance. It is permitted only when the kicking team is trailing in the fourth quarter.</p>
+        </section>
+
+        <section id="r-pen" className="mlh-anchor" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Penalties</h3>
+          <div className="mlh-prose">
+            <p>The foul list is the NFL list. Each distance is one and a half times the NFL distance, rounded down. Defensive pass interference is a spot foul.</p>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10, marginTop: 12 }}>
+            {[
+              ["7", "False start, offside, delay of game, illegal formation."],
+              ["15", "Offensive holding, intentional grounding, illegal block in the back."],
+              ["22", "Personal fouls, roughing the passer, facemask, unsportsmanlike conduct, an undeclared double pass, and the drop-timing foul."],
+            ].map((row) => (
+              <div key={row[0]} style={{ borderRadius: 16, padding: 14, background: "rgba(8,4,28,0.4)", border: `1px solid ${LINE}` }}>
+                <div style={{ fontFamily: MONO, fontSize: 36, fontWeight: 900, color: AMB, lineHeight: 1 }}>{row[0]}</div>
+                <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", color: DIM, margin: "4px 0 6px" }}>YARDS</div>
+                <div style={{ fontSize: 14, lineHeight: 1.4, fontWeight: 650, color: "#fff" }}>{row[1]}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="r-hit" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Hitting</h3>
+          <p>Contact on every snap is at a rugby level. A hit may be harder, and it may last longer, than a hit in the NFL. A gang tackle is legal. Driving a ball carrier backward is legal. A ball carrier may be driven into the padded wall.</p>
+          <p>The following are illegal, and each is 22 yards: leading with the crown of the helmet, grabbing the facemask, a horse-collar tackle, a hit on a defenseless receiver, and a hit on a player who is already down.</p>
+          <p>A kicker or punter who did not kick is out of the play. He has the same protection. A foul against him is 22 yards.</p>
+        </section>
+
+        <section id="r-qb" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Quarterback protection</h3>
+          <p>A quarterback may be hit like any other player. The quarterback who is not throwing comes under ordinary NFL-style protection at the moment he spikes or drops his ball. Until that moment, and while he is pump-faking, both quarterbacks may be hit.</p>
+          <p>On a declared trick play, both quarterbacks are live. Neither one has that protection.</p>
+          <p>A quiet drop is judged the way a late hit is judged in the NFL. If the defender was already committed when the ball hit the ground, the contact is legal. If he had time to see the drop and hit the quarterback anyway, the foul is a 22-yard personal foul.</p>
+        </section>
+
+        <section className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Season and postseason</h3>
+          <p>The regular season is 22 games over 24 weeks. Each club has two bye weeks. There are no ties. The league has 32 clubs in two conferences, the AHC and the NHC. Each conference has East, North, South, and West divisions of four.</p>
+          <p>The schedule is six games against the three division rivals, home and away; eight games against two other divisions in the same conference; and eight games against two divisions in the other conference. It rotates each year. Eleven games are at home and eleven are away.</p>
+          <p>The postseason is 14 clubs, seven from each conference. Seeds 1 through 4 are the division winners. Seeds 5 through 7 are the three best clubs that did not win a division. Only the No. 1 seed has a bye. The Wild Card pairings are 2 against 7, 3 against 6, and 4 against 5, and the higher seed hosts. The divisional round reseeds, and the No. 1 seed hosts the lowest seed still alive. The conference championships follow. The title game is the Giga Bowl, and the winner receives the Kowalczyk Trophy.</p>
+          <p>The 2027 postseason dates are Wild Card Saturday, August 21 through Monday, August 23; divisional round Saturday, August 28 and Sunday, August 29; conference championships Sunday, September 5; Giga Bowl XLVI Saturday, September 11, in prime time. Kickoff times for those games, and the Giga Bowl venue, are to be determined. The bracket is filled from the regular season. Week 1 is Sunday, March 7, 2027.</p>
+        </section>
+
+        <section style={{ ...panel }}>
+          <h3 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Still open</h3>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, padding: "8px 0" }}>
+            <div style={{ fontWeight: 750, color: "#fff" }}>Official standings tiebreakers</div>
+            <span style={chip(AMB, false)}>TBD</span>
+          </div>
+          <div className="mlh-prose">
+            <p>Division winners and wild-card clubs are ordered by record. The procedure that breaks a tie in the standings has not been adopted.</p>
+          </div>
+        </section>
       </div>
     );
   })();
@@ -2533,7 +2910,7 @@ export default function App() {
     WebkitBackdropFilter: "blur(26px) saturate(160%)",
     boxShadow: "inset 0 1px 0 rgba(255,255,255,0.18), 0 24px 60px rgba(10,4,36,0.45)",
   };
-  const shortLabel: { [k: string]: string } = { home: "Home", scores: "Scores", standings: "Table", schedule: "Schedule", teams: "Teams", scoreboard: "Board", rules: "Rules" };
+  const shortLabel: { [k: string]: string } = { home: "Home", scores: "Scores", standings: "Table", schedule: "Schedule", playoffs: "Playoffs", league: "League", teams: "Teams", scoreboard: "Board", rules: "Rules" };
 
   return (
     <div ref={rootRef} className="mlh" style={{ fontFamily: FONT, color: INK, position: "relative", overflow: "clip", borderRadius: 26, width: "100%", minHeight: 760, background: "radial-gradient(900px 620px at 0% 0%, rgba(124,58,237,0.75) 0%, transparent 60%), radial-gradient(800px 560px at 100% 8%, rgba(219,39,119,0.42) 0%, transparent 60%), radial-gradient(900px 700px at 70% 100%, rgba(14,116,144,0.55) 0%, transparent 62%), linear-gradient(160deg, #1D0F4E 0%, #140A36 55%, #0B1838 100%)" }}>
@@ -2548,7 +2925,7 @@ export default function App() {
             <NavMark />
             <span>
               <span style={{ display: "block", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>Major League Harrow</span>
-              <span style={{ display: "block", fontSize: 12, color: MUT, fontWeight: 500 }}>IML · 2027 season</span>
+              <span style={{ display: "block", fontSize: 12, color: MUT, fontWeight: 500 }}>IML · 2027 · 93rd season</span>
             </span>
           </button>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: DIM, padding: "4px 10px 6px" }}>Browse</div>
@@ -2612,12 +2989,12 @@ export default function App() {
           <div style={{ padding: "2px 2px 0" }}>{tabBody}</div>
 
           <div style={{ padding: "24px 6px 26px", textAlign: "center", fontSize: 12, color: DIM, fontWeight: 500, lineHeight: 1.5 }}>
-            Major League Harrow · an IML (In Mirrored Life) canon hub, fan-made and not tied to any real league. Scores and standings are canon, simulated in real time, each game the night it's played, starting March 7, 2027. Kickoff times in ET plus home local time.
+            Major League Harrow · founded 1935 · 2027 is the 93rd season. The title game is the Giga Bowl. The winner receives the Kowalczyk Trophy. An IML (In Mirrored Life) canon hub, fan-made and not tied to any real league. Scores and standings are canon, simulated in real time, each game the night it's played, starting March 7, 2027. No 2027 result is shown before that game is played. Kickoff times in ET plus home local time. Postseason kickoff times and the Giga Bowl venue are TBD.
           </div>
         </main>
       </div>
 
-      <nav className="mlh-bottom" aria-label="Sections" style={{ position: "sticky", bottom: 8, zIndex: 30, margin: "10px", padding: "6px 4px", borderRadius: 24, flexWrap: "wrap", justifyContent: "space-around", gap: 2, background: "rgba(30,18,72,0.8)", backdropFilter: "blur(22px) saturate(170%)", WebkitBackdropFilter: "blur(22px) saturate(170%)", border: "1px solid rgba(255,255,255,0.14)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.18), 0 -10px 40px rgba(10,4,36,0.5)" }}>
+      <nav className="mlh-bottom" aria-label="Sections" style={{ position: "sticky", bottom: 8, zIndex: 30, margin: "10px", padding: "6px 4px", borderRadius: 24, gap: 2, background: "rgba(30,18,72,0.8)", backdropFilter: "blur(22px) saturate(170%)", WebkitBackdropFilter: "blur(22px) saturate(170%)", border: "1px solid rgba(255,255,255,0.14)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.18), 0 -10px 40px rgba(10,4,36,0.5)" }}>
         {tabs.map((t) => {
           const active = tab === t.id;
           return (

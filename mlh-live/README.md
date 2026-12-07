@@ -1,6 +1,8 @@
 # MLH Live
 
-Major League Harrow, as a static page: the glassy violet schedule, standings, scores, 32 team badges, scoreboard calculator, rules, and field diagram. Installed from the browser, it keeps working with no connection.
+Major League Harrow, as a static page: the glassy violet schedule, standings, scores, 32 team badges, scoreboard calculator, 2027 playoff bracket, league history, rulebook, and field diagram. Installed from the browser, it keeps working with no connection.
+
+The copy locked on December 7, 2026 is in the app. The 2027 postseason is Wild Card Saturday, August 21 through Monday, August 23; the divisional round Saturday, August 28 and Sunday, August 29; the conference championships Sunday, September 5; and Giga Bowl XLVI on Saturday, September 11, in prime time. Kickoff times and the Giga Bowl venue are marked TBD. The bracket is seeds only. The title game is the Giga Bowl, and the winner receives the Kowalczyk Trophy. The league was founded in 1935, and 2027 is the 93rd season. No 2027 result is filled in.
 
 Served at <https://mastersavage314.github.io/apps/mlh-live/>.
 
