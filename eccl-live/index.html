@@ -1,4 +1,4 @@
-<!doctype html><html lang="en" data-league="eccl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Live scores, standings and schedule for the ECCL, where the farm ladder starts."><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#04070D"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ECCL Live"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#04070D;color:#E8F4FF}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script src="./feed.js"></script></head><body>
+<!doctype html><html lang="en" data-league="eccl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Live scores, standings and schedule for the ECCL, where the farm ladder starts."><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#04070D"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ECCL Live"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#04070D;color:#E8F4FF}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script src="./feed.js"></script><script>window.CLEEK_PUSH={league:"eccl",app:"ECCL Live",favKey:"eccl-favs",defaults:[{id:"SMC",name:"Summitcrest Crevasse"}]};</script><script src="../push/notify.js"></script></head><body>
 <!--PAGE START-->
 <title>ECCL Live</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -307,6 +307,17 @@ a.manage{display:inline-flex;align-items:center;justify-content:center;min-heigh
   .bxm{text-align:left;order:3}
   .bxt .bxs{margin-left:auto}
 }
+#notifySlot{display:inline-flex;align-items:center;margin-left:8px;vertical-align:middle}
+#notifySlot button{font:800 12px/1 var(--fn);letter-spacing:.12em;text-transform:uppercase;min-height:32px;padding:7px 12px;border-radius:999px}
+.alertcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;margin:0 0 16px;padding:16px;border-radius:18px;background:linear-gradient(180deg, color-mix(in srgb, var(--cy) 16%, var(--panel-a)), var(--panel-b));border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--cy), 0 12px 28px rgba(0,0,0,.28)}
+.alertcard .kicker{font:800 11px/1 var(--fn);letter-spacing:.16em;text-transform:uppercase;color:var(--cy);margin:0 0 4px}
+.alertcard b{display:block;font:800 22px/1 var(--fd);letter-spacing:.03em;text-transform:uppercase}
+.alertcard p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.alertcard .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.alertcard .chip{display:inline-flex;align-items:center;min-height:42px;padding:0 14px;border-radius:999px;background:var(--cy);color:#071018;font:800 15px/1 var(--fn);letter-spacing:.08em;text-transform:uppercase}
+.alertcard .hint{grid-column:1/-1;margin:4px 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+.alertcard button{font-family:var(--fn);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:600px){.alertcard{grid-template-columns:1fr}.alertcard .btns{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .tt:hover,.card:hover{transform:none}
@@ -319,7 +330,7 @@ a.manage{display:inline-flex;align-items:center;justify-content:center;min-heigh
  <div>
   <div class="mark"><b>ECCL Live</b><span class="sub2">East Coast Cleek League · 2026-27 · coast to coast</span></div>
   <div class="ladder" aria-label="The farm ladder"><span class="step now">ECCL<small>you are here</small></span><span class="go" aria-hidden="true">›</span><span class="step">ACL<small>next exit</small></span><span class="go" aria-hidden="true">›</span><span class="step">NCL<small>2 exits to the show</small></span></div>
-  <div class="tzw"><label for="tzSel">Times in</label> <select id="tzSel"></select> <span class="upd" id="upd">Loading the latest finals…</span></div>
+  <div class="tzw"><label for="tzSel">Times in</label> <select id="tzSel"></select> <span id="notifySlot"></span> <span class="upd" id="upd">Loading the latest finals…</span></div>
  </div>
  <div class="mkw" aria-hidden="true"><svg class="mk" viewBox="0 0 160 170"><path d="M80 8 L148 32 V86 c0 38-28 60-68 76 C40 146 12 124 12 86 V32 Z" fill="#06281A" stroke="#22E58B" stroke-width="3"/><path d="M28 78 H132" stroke="#F2B705" stroke-width="4"/><text x="80" y="68" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="13" fill="#22E58B" letter-spacing="3">ROUTE</text><text x="80" y="108" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-style="italic" font-weight="900" font-size="36" fill="#E8F4FF">ECCL</text></svg></div>
 </div></div></header>
@@ -469,10 +480,11 @@ function myTeamsStrip(){
   const tiles=f.map(id=>'<a class="favtile" href="#team-'+esc(id)+'">'+logo(id,40)+'<span><b>'+esc(T(id).name)+'</b><small>'+favLine(id)+'</small></span></a>').join('');
   return '<section class="favs" aria-label="My Teams"><div class="favhead"><h2>★ My Teams</h2><a class="manage" href="#myteams">Edit</a></div>'+(tiles?'<div class="favrow">'+tiles+'</div>':'<p class="sub">No teams selected. Add one under My Teams.</p>')+'</section>';
 }
+function pushCard(){if(!window.CleekNotify||!window.CLEEK_PUSH)return '';return CleekNotify.card(favs().filter(id=>S.teams[id]).map(id=>({id,name:T(id).name})),{fallback:ls.get(CLEEK_PUSH.favKey)==null})}
 function vMyTeams(){
   const f=favs().filter(id=>S.teams[id]);
   const mine=f.map(id=>{const x=T(id),fl=fills(id);return '<div class="tt mine" style="--tc:'+esc(fl.primary)+';--tm:'+esc(fl.mid)+';--glowc:'+esc(fl.trim)+'">'+logo(id,56)+'<span><b>'+esc(x.name)+'</b><small>'+esc(x.city||'')+'</small><small>'+favLine(id)+'</small></span><button type="button" class="favx" data-unfav="'+esc(id)+'" aria-label="Remove '+esc(x.name)+' from My Teams">Remove</button></div>';}).join('');
-  return jumbo(true)+'<h1>My Teams</h1><p class="sub">Selected on this device. Add or remove as many as you want. When one of them plays, that game is the featured game, and it stays in the list under Scores.</p><div class="teams">'+(mine||'<div class="empty">No teams selected yet.</div>')+'</div><h2>All teams</h2><p class="sub">Tap a team to add it. Tap it again to remove it.</p>'+teamTiles(true);
+  return jumbo(true)+'<h1>My Teams</h1><p class="sub">Selected on this device. Add or remove as many as you want. When one of them plays, that game is the featured game, and it stays in the list under Scores.</p>'+pushCard()+'<div class="teams">'+(mine||'<div class="empty">No teams selected yet.</div>')+'</div><h2>All teams</h2><p class="sub">Tap a team to add it. Tap it again to remove it.</p>'+teamTiles(true);
 }
 function pickFeatured(){
   const dayHit=pickDayFav(S.sched.filter(g=>g[0]===(S.sDate||todayET())));
@@ -768,6 +780,7 @@ function render(){
   const sel=document.getElementById('schTeam');if(sel)sel.onchange=()=>{S.schTeam=sel.value;render()};
   ticker();
   const u=document.getElementById('upd');if(S.stand)u.textContent='Standings '+S.stand.title.replace(/^.*standings, /,'');
+  if(window.CleekNotify)CleekNotify.sync(favs().filter(id=>S.teams[id]).map(id=>({id,name:T(id).name})));
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-day],[data-goto],[data-st],[data-mo],[data-team],[data-pick],[data-setfav],[data-unfav],[data-schteam],[data-date],[data-box]');if(!b)return;
