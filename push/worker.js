@@ -5,6 +5,8 @@
  * The token never goes in the app.
  */
 
+import { prefsForSave } from './lib/prefs.js'
+
 const LEAGUES = new Set(['ncl', 'acl', 'eccl', 'mlh', 'world'])
 const MAX_SUBS = 16
 const MAX_TEAMS = 200
@@ -105,13 +107,16 @@ async function readJson(request, limit) {
 
 async function handleSubscribe(request, env, origin) {
   let body
-  try { body = await readJson(request, 8000) } catch { return json({ ok: false, error: 'Bad request.' }, 400, origin) }
+  try { body = await readJson(request, 20000) } catch { return json({ ok: false, error: 'Bad request.' }, 400, origin) }
   const sub = body.subscription || {}
   if (!LEAGUES.has(body.league) || !teamsOk(body.teams)) return json({ ok: false, error: 'Bad request.' }, 400, origin)
   if (!pushHostOk(sub.endpoint) || !sub.keys || !keyOk(sub.keys.p256dh) || !keyOk(sub.keys.auth)) {
     return json({ ok: false, error: 'That push subscription is not one this app can use.' }, 400, origin)
   }
   const book = await readBook(env)
+  const prev = book.subs.find((s) => s.endpoint === sub.endpoint)
+  const saved = prefsForSave(body, prev)
+  if (saved.error) return json({ ok: false, error: 'Bad request.' }, 400, origin)
   const row = {
     endpoint: sub.endpoint,
     keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth },
@@ -119,6 +124,7 @@ async function handleSubscribe(request, env, origin) {
     teams: body.teams,
     updated: new Date().toISOString()
   }
+  if (saved.prefs) row.prefs = saved.prefs
   const rest = book.subs.filter((s) => s.endpoint !== row.endpoint)
   rest.push(row)
   book.subs = rest.slice(-MAX_SUBS)

@@ -307,8 +307,7 @@ a.manage{display:inline-flex;align-items:center;justify-content:center;min-heigh
   .bxm{text-align:left;order:3}
   .bxt .bxs{margin-left:auto}
 }
-#notifySlot{display:inline-flex;align-items:center;margin-left:8px;vertical-align:middle}
-#notifySlot button{font:800 12px/1 var(--fn);letter-spacing:.12em;text-transform:uppercase;min-height:32px;padding:7px 12px;border-radius:999px}
+
 .alertcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;margin:0 0 16px;padding:16px;border-radius:18px;background:linear-gradient(180deg, color-mix(in srgb, var(--cy) 16%, var(--panel-a)), var(--panel-b));border:1px solid var(--line);box-shadow:inset 3px 0 0 var(--cy), 0 12px 28px rgba(0,0,0,.28)}
 .alertcard .kicker{font:800 11px/1 var(--fn);letter-spacing:.16em;text-transform:uppercase;color:var(--cy);margin:0 0 4px}
 .alertcard b{display:block;font:800 22px/1 var(--fd);letter-spacing:.03em;text-transform:uppercase}
@@ -325,12 +324,90 @@ a.manage{display:inline-flex;align-items:center;justify-content:center;min-heigh
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark}}
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:dark}}
+
+/* Settings */
+body.sheet-lock{overflow:hidden}
+.gear{align-self:center;flex:none;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb, var(--ink) 8%, transparent);color:var(--cy, var(--jade));cursor:pointer}
+.gear:hover{border-color:var(--cy, var(--jade));box-shadow:0 0 16px color-mix(in srgb, var(--cy, var(--jade)) 42%, transparent)}
+.gear svg{display:block}
+.sheetback{position:fixed;inset:0;z-index:80;background:rgba(2,6,12,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sheet{
+  --sw:var(--cy, var(--jade));--sheet-font:var(--ft, var(--sans));--sheet-disp:var(--fd, var(--disp));--sheet-mut:var(--mut, var(--muted));
+  position:fixed;z-index:90;left:0;right:0;bottom:0;display:flex;flex-direction:column;box-sizing:border-box;
+  max-height:min(88dvh,780px);
+  padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  border-radius:22px 22px 0 0;color:var(--ink);
+  background:linear-gradient(180deg,var(--panel-a, var(--bg)),var(--panel-b, var(--bg)));
+  border:1px solid color-mix(in srgb, var(--sw) 48%, var(--line));
+  box-shadow:0 -18px 50px rgba(0,0,0,.45), inset 0 1px 0 color-mix(in srgb, var(--sw) 38%, transparent);
+  transform:translateY(110%);transition:transform .38s cubic-bezier(.22,.9,.24,1),opacity .28s ease;
+}
+.sheet.open{transform:translateY(0)}
+.grab{width:36px;height:5px;border-radius:999px;margin:10px auto 2px;background:color-mix(in srgb, var(--ink) 28%, transparent);flex:none}
+.sheet-top{display:flex;align-items:center;gap:6px;min-height:52px;padding:2px 12px 8px;flex:none}
+.sheet-title{flex:1;min-width:0;margin:0;text-align:center;font:800 20px/1.05 var(--sheet-disp);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-back,.sheet-done{flex:0 0 104px;width:104px;min-height:44px;padding:8px 2px;background:none;border:0;border-radius:12px;color:var(--sw);font:600 16px/1.1 var(--sheet-font);letter-spacing:0;text-transform:none;cursor:pointer}
+.sheet-back{text-align:left;visibility:hidden}
+.sheet-done{text-align:right}
+.sheet.is-pick .sheet-back{visibility:visible}
+.sheet.is-pick .sheet-done{visibility:hidden}
+.sheet-scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 0 28px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet button{font-family:var(--sheet-font);font-weight:600;font-size:17px;line-height:1.25;letter-spacing:0;text-transform:none;color:inherit;background:transparent;border:0;border-radius:0;box-shadow:none;min-height:0;padding:0;margin:0;cursor:pointer}
+.sheet button:hover{border-color:transparent;background:transparent}
+#notifySlot[data-ui="settings"]{display:block;width:100%;margin:0;vertical-align:baseline}
+.ios-sec{margin:0 16px}
+#tzPicker .ios-inset{margin:0 16px 14px}
+#tzPicker .ios-head{margin-left:20px;margin-right:20px}
+.ios-head{margin:18px 4px 8px;padding:0;font:700 13px/1.15 var(--sheet-disp);letter-spacing:.14em;text-transform:uppercase;color:var(--sheet-mut)}
+.ios-foot{margin:8px 4px 0;font:400 13px/1.35 var(--sheet-font);letter-spacing:0;text-transform:none;color:var(--sheet-mut);overflow-wrap:anywhere}
+.ios-inset{background:color-mix(in srgb, var(--ink) 7%, transparent);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ios-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:11px 16px;box-sizing:border-box;text-align:left}
+.sheet button.ios-row{min-height:54px;padding:11px 16px;border-radius:0}
+.sheet button.ios-row:hover{background:color-mix(in srgb, var(--sw) 12%, transparent)}
+.ios-inset .ios-row + .ios-row::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:color-mix(in srgb, var(--ink) 14%, transparent);pointer-events:none}
+.ios-copy{flex:1 1 auto;min-width:0}
+.ios-label{display:block;font:600 17px/1.25 var(--sheet-font);letter-spacing:0;text-transform:none;overflow-wrap:break-word}
+.ios-detail{display:block;margin-top:2px;font:400 13px/1.3 var(--sheet-font);letter-spacing:0;text-transform:none;color:var(--sheet-mut)}
+.ios-value{flex:0 1 46%;max-width:46%;margin-left:auto;text-align:right;font:500 15px/1.25 var(--sheet-font);letter-spacing:0;text-transform:none;color:var(--sheet-mut);overflow-wrap:break-word}
+.chev{flex:none;width:16px;height:16px;color:var(--sheet-mut);opacity:.8}
+.tick{flex:none;width:22px;height:22px;margin-left:8px;color:var(--sw);opacity:0}
+.tzopt[aria-selected="true"] .tick{opacity:1}
+#notifySlot[data-ui="settings"] .ios-switch,.sheet .ios-switch{
+  position:relative;flex:0 0 51px;width:51px;height:31px;min-width:51px;min-height:31px;max-width:51px;max-height:31px;
+  padding:0;margin:0;border:0;border-radius:31px;align-self:center;
+  background:color-mix(in srgb, var(--ink) 22%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+  appearance:none;-webkit-appearance:none;cursor:pointer;line-height:0;letter-spacing:0;text-transform:none;font-size:0;
+  transition:background .22s ease, box-shadow .22s ease;
+}
+#notifySlot[data-ui="settings"] .ios-switch::before,.sheet .ios-switch::before{content:"";position:absolute;inset:-12px -10px}
+#notifySlot[data-ui="settings"] .ios-switch[aria-checked="true"],.sheet .ios-switch[aria-checked="true"]{
+  background:var(--sw);
+  box-shadow:0 0 16px color-mix(in srgb, var(--sw) 58%, transparent);
+}
+#notifySlot[data-ui="settings"] .ios-switch .knob,.sheet .ios-switch .knob{
+  position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.3), 0 0 0 .5px rgba(0,0,0,.14);
+  transform:translateX(0);transition:transform .28s cubic-bezier(.3,1.2,.32,1);pointer-events:none;
+}
+#notifySlot[data-ui="settings"] .ios-switch[aria-checked="true"] .knob,.sheet .ios-switch[aria-checked="true"] .knob{transform:translateX(20px)}
+.sheet button:focus-visible,.gear:focus-visible{outline:2px solid var(--sw, var(--cy, var(--jade)));outline-offset:3px}
+@media(min-width:840px){
+  .grab{display:none}
+  .sheet{top:max(16px, env(safe-area-inset-top, 0px));bottom:auto;left:auto;right:max(16px, env(safe-area-inset-right, 0px));width:min(400px, calc(100vw - 32px));max-height:min(82dvh, 760px);border-radius:22px;transform:translateY(-10px);opacity:0}
+  .sheet.open{transform:none;opacity:1}
+  .sheetback{background:rgba(2,6,12,.4)}
+}
+@media(prefers-reduced-motion:reduce){
+  .sheet,.ios-switch,.ios-switch .knob{transition:none!important}
+}
+
 </style>
 <header class="board g"><div class="wrap"><div class="bandgrid">
  <div>
   <div class="mark"><b>ACL Live</b><span class="sub2">American Cleek League · 2026-27 · the NCL's top farm league</span></div>
   <div class="ladder" aria-label="The farm ladder"><span class="step">ECCL <small>where it starts</small></span><i class="go"></i><span class="step now">ACL <small>you are here</small></span><i class="go"></i><span class="step">NCL <small>next stop: the show</small></span></div>
-  <div class="tzw"><label for="tzSel">Times in</label> <select id="tzSel"></select> <span id="notifySlot"></span> <span class="upd" id="upd">Loading the latest finals…</span></div>
+  <div class="tzw"><span class="upd" id="upd">Loading the latest finals…</span></div>
  </div>
  <div class="penw" aria-hidden="true"><svg class="pen" viewBox="0 0 220 120"><path d="M6 8h30L210 60 36 112H6Z" fill="#14080c"/><path d="M6 8h30L210 60 36 112H6Z" fill="none" stroke="#E8B64C" stroke-width="3"/><path d="M14 18h16L176 60 30 102H14Z" fill="none" stroke="#9B1622" stroke-width="7"/><text x="92" y="70" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-style="italic" font-weight="900" font-size="42" fill="#E8B64C">ACL</text></svg></div>
 </div></div></header>
@@ -339,8 +416,36 @@ a.manage{display:inline-flex;align-items:center;justify-content:center;min-heigh
   <div class="brand"><b>ACL</b><span>ACL Live</span></div>
   <div class="tabs" id="tabs"><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#schedule">Schedule</a><a href="#myteams">My Teams</a><a href="#teams">Teams</a><a href="#playoffs">Playoffs</a><a href="#farm">Farm System</a></div>
   <div class="navchip">2026-27</div>
+  <button type="button" class="gear" id="gearBtn" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.43 12.98c.04-.32.07-.65.07-.98s-.03-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.6-.22l-2.49 1a7.2 7.2 0 0 0-1.7-.98l-.38-2.65A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42l-.38 2.65c-.63.25-1.2.58-1.7.98l-2.49-1a.5.5 0 0 0-.6.22l-2 3.46a.5.5 0 0 0 .12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.14.23.43.33.68.22l2.49-1c.5.4 1.07.73 1.7.98l.38 2.65c.05.24.25.42.49.42h4c.24 0 .44-.18.49-.42l.38-2.65c.63-.25 1.2-.58 1.7-.98l2.49 1c.25.1.54 0 .68-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
 </div></nav>
 <main class="g"><div class="wrap" id="view"><p class="sub">Loading…</p></div></main>
+<div class="sheetback" id="sheetBack" hidden></div>
+<div class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-top">
+    <button type="button" class="sheet-back" id="tzBack">‹ Settings</button>
+    <h2 class="sheet-title" id="setTitle">Settings</h2>
+    <button type="button" class="sheet-done" id="setDone">Done</button>
+  </div>
+  <div class="sheet-scroll" id="sheetMain">
+    <div id="notifySlot" data-ui="settings"></div>
+    <section class="ios-sec" aria-label="Time Zone">
+      <h3 class="ios-head">Time Zone</h3>
+      <div class="ios-inset">
+        <button type="button" class="ios-row" id="tzOpen">
+          <span class="ios-copy"><span class="ios-label">Time Zone</span></span>
+          <span class="ios-value" id="tzValue"></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <p class="ios-foot">Times on this board use this zone.</p>
+    </section>
+  </div>
+  <div class="sheet-scroll" id="tzPicker" hidden>
+    <div id="tzList"></div>
+  </div>
+</div>
+
 <script>window.__LG={lg:'ACL',key:'acl',po:6,cup:'Alder Cup',icefall:'SUM',divs:{West:['Summit','Pacific'],East:['Atlantic','Great Lakes']},code:k=>k};</script>
 <script>
 {
@@ -484,7 +589,7 @@ function pushCard(){if(!window.CleekNotify||!window.CLEEK_PUSH)return '';return 
 function vMyTeams(){
   const f=favs().filter(id=>S.teams[id]);
   const mine=f.map(id=>{const x=T(id),fl=fills(id);return '<div class="tt mine" style="--tc:'+esc(fl.primary)+';--tm:'+esc(fl.mid)+';--glowc:'+esc(fl.trim)+'">'+logo(id,56)+'<span><b>'+esc(x.name)+'</b><small>'+esc(x.city||'')+'</small><small>'+favLine(id)+'</small></span><button type="button" class="favx" data-unfav="'+esc(id)+'" aria-label="Remove '+esc(x.name)+' from My Teams">Remove</button></div>';}).join('');
-  return jumbo(true)+'<h1>My Teams</h1><p class="sub">Selected on this device. Add or remove as many as you want. When one of them plays, that game is the featured game, and it stays in the list under Scores.</p>'+pushCard()+'<div class="teams">'+(mine||'<div class="empty">No teams selected yet.</div>')+'</div><h2>All teams</h2><p class="sub">Tap a team to add it. Tap it again to remove it.</p>'+teamTiles(true);
+  return jumbo(true)+'<h1>My Teams</h1><p class="sub">Selected on this device. Add or remove as many as you want. When one of them plays, that game is the featured game, and it stays in the list under Scores.</p>'+'<div class="teams">'+(mine||'<div class="empty">No teams selected yet.</div>')+'</div><h2>All teams</h2><p class="sub">Tap a team to add it. Tap it again to remove it.</p>'+teamTiles(true);
 }
 function pickFeatured(){
   const dayHit=pickDayFav(S.sched.filter(g=>g[0]===(S.sDate||todayET())));
@@ -797,7 +902,58 @@ document.addEventListener('click',e=>{
   else if(ds.team){location.hash='#team-'+ds.team;scrollTo(0,0)}
 });
 addEventListener('hashchange',()=>{render()});
-{const z=document.getElementById('tzSel');z.innerHTML=TZS.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join('');z.value=tz;z.onchange=()=>{tz=z.value;ls.set(K('tz'),tz);render()}}
+(function(){
+  var GEAR=document.getElementById('gearBtn'),SHEET=document.getElementById('settings'),BACK=document.getElementById('sheetBack'),MAIN=document.getElementById('sheetMain'),PICK=document.getElementById('tzPicker'),LIST=document.getElementById('tzList');
+  var TICK='<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.2 16.7 19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var groups=[];
+  TZS.forEach(function(t){var g=t[3]||'Time zones';var last=groups[groups.length-1];if(!last||last.name!==g)groups.push({name:g,rows:[]});groups[groups.length-1].rows.push(t)});
+  var multi=groups.length>1;
+  LIST.innerHTML=groups.map(function(g){
+    var head=multi?'<h3 class="ios-head">'+esc(g.name)+'</h3>':'';
+    return head+'<div class="ios-inset" role="listbox" aria-label="'+esc(g.name)+'">'+g.rows.map(function(t){
+      return '<button type="button" class="ios-row tzopt" role="option" data-tz="'+esc(t[0])+'"><span class="ios-copy"><span class="ios-label">'+esc(t[1])+'</span></span>'+TICK+'</button>';
+    }).join('')+'</div>';
+  }).join('');
+  function paintTz(){
+    var meta=null; for(var i=0;i<TZS.length;i++) if(TZS[i][0]===tz) meta=TZS[i];
+    var v=document.getElementById('tzValue'); if(v) v.textContent=meta?meta[1]:'';
+    var nodes=LIST.querySelectorAll('[data-tz]');
+    for(var j=0;j<nodes.length;j++) nodes[j].setAttribute('aria-selected', nodes[j].getAttribute('data-tz')===tz?'true':'false');
+  }
+  function showPick(on){
+    SHEET.classList.toggle('is-pick', !!on);
+    MAIN.hidden=!!on; PICK.hidden=!on;
+    var title=document.getElementById('setTitle'); if(title) title.textContent=on?'Time Zone':'Settings';
+    if(on){var sel=LIST.querySelector('[aria-selected="true"]'); if(sel){ try{sel.focus()}catch(e){} if(sel.scrollIntoView) sel.scrollIntoView({block:'nearest'}) }}
+  }
+  var closeTimer=0;
+  function openSettings(){
+    clearTimeout(closeTimer); showPick(false); paintTz();
+    BACK.hidden=false; SHEET.hidden=false; document.body.classList.add('sheet-lock');
+    GEAR.setAttribute('aria-expanded','true');
+    requestAnimationFrame(function(){requestAnimationFrame(function(){SHEET.classList.add('open'); BACK.classList.add('open')})});
+    if(window.CleekNotify) CleekNotify.paint();
+  }
+  function closeSettings(){
+    SHEET.classList.remove('open'); BACK.classList.remove('open');
+    document.body.classList.remove('sheet-lock'); GEAR.setAttribute('aria-expanded','false');
+    closeTimer=setTimeout(function(){SHEET.hidden=true; BACK.hidden=true; showPick(false)}, 400);
+  }
+  GEAR.addEventListener('click', function(){ SHEET.classList.contains('open')?closeSettings():openSettings() });
+  BACK.addEventListener('click', closeSettings);
+  document.getElementById('setDone').addEventListener('click', closeSettings);
+  document.getElementById('tzOpen').addEventListener('click', function(){ paintTz(); showPick(true) });
+  document.getElementById('tzBack').addEventListener('click', function(){ showPick(false) });
+  LIST.addEventListener('click', function(e){
+    var b=e.target.closest&&e.target.closest('[data-tz]'); if(!b) return;
+    tz=b.getAttribute('data-tz');
+    ls.set(K('tz'),tz);
+    paintTz();
+    render();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&!SHEET.hidden) closeSettings() });
+  paintTz();
+})();
 
 fetch('static/logos.json').then(r=>r.json()).then(l=>{S.logos=l;const sp=document.createElement('div');sp.setAttribute('aria-hidden','true');sp.style.cssText='position:absolute;width:0;height:0;overflow:hidden';sp.innerHTML='<svg xmlns="http://www.w3.org/2000/svg">'+Object.keys(l).map(k=>'<symbol id="lg-'+k+'" viewBox="0 0 100 100">'+l[k].svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</symbol>').join('')+'</svg>';document.body.appendChild(sp);render()}).catch(()=>{});
 Promise.all(['teams','schedule','sister','ncl'].map(f=>fetch('static/'+f+'.json').then(r=>r.json()))).then(([t,s,si,n])=>{S.teams=t;S.sched0=s;S.sched=s.slice();S.sis=si;S.ncl=n;render()}).catch(()=>{document.getElementById('view').innerHTML='<div class="empty">The schedule did not load. Try reopening the page.</div>'});

@@ -16,7 +16,7 @@ import { bookFromResponse, failureText, saveBody } from './lib/book.js'
 import { describe, describeMlh, describeWorld } from './lib/copy.js'
 import { roster } from './lib/names.js'
 import { diffResults, kickoffsDue, parseMlh } from './lib/mlh.js'
-import { diffFeeds, forTeams, parseFeed } from './lib/state.js'
+import { diffFeeds, parseFeed, subWants } from './lib/state.js'
 import { publicKeyFromPrivate } from './lib/vapid.js'
 import { decodeSeason, plansById, worldPrev, worldStep } from './lib/world.js'
 
@@ -125,7 +125,7 @@ export async function deliver(events, subs, namesFor, sent) {
     const clubs = namesFor(ev)
     const note = ev.sport === 'harrow' ? describeMlh(ev, clubs) : ev.sport === 'tahau' ? describeWorld(ev, clubs) : describe(ev, clubs)
     const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag })
-    const matches = phones.filter((sub) => sub && sub.league === ev.league && forTeams([ev], sub.teams || []).length)
+    const matches = phones.filter((sub) => subWants(sub, ev))
     let bad = 0
     for (const sub of matches) {
       try {

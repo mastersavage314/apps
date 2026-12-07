@@ -10,7 +10,7 @@ Tāhau alerts use the words already on the Tāhau board: the match, the score, P
 
 iPhone delivers these only to a Home Screen app, on iOS 16.4 or newer. In Safari, tap Share, then Add to Home Screen, open the app from the icon, and tap Notify me.
 
-The worker is deployed at `https://cleek-live-push.cleek-live.workers.dev`. That address and the public VAPID key are in `config.json`. The KV namespace id is in `wrangler.toml` (`73adc46274df436da77a0b58b1e5216c`). The private key is not in git. The phone never sees a write token. It only posts its own push subscription.
+The worker is deployed at `https://cleek-live-push.cleek-live.workers.dev`. That address and the public VAPID key are in `config.json`. The KV namespace id is in `wrangler.toml` (`73adc46274df436da77a0b58b1e5216c`). The private key is not in git. The phone never sees a write token. It only posts its own push subscription. That post may include `prefs`: `start`, `score`, `period`, and `final` are on unless set to false, and `clubs` lists only the clubs switched off. `start` is the strike-off, and on Tāhau it is the match. A subscription saved with no `prefs` still receives every alert for its teams. The alert run skips a phone when that type is off, or when every club in the game is switched off. Clubs that are not in `teams` never alert.
 
 ## Secrets the Action still needs
 
