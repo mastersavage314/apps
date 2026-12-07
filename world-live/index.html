@@ -106,7 +106,12 @@ h2.sec{font-size:22px; margin:0 0 10px}
 .note{font-size:14px; color:var(--muted); margin:10px 0 0; max-width:70ch}
 .mac{margin-right:.02em}
 .pills,.days{display:flex; gap:8px; overflow-x:auto; padding:2px 2px 10px; margin:0 -2px 4px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
-.pills::-webkit-scrollbar,.days::-webkit-scrollbar{display:none}
+.pills::-webkit-scrollbar{display:none}
+.days{scrollbar-width:thin; scrollbar-color:var(--jade) transparent; scroll-snap-type:x proximity}
+.days::-webkit-scrollbar{display:block; height:6px}
+.days::-webkit-scrollbar-thumb{background:var(--jade); border-radius:999px}
+.days::-webkit-scrollbar-track{background:transparent}
+.days a{scroll-snap-align:start}
 .pills a,.days a{flex:none; display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--glass); text-decoration:none; font-weight:700; color:var(--muted); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px)}
 .pills a{font-size:13px; letter-spacing:.06em; text-transform:uppercase; padding-left:6px}
 .pills a svg{width:22px; height:22px; flex:none}
@@ -232,6 +237,10 @@ table.std{border-collapse:separate; border-spacing:0; width:100%; font-variant-n
 .form i.L{background:#FF5D6C; color:#2A0A10}
 .form i.O{background:#F6C56B; color:#2A1C08}
 .form i.T{background:#7E8F8A; color:#0C1210}
+@media (min-width:641px){table.std{table-layout:fixed}
+.std th:nth-child(1){width:4%}.std th:nth-child(2){width:24%}.std th:nth-child(3),.std th:nth-child(4),.std th:nth-child(5),.std th:nth-child(6),.std th:nth-child(7),.std th:nth-child(8){width:6%}
+.std th:nth-child(9),.std th:nth-child(10),.std th:nth-child(11),.std th:nth-child(12){width:7%}.std th:nth-child(13){width:8%}
+.std td.club a{min-width:0}.std td.club .nm{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}}
 .legend{display:flex; flex-wrap:wrap; gap:8px 16px; font-size:13px; color:var(--muted); margin:12px 2px 0}
 .legend span{display:inline-flex; align-items:center; gap:7px}
 .legend i{width:12px; height:12px; border-radius:3px; display:inline-block}
@@ -634,7 +643,7 @@ function allGames(){
 }
 var TZS = [
   ["local", "My device's time", ""],
-  ["America/Anchorage", "Cordilleran Time", "CT"],
+  ["America/Anchorage", "Cordilleran Time", "CRT"],
   ["America/New_York", "Eastern Time", "ET"],
   ["America/Chicago", "Central Time", "CST"],
   ["America/Denver", "Mountain Time", "MT"],
@@ -724,6 +733,7 @@ function matchList(games, groupBy){
 function sortGames(list){ var rank = { live:0, pre:1, final:2 }, fv = function(g){ return isFav(g.away) || isFav(g.home) ? 0 : 1; }; return list.slice().sort(function(a,b){ return (fv(a) - fv(b)) || (rank[a.state] - rank[b.state]) || String(a.at || "").localeCompare(String(b.at || "")); }); }
 function noGames(what){ return '<div class="empty"><h3>No matches yet</h3><p style="margin:0">' + esc(what) + '</p></div>'; }
 var NO_SCHED = "The " + "2026-27 overseas schedules aren’t out yet. Fixtures, live scores and finals land here as soon as they are.";
+var NO_TUA = "Tāhau Tuarua fixtures aren’t out yet. Fixtures, live scores and finals land here as soon as they are.";
 
 function fxById(id){
   if (!SSN.fx) return null;
@@ -831,7 +841,7 @@ function viewMatches(lgArg, dayArg){
   if (!day || days.indexOf(day) < 0) day = days.filter(function(d){ return d >= t; })[0] || days[days.length - 1];
   matchDay = day;
   var h = '<div class="wrap"><div class="pagehead"><h1>Matches</h1></div>' + (matchLg === "all" ? favStrip() : "") + pills(matchLg, function(id){ return "#/matches/" + id; }, { all:1, apex:1 });
-  if (!days.length) h += noGames(SCHED_READY ? "No matches for this league yet." : NO_SCHED);
+  if (!days.length) h += noGames(matchLg === "tua" ? NO_TUA : SCHED_READY ? "No matches for this league yet." : NO_SCHED);
   else {
     h += '<div class="days" role="group" aria-label="Pick a day">' + days.map(function(d){ return '<a href="#/matches/' + matchLg + '/' + d + '"' + (d === day ? ' aria-current="page"' : '') + '>' + esc(dayLabel(d)) + '</a>'; }).join("") + '</div>';
     var dayGames = gs.filter(function(g){ return g.date === day; });
@@ -860,7 +870,7 @@ function viewLeague(id, sub){
     h += viewAscent();
   } else if (sub === "matches"){
     var gs = allGames().filter(function(g){ return lgOf(g) === id; });
-    h += '<section class="tight">' + (gs.length ? matchList(trimGames(gs, 2, 4), "day") + '<p class="note">Last two and next four matchdays. Every day is on the Matches tab.</p>' : noGames(NO_SCHED)) + '</section>';
+    h += '<section class="tight">' + (gs.length ? matchList(trimGames(gs, 2, 4), "day") + '<p class="note">Last two and next four matchdays. Every day is on the Matches tab.</p>' : noGames(id === "tua" ? NO_TUA : NO_SCHED)) + '</section>';
   } else if (sub === "clubs"){
     h += '<section class="tight">' + clubGrid(L.clubs) + '</section>';
   } else if (isT){
@@ -916,7 +926,7 @@ function trimGames(gs, past, ahead){
 }
 function clubGames(id){
   var gs = allGames().filter(function(g){ return g.away === id || g.home === id; });
-  return gs.length ? matchList(trimGames(gs, 5, 10), "day") : noGames(NO_SCHED);
+  return gs.length ? matchList(trimGames(gs, 5, 10), "day") : noGames(byId[id] && byId[id].lg === "tua" ? NO_TUA : NO_SCHED);
 }
 
 // ---------- Apex ----------

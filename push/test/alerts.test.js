@@ -296,7 +296,7 @@ test('the apps offer Notify me and the workers can show a push', () => {
   assert.match(worldHtml, /syncPush\(\)/)
   assert.match(worldSw, /addEventListener\('push'/)
   assert.match(worldSw, /\.\.\/push\/notify\.js/)
-  assert.match(worldSw, /world-live-b7d2e45a18/)
+  assert.match(worldSw, /world-live-f3b7c91a43/)
   assert.doesNotMatch(worldHtml, /strike-off|kickoff|touchdown|puck|face-off|knur/i)
   const ui = readFileSync(join(root, 'push/notify.js'), 'utf8')
   assert.match(ui, /Notify me/)
