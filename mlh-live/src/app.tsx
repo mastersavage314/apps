@@ -349,6 +349,28 @@ const MORAINE_2027: SkedRow[] = Array.from({ length: 24 }, (_, i) => i + 1).map(
 const MORAINE_GAMES: SGame[] = MORAINE_2027.filter((r) => r.g !== null).map((r) => r.g as SGame);
 const M_OPENER: SGame = MORAINE_GAMES[0];
 const M_HOME_OPENER: SGame = MORAINE_GAMES.find((g) => g.h === "sum") as SGame;
+function teamGames(id: string): SGame[] {
+  return SCHEDULE.filter((g) => g.h === id || g.a === id).slice().sort(byKick);
+}
+const HOME_CITIES = ["Summitbrook", "Aspenwood", "Summitcrest"];
+function defaultFavIds(): string[] {
+  return TEAMS.filter((t) => HOME_CITIES.indexOf(t.city) >= 0)
+    .slice()
+    .sort((a, b) => HOME_CITIES.indexOf(a.city) - HOME_CITIES.indexOf(b.city) || teamName(a).localeCompare(teamName(b)))
+    .map((t) => t.id);
+}
+const MLH_FAV_KEY = "mlh-favs";
+function readFavIds(): string[] | null {
+  try {
+    const raw = localStorage.getItem(MLH_FAV_KEY);
+    if (raw == null) return null;
+    const v = JSON.parse(raw) as unknown;
+    if (!Array.isArray(v)) return null;
+    return v.filter((id): id is string => typeof id === "string" && !!TEAM_BY_ID[id]);
+  } catch (e) {
+    return null;
+  }
+}
 function resultFor(w: number, h: string, a: string): Result | undefined {
   return RESULTS.find((r) => r.w === w && r.h === h && r.a === a);
 }
@@ -1122,7 +1144,7 @@ function NavMark() {
 }
 
 
-function HeroRing() {
+function HeroRing(props: { teamId: string }) {
   const theme = useGrokTheme();
   const mono = theme.font.mono;
   const [now, setNow] = useState<number>(Date.now());
@@ -1130,11 +1152,16 @@ function HeroRing() {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
-  const nextG: SGame | null = MORAINE_GAMES.find((g) => g.ms > now) || null;
+  const clubId = TEAM_BY_ID[props.teamId] ? props.teamId : "sum";
+  const club = TEAM_BY_ID[clubId];
+  const games = teamGames(clubId);
+  const nick = club.nick || club.city;
+  const isMo = clubId === "sum";
+  const nextG: SGame | null = games.find((g) => g.ms > now) || null;
   const left = nextG ? Math.max(0, nextG.ms - now) : 0;
-  const hg: SGame = nextG || MORAINE_GAMES[MORAINE_GAMES.length - 1];
-  const oppT = TEAM_BY_ID[hg.h === "sum" ? hg.a : hg.h];
-  const hHome = hg.h === "sum";
+  const hg: SGame = nextG || games[games.length - 1];
+  const oppT = TEAM_BY_ID[hg.h === clubId ? hg.a : hg.h];
+  const hHome = hg.h === clubId;
   const days = Math.floor(left / 86400000);
   const hrs = Math.floor((left % 86400000) / 3600000);
   const mins = Math.floor((left % 3600000) / 60000);
@@ -1149,7 +1176,10 @@ function HeroRing() {
   const dash = `${(C * Math.max(0.004, dayFrac)).toFixed(1)} ${C.toFixed(1)}`;
   const ticks: number[] = [];
   for (let i = 0; i < 60; i++) ticks.push(i);
-  const mo = TEAM_BY_ID["sum"];
+  const openerNote = isMo && hg === M_OPENER ? " · Season opener" : isMo && hg === M_HOME_OPENER ? " · Home opener" : "";
+  const kickLine = isMo
+    ? `${sbTime(hg)} Summitbrook (CRT) · ${fmt12(hg.et)} ET${SLOT_BADGE[hg.slot] ? " · " + SLOT_BADGE[hg.slot].label : ""}`
+    : `${kickText(hg)}${SLOT_BADGE[hg.slot] ? " · " + SLOT_BADGE[hg.slot].label : ""}`;
   return (
     <div style={{ width: "100%", maxWidth: 440 }}>
       <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1" }}>
@@ -1196,21 +1226,21 @@ function HeroRing() {
           <circle cx="200" cy="200" r="128" fill="url(#hr-sheen)" />
         </svg>
         <div style={{ position: "absolute", inset: "19%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 3 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#C4B5FD" }}>{nextG ? "Moraine kickoff in" : "Regular season complete"}</div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#C4B5FD" }}>{nextG ? (isMo ? "Moraine kickoff in" : `${nick} kickoff in`) : "Regular season complete"}</div>
           <div style={{ fontSize: "clamp(52px, 9vw, 92px)", fontWeight: 700, lineHeight: 1, letterSpacing: "-0.04em", backgroundImage: "linear-gradient(135deg, #FFFFFF 0%, #C4B5FD 45%, #FF8FC7 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{days}</div>
           <div style={{ fontSize: 12, fontWeight: 600, color: MUT, marginTop: -2 }}>{days === 1 ? "day" : "days"}</div>
           <div style={{ fontFamily: mono, fontSize: "clamp(13px, 2vw, 16px)", fontWeight: 700, color: "#FFFFFF", letterSpacing: "0.06em", marginTop: 4 }}>{`${pad(hrs)} : ${pad(mins)} : ${pad(secs)}`}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-            <Badge team={mo} size={36} />
+            <Badge team={club} size={36} />
             <span style={{ fontSize: 12, fontWeight: 700, color: MUT }}>{hHome ? "vs" : "at"}</span>
             <Badge team={oppT} size={36} />
           </div>
         </div>
       </div>
       <div style={{ textAlign: "center", marginTop: 6 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.01em" }}>{`Moraine ${hHome ? "vs" : "at"} ${teamName(oppT)}`}</div>
-        <div style={{ fontSize: 13, color: MUT, fontWeight: 500, marginTop: 2 }}>{`Week ${hg.w} · ${gLong(hg)}${hg === M_OPENER ? " · Season opener" : hg === M_HOME_OPENER ? " · Home opener" : ""}`}</div>
-        <div style={{ fontSize: 12.5, color: "#FFFFFF", fontWeight: 600, marginTop: 4 }}>{`${sbTime(hg)} Summitbrook (CRT) · ${fmt12(hg.et)} ET${SLOT_BADGE[hg.slot] ? " · " + SLOT_BADGE[hg.slot].label : ""}`}</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.01em" }}>{`${isMo ? "Moraine" : nick} ${hHome ? "vs" : "at"} ${teamName(oppT)}`}</div>
+        <div style={{ fontSize: 13, color: MUT, fontWeight: 500, marginTop: 2 }}>{`Week ${hg.w} · ${gLong(hg)}${openerNote}`}</div>
+        <div style={{ fontSize: 12.5, color: "#FFFFFF", fontWeight: 600, marginTop: 4 }}>{kickLine}</div>
         {now < LEAGUE_FIRST.ms ? <div style={{ fontSize: 11.5, color: DIM, fontWeight: 500, marginTop: 4 }}>{`League's first kickoff: ${gDay(LEAGUE_FIRST)}, ${gDate(LEAGUE_FIRST)} · ${fmt12(LEAGUE_FIRST.et)} ET`}</div> : null}
       </div>
     </div>
@@ -1483,6 +1513,22 @@ export default function App() {
   const [calcB, setCalcB] = useState("sea");
   const [tallyA, setTallyA] = useState<Tally>({ td: 0, conv: 0, fg: 0, s4: 0, s3: 0 });
   const [tallyB, setTallyB] = useState<Tally>({ td: 0, conv: 0, fg: 0, s4: 0, s3: 0 });
+  const [favs, setFavs] = useState<string[]>(() => readFavIds() ?? defaultFavIds());
+  const [picking, setPicking] = useState(false);
+  function saveFavs(next: string[]) {
+    setFavs(next);
+    try { localStorage.setItem(MLH_FAV_KEY, JSON.stringify(next)); } catch (e) { /* storage can be blocked on a home-screen app */ }
+  }
+  function isFav(id: string) {
+    return favs.indexOf(id) >= 0;
+  }
+  function toggleFav(id: string) {
+    if (!TEAM_BY_ID[id]) return;
+    const i = favs.indexOf(id);
+    saveFavs(i >= 0 ? favs.filter((x) => x !== id) : favs.concat(id));
+  }
+  const focusId = favs[0] || "sum";
+  const focus = TEAM_BY_ID[focusId];
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const firstRun = useRef(true);
@@ -1781,9 +1827,12 @@ export default function App() {
             <div style={{ fontSize: "clamp(30px, 6vw, 56px)", fontWeight: 760, letterSpacing: "-0.015em", lineHeight: 0.98, color: "#fff" }}>{teamName(t)}</div>
             {t.note ? <div style={{ marginTop: 8, color: MUT, fontWeight: 600 }}>{t.note}</div> : null}
           </div>
-          <button className="mlh-btn" onClick={() => setSelected(null)} style={btn(color, false)}>
-            Close
-          </button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button className="mlh-btn" type="button" aria-pressed={isFav(t.id)} onClick={() => toggleFav(t.id)} style={{ ...btn(color, isFav(t.id)), minHeight: 44 }}>{isFav(t.id) ? "★ My team" : "☆ Add to my teams"}</button>
+            <button className="mlh-btn" type="button" onClick={() => setSelected(null)} style={{ ...btn(color, false), minHeight: 44 }}>
+              Close
+            </button>
+          </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10, marginBottom: 20 }}>
           {facts.map((f) => (
@@ -1872,7 +1921,7 @@ export default function App() {
                     <Badge team={t} size={30} />
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 800, fontSize: 15, color: t.nick ? "#fff" : MUT, textTransform: "uppercase" }}>
-                        {t.city} {t.nick ? <span style={{ fontWeight: 600 }}>{t.nick}</span> : <span style={{ color: AMB }}>TBD</span>}
+                        {isFav(t.id) ? <span style={{ color: CY }} aria-label="My team">★ </span> : null}{t.city} {t.nick ? <span style={{ fontWeight: 600 }}>{t.nick}</span> : <span style={{ color: AMB }}>TBD</span>}
                       </div>
                       {leader ? <span style={chip(CY, true)}>Leader</span> : t.home ? <span style={chip(CY, false)}>Home</span> : null}
                     </div>
@@ -2039,7 +2088,7 @@ export default function App() {
     const H = TEAM_BY_ID[g.h];
     const r = resultFor(g.w, g.h, g.a);
     const aWin = r ? r.as > r.hs : false;
-    const isM = g.h === "sum" || g.a === "sum";
+    const mine = isFav(g.h) || isFav(g.a);
     const sb = SLOT_BADGE[g.slot];
     const line = (t: Team, win: boolean, sc: number | null) => (
       <button className="mlh-btn" onClick={() => openTeam(t.id)} style={{ display: "flex", alignItems: "center", gap: 8, background: "transparent", border: "none", color: r && !win ? MUT : "#fff", padding: 0, textAlign: "left", width: "100%" }}>
@@ -2049,9 +2098,9 @@ export default function App() {
       </button>
     );
     return (
-      <div key={`${g.w}-${g.h}-${g.a}`} className="mlh-card" style={{ ...panel, padding: "12px 14px", borderLeft: `4px solid ${isM ? MO_CY : r ? GRN : "rgba(214,200,255,0.3)"}` }}>
+      <div key={`${g.w}-${g.h}-${g.a}`} className="mlh-card" style={{ ...panel, padding: "12px 14px", borderLeft: `4px solid ${mine ? MO_CY : r ? GRN : "rgba(214,200,255,0.3)"}` }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{`WK ${g.w} · ${gDay(g).toUpperCase()} ${gDate(g).toUpperCase()} · ${A.code} AT ${H.code}`}</span>
+          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{`${mine ? "★ " : ""}WK ${g.w} · ${gDay(g).toUpperCase()} ${gDate(g).toUpperCase()} · ${A.code} AT ${H.code}`}</span>
           {r ? <span style={chip(GRN, true)}>{r.ot ? `Final/${otLabel(r.ot)}` : "Final"}</span> : <span style={chip(CY, false)}>Upcoming</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
@@ -2165,6 +2214,7 @@ export default function App() {
     const aWin = g.as > g.hs;
     const key = `${g.w}-${g.h}-${g.a}`;
     const isM = g.h === "sum" || g.a === "sum";
+    const mine = isFav(g.h) || isFav(g.a);
     const sg = SCHEDULE.find((s) => s.w === g.w && s.h === g.h && s.a === g.a);
     const side = (t: Team, score: number, win: boolean, right: boolean) => (
       <div style={{ flex: "1 1 200px", display: "flex", alignItems: "center", gap: 12, flexDirection: right ? "row-reverse" : "row", justifyContent: "space-between" }}>
@@ -2176,7 +2226,7 @@ export default function App() {
       </div>
     );
     return (
-      <div key={key} className="mlh-fade" style={{ ...panel, padding: "14px 18px", marginBottom: 12, border: isM ? `1px solid ${MO_CY}` : `1px solid ${LINE}`, boxShadow: isM ? `0 0 26px ${MO_CY}33` : "none" }}>
+      <div key={key} className="mlh-fade" style={{ ...panel, padding: "14px 18px", marginBottom: 12, border: mine ? `1px solid ${MO_CY}` : `1px solid ${LINE}`, boxShadow: mine ? `0 0 26px ${MO_CY}33` : "none" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
           {side(A, g.as, aWin, false)}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
@@ -2203,7 +2253,7 @@ export default function App() {
       ? [
           ...RESULTS.filter((r) => r.w === THRU)
             .slice()
-            .sort((x, y) => (y.h === "sum" || y.a === "sum" ? 1 : 0) - (x.h === "sum" || x.a === "sum" ? 1 : 0))
+            .sort((x, y) => (isFav(y.h) || isFav(y.a) ? 1 : 0) - (isFav(x.h) || isFav(x.a) ? 1 : 0))
             .map((g) => ({
               key: `${g.w}-${g.h}-${g.a}`,
               text: `${TEAM_BY_ID[g.a].city} ${g.as} @ ${TEAM_BY_ID[g.h].city} ${g.hs}${g.ot ? " · " + otLabel(g.ot) : ""}`,
@@ -2211,12 +2261,14 @@ export default function App() {
               ta: TEAM_BY_ID[g.a],
               tb: TEAM_BY_ID[g.h],
             })),
-          ...SCHEDULE.filter((s) => s.w === THRU + 1 && (s.h === "sum" || s.a === "sum")).map((s) => ({
+          ...SCHEDULE.filter((s) => s.w === THRU + 1 && (s.h === focusId || s.a === focusId)).map((s) => ({
             key: `next-${s.w}`,
-            text: `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${sbTime(s)} SB / ${fmt12(s.et)} ET: ${s.h === "sum" ? `Moraine vs ${TEAM_BY_ID[s.a].nick}` : `Moraine at ${TEAM_BY_ID[s.h].nick}`}`,
+            text: focusId === "sum"
+              ? `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${sbTime(s)} SB / ${fmt12(s.et)} ET: ${s.h === "sum" ? `Moraine vs ${TEAM_BY_ID[s.a].nick}` : `Moraine at ${TEAM_BY_ID[s.h].nick}`}`
+              : `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${kickText(s)}: ${s.h === focusId ? `${focusNick} vs ${TEAM_BY_ID[s.a].nick || TEAM_BY_ID[s.a].city}` : `${focusNick} at ${TEAM_BY_ID[s.h].nick || TEAM_BY_ID[s.h].city}`}`,
             strong: false,
-            ta: TEAM_BY_ID["sum"],
-            tb: TEAM_BY_ID[s.h === "sum" ? s.a : s.h],
+            ta: focus,
+            tb: TEAM_BY_ID[s.h === focusId ? s.a : s.h],
           })),
         ]
       : [
@@ -2273,10 +2325,115 @@ export default function App() {
     { v: "93rd", l: "Season in 2027", c: AMB },
   ];
 
+  function favStatus(id: string): string {
+    const now = Date.now();
+    const nxt = teamGames(id).find((g) => g.ms > now) || null;
+    const rs = RESULTS.filter((r) => r.h === id || r.a === id);
+    const last = rs.length > 0 ? rs[rs.length - 1] : null;
+    if (nxt) {
+      const home = nxt.h === id;
+      const opp = TEAM_BY_ID[home ? nxt.a : nxt.h];
+      const when = id === "sum" ? `${sbTime(nxt)} SB · ${fmt12(nxt.et)} ET` : kickText(nxt);
+      return `${home ? "vs" : "at"} ${teamName(opp)} · ${gDay(nxt)} ${gDate(nxt)} · ${when}`;
+    }
+    if (last) {
+      const home = last.h === id;
+      const mine = home ? last.hs : last.as;
+      const oppS = home ? last.as : last.hs;
+      const opp = TEAM_BY_ID[home ? last.a : last.h];
+      return `${mine > oppS ? "W" : "L"} ${mine}–${oppS} ${home ? "vs" : "at"} ${teamName(opp)}`;
+    }
+    const t = TEAM_BY_ID[id];
+    return `${t.conf} ${t.div}`;
+  }
+  const focusNext = teamGames(focusId).find((g) => g.ms > Date.now()) || null;
+  const focusResults = RESULTS.filter((r) => r.h === focusId || r.a === focusId);
+  const focusLast = focusResults.length > 0 ? focusResults[focusResults.length - 1] : null;
+  const focusNick = focus.nick || focus.city;
+  const focusHomeLast = focusLast ? focusLast.h === focusId : false;
+  const focusFor = focusLast ? (focusHomeLast ? focusLast.hs : focusLast.as) : 0;
+  const focusAg = focusLast ? (focusHomeLast ? focusLast.as : focusLast.hs) : 0;
+  const focusOpp = focusLast ? TEAM_BY_ID[focusHomeLast ? focusLast.a : focusLast.h] : focusNext ? TEAM_BY_ID[focusNext.h === focusId ? focusNext.a : focusNext.h] : null;
+  const focusTitle = focusId === "sum"
+    ? (mLast ? `Moraine ${mWon ? "top" : "fall to"} the ${TEAM_BY_ID[mOpp].nick}, ${mFor}–${mAg}` : "Season kicks off Sunday, March 7, 2027")
+    : focusLast && focusOpp
+      ? `${focusNick} ${focusFor > focusAg ? "top" : "fall to"} the ${focusOpp.nick || focusOpp.city}, ${focusFor}–${focusAg}`
+      : focusNext && focusOpp
+        ? `${focusNick} ${focusNext.h === focusId ? "vs" : "at"} ${teamName(focusOpp)}`
+        : "Regular season complete";
+  const focusBody = focusId === "sum"
+    ? featuredText
+    : focusLast
+      ? `Week ${focusLast.w} is the latest result for the ${teamName(focus)}. The countdown follows the first team in My Teams.`
+      : focusNext
+        ? `${teamName(focus)} play Week ${focusNext.w} on ${gLong(focusNext)}, ${kickText(focusNext)}${SLOT_BADGE[focusNext.slot] ? " · " + SLOT_BADGE[focusNext.slot].label : ""}. The countdown follows the first team in My Teams. Each game goes final the night it's played.`
+        : "The regular season is complete.";
+  const focusChip = focusId === "sum"
+    ? (mLast ? `Week ${THRU} · Final` : daysToKick() > 0 ? `${daysToKick()} days out` : "Kickoff")
+    : focusLast
+      ? `Week ${focusLast.w} · Final`
+      : focusNext
+        ? `${daysTo(focusNext.ms)} days out`
+        : "Season complete";
+
+  function myTeamsSection() {
+    const tiles = favs.filter((id) => TEAM_BY_ID[id]);
+    return (
+      <section aria-label="My Teams" style={{ marginBottom: 22 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+          <div>
+            <div style={kicker}>On this device</div>
+            <h2 style={{ margin: "2px 0 0", fontSize: "clamp(26px, 4vw, 36px)", fontWeight: 760, letterSpacing: "-0.02em", color: "#fff" }}>★ My Teams</h2>
+          </div>
+          <button className="mlh-btn" type="button" onClick={() => setPicking((v) => !v)} style={{ ...btn(CY, false), minHeight: 44 }}>{picking ? "Done" : "Add a team"}</button>
+        </div>
+        <div style={{ color: MUT, fontWeight: 600, marginBottom: 12, fontSize: 14 }}>Selected teams stay on this phone. The first one owns the countdown and the featured card. Every Summitbrook, Aspenwood, and Summitcrest team starts selected.</div>
+        {tiles.length === 0 ? (
+          <div style={{ ...panel, color: MUT, fontWeight: 600 }}>No teams selected. Add one and its next kickoff takes the countdown.</div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 10 }}>
+            {tiles.map((id, i) => {
+              const t = TEAM_BY_ID[id];
+              const p = pal(t);
+              return (
+                <div key={id} style={{ ...panel, padding: 12, display: "flex", alignItems: "center", gap: 10, borderLeft: `4px solid ${p.accent}`, minHeight: 76 }}>
+                  <button className="mlh-btn" type="button" onClick={() => openTeam(id)} style={{ display: "flex", alignItems: "center", gap: 10, background: "transparent", border: "none", color: "#fff", padding: 0, textAlign: "left", flex: 1, minWidth: 0, minHeight: 44 }}>
+                    <Badge team={t} size={44} />
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ display: "block", fontWeight: 800, fontSize: 16 }}>{teamName(t)}{i === 0 ? " · featured" : ""}</span>
+                      <span style={{ display: "block", color: MUT, fontSize: 13, fontWeight: 600 }}>{favStatus(id)}</span>
+                    </span>
+                  </button>
+                  <button className="mlh-btn" type="button" onClick={() => toggleFav(id)} aria-label={`Remove ${teamName(t)} from My Teams`} style={{ ...btn("#C4B5FD", false), minHeight: 44, padding: "10px 12px" }}>Remove</button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {picking ? (
+          <div style={{ marginTop: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))", gap: 8 }}>
+              {TEAMS.map((t) => {
+                const on = isFav(t.id);
+                return (
+                  <button key={t.id} className="mlh-btn" type="button" aria-pressed={on} onClick={() => toggleFav(t.id)} style={{ ...panel, padding: "10px 12px", display: "flex", alignItems: "center", gap: 8, color: "#fff", textAlign: "left", minHeight: 52, borderColor: on ? pal(t).accent : "rgba(255,255,255,0.12)" }}>
+                    <Badge team={t} size={28} />
+                    <span style={{ fontWeight: 800, fontSize: 13, minWidth: 0 }}>{on ? "★ " : ""}{teamName(t)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+      </section>
+    );
+  }
+
   const tabBody = (() => {
     if (tab === "home") {
       return (
         <div className="mlh-fade">
+          {myTeamsSection()}
           <div style={{ position: "relative", overflow: "hidden", borderRadius: 34, padding: "clamp(18px, 3vw, 36px)", marginBottom: 30, background: "linear-gradient(150deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.04) 100%)", border: "1px solid rgba(255,255,255,0.14)", backdropFilter: "blur(26px) saturate(150%)", WebkitBackdropFilter: "blur(26px) saturate(150%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.24), 0 30px 80px rgba(16,6,52,0.5)" }}>
             <div style={{ position: "absolute", width: 420, height: 420, right: "-8%", top: "-20%", borderRadius: "50%", background: "radial-gradient(circle, rgba(255,95,162,0.32), transparent 65%)", pointerEvents: "none" }} />
             <div style={{ position: "absolute", width: 380, height: 380, left: "-10%", bottom: "-30%", borderRadius: "50%", background: "radial-gradient(circle, rgba(110,231,249,0.24), transparent 65%)", pointerEvents: "none" }} />
@@ -2311,7 +2468,7 @@ export default function App() {
                 </div>
               </div>
               <div style={{ display: "flex", justifyContent: "center", minWidth: 0 }}>
-                <HeroRing />
+                <HeroRing teamId={focusId} />
               </div>
             </div>
           </div>
@@ -2327,9 +2484,9 @@ export default function App() {
               </div>
               <div className="mlh-sweep" />
               <div style={{ position: "relative" }}>
-                <span style={chip("#fff", true)}>{mLast ? `Week ${THRU} · Final` : daysToKick() > 0 ? `${daysToKick()} days out` : "Kickoff"}</span>
-                <h1 style={{ margin: "14px 0 10px", fontSize: "clamp(34px, 7vw, 72px)", lineHeight: 0.95, fontWeight: 760, letterSpacing: "-0.015em", color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,0.4)" }}>{mLast ? `Moraine ${mWon ? "top" : "fall to"} the ${TEAM_BY_ID[mOpp].nick}, ${mFor}–${mAg}` : "Season kicks off Sunday, March 7, 2027"}</h1>
-                <p style={{ margin: "0 0 18px", fontSize: "clamp(14px, 2vw, 18px)", lineHeight: 1.45, fontWeight: 600, color: "rgba(255,255,255,0.92)", maxWidth: 640 }}>{featuredText}</p>
+                <span style={chip("#fff", true)}>{focusChip}</span>
+                <h1 style={{ margin: "14px 0 10px", fontSize: "clamp(34px, 7vw, 72px)", lineHeight: 0.95, fontWeight: 760, letterSpacing: "-0.015em", color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,0.4)" }}>{focusTitle}</h1>
+                <p style={{ margin: "0 0 18px", fontSize: "clamp(14px, 2vw, 18px)", lineHeight: 1.45, fontWeight: 600, color: "rgba(255,255,255,0.92)", maxWidth: 640 }}>{focusBody}</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                   <button className="mlh-btn" onClick={() => { setScoreWeek(THRU > 0 ? THRU : 1); go("scores"); }} style={btn("#fff", true)}>{THRU > 0 ? `Week ${THRU} scores` : "Week 1 slate"}</button>
                   <button className="mlh-btn" onClick={() => go("standings")} style={btn("#fff", false)}>Standings</button>
@@ -3013,17 +3170,18 @@ export default function App() {
           })}
           <div style={{ marginTop: 14, padding: 14, borderRadius: 20, background: "linear-gradient(160deg, rgba(110,231,249,0.16), rgba(139,92,246,0.14))", border: "1px solid rgba(255,255,255,0.12)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14)" }}>
             {(() => {
-              const ng: SGame | null = MORAINE_GAMES.find((g) => g.ms > Date.now()) || null;
-              const og = ng ? TEAM_BY_ID[ng.h === "sum" ? ng.a : ng.h] : null;
+              const ng: SGame | null = teamGames(focusId).find((g) => g.ms > Date.now()) || null;
+              const og = ng ? TEAM_BY_ID[ng.h === focusId ? ng.a : ng.h] : null;
+              const kickLabel = focusId === "sum" ? "Moraine kickoff" : `${focusNick} kickoff`;
               return (
                 <Fragment>
-                  <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: CY }}>{THRU > 0 ? `Thru week ${THRU} · Next up` : "Moraine kickoff"}</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: CY }}>{THRU > 0 ? `Thru week ${THRU} · Next up` : kickLabel}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: "#fff" }}>{ng ? `${gDay(ng)}, ${gDate(ng)}, 2027` : "Season complete"}</div>
-                  {ng ? <div style={{ fontFamily: MONO, fontSize: 11.5, fontWeight: 700, marginTop: 2, color: MUT }}>{`${sbTime(ng)} SB · ${fmt12(ng.et)} ET`}</div> : null}
+                  {ng ? <div style={{ fontFamily: MONO, fontSize: 11.5, fontWeight: 700, marginTop: 2, color: MUT }}>{focusId === "sum" ? `${sbTime(ng)} SB · ${fmt12(ng.et)} ET` : kickText(ng)}</div> : null}
                   {ng && og ? (
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-                      <Badge team={sum} size={30} />
-                      <span style={{ fontSize: 12, color: MUT, fontWeight: 600 }}>{ng.h === "sum" ? "vs" : "at"}</span>
+                      <Badge team={focus} size={30} />
+                      <span style={{ fontSize: 12, color: MUT, fontWeight: 600 }}>{ng.h === focusId ? "vs" : "at"}</span>
                       <Badge team={og} size={30} />
                       <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 13, fontWeight: 700, color: "#fff" }}>{`${daysTo(ng.ms)}d`}</span>
                     </div>

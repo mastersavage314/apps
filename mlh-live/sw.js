@@ -1,6 +1,6 @@
 /* MLH Live: the page and its icons are saved on the first visit.
    A later visit with no connection is served from this cache. */
-const CACHE = 'mlh-live-a04f608ea7';
+const CACHE = 'mlh-live-ffedc6418b';
 const CORE = ['./', './index.html', './app.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/maskable-192.png', './icons/maskable-512.png'];
 self.addEventListener('install', e => {
