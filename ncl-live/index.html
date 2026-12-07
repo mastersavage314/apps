@@ -175,6 +175,10 @@ td.diff.pos,td.strk.W,.W{color:var(--win);font-weight:800}
 td.diff.neg,td.strk.L,.L{color:var(--loss);font-weight:800}
 .pts{font-weight:800;color:var(--ink)}
 i.po{font-style:normal;display:inline-block;font:800 11px/16px var(--fn);width:16px;text-align:center;border-radius:50%;background:var(--hot);color:var(--onhot);vertical-align:1px}
+table.stand{font-size:13px}
+table.stand th,table.stand td{padding:7px 5px}
+table.stand td.t .lg{width:18px;height:18px;margin-right:5px}
+.grid2 table.stand td.t{max-width:148px;overflow:hidden;text-overflow:ellipsis}
 .tbl-h{font:700 18px/1.05 var(--fd);margin:18px 0 8px;letter-spacing:.05em;text-transform:uppercase}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
 .teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
@@ -352,7 +356,7 @@ const S={live:{},logos:{},teams:{},sched:[],nights:{},stand:null,leaders:null,db
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const code=k=>DISP[k]||k;
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const TZS=[['America/Anchorage','Cordilleran Time','CT'],['America/New_York','Eastern Time','ET'],['America/Chicago','Central Time','CST'],['America/Denver','Mountain Time','MT'],['America/Los_Angeles','Pacific Time','PT'],['America/Halifax','Atlantic Time','AT'],['America/St_Johns','Newfoundland Time','NT'],['local','My device\'s time','']];
+const TZS=[['America/Anchorage','Cordilleran Time','CRT'],['America/New_York','Eastern Time','ET'],['America/Chicago','Central Time','CST'],['America/Denver','Mountain Time','MT'],['America/Los_Angeles','Pacific Time','PT'],['America/Halifax','Atlantic Time','AT'],['America/St_Johns','Newfoundland Time','NT'],['local','My device\'s time','']];
 let tz=ls.get('ncl-tz');if(!TZS.some(z=>z[0]===tz))tz='America/Anchorage';
 const tzI=()=>TZS.find(z=>z[0]===tz);
 const tzName=()=>tz==='local'?'your local time':tzI()[1];
@@ -512,7 +516,7 @@ function jumbo(compact){
   const side=(k,sc,lose,sog,lead)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(NICK(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
   const drop=(!show&&row&&!stLive.live)?`<div class="jdrop"><span class="led words">Knur drop</span><b>${esc(fTime(row[1]))} ${esc(tzAbbr())}</b></div>`:'';
   const cta=`<button class="pri" data-box="${esc(d+'_'+a+'_'+h)}">Box score</button><button data-date="${esc(d)}">This night</button>`;
-  return `<section class="jumbo${live?' live':''}${compact?' compact':''}${isFav(a)||isFav(h)?' fav':''}"><div class="jtop"><span class="jk">Featured</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA,sa,sa!=null&&sh!=null&&sa>sh)}<div class="jvs">at</div>${side(h,hs,loseH,sh,sa!=null&&sh!=null&&sh>sa)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
+  return `<section class="jumbo${live?' live':''}${compact?' compact':''}${isFav(a)||isFav(h)?' fav':''}"><div class="jtop"><span class="jk">Featured · ${esc(fDate(d))}</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA,sa,sa!=null&&sh!=null&&sa>sh)}<div class="jvs">at</div>${side(h,hs,loseH,sh,sa!=null&&sh!=null&&sh>sa)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
 }
 
 function vScores(){
@@ -528,7 +532,7 @@ function rows(keys){return keys.map(k=>Object.assign({k},S.stand.teams[k]||{gp:0
   .sort((a,b)=>(a.lr-b.lr)||(b.pts-a.pts)||(a.gp-b.gp)||(b.rw-a.rw)||(b.w-a.w))}
 function table(list,cutAt){
   const lead=list[0],ll=lead.l+lead.otl+lead.sol;
-  return `<div class="scroll"><table><thead><tr><th>#</th><th class="t">Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th>SOL</th><th>PTS</th><th>P%</th><th>GB</th><th>RW</th><th>DIFF</th><th>STRK</th></tr></thead><tbody>${
+  return `<div class="scroll"><table class="stand"><thead><tr><th>#</th><th class="t">Team</th><th>GP</th><th>W</th><th>L</th><th>OTL</th><th>SOL</th><th>PTS</th><th>P%</th><th>GB</th><th>RW</th><th>DIFF</th><th>STRK</th></tr></thead><tbody>${
   list.map((r,i)=>{const gb=Math.max(0,((lead.w-r.w)+((r.l+r.otl+r.sol)-ll))/2);const p=r.gp?(r.pts/(4*r.gp)).toFixed(3).replace(/^0/,''):'.000';
   return `<tr class="${i===0&&r.gp?'ldr ':''}${cutAt&&i===cutAt-1?'cut':''} ${isFav(r.k)?'me':''}"><td>${i+1}</td><td class="t" data-team="${esc(r.k)}">${logo(r.k)}<span class="fnm">${esc(T(r.k).name)}</span><span class="nkm">${esc(ABBR(r.k))}</span></td><td>${esc(r.gp)}</td><td class="w">${esc(r.w)}</td><td>${esc(r.l)}</td><td>${esc(r.otl)}</td><td>${esc(r.sol)}</td><td class="pts">${esc(r.pts)}</td><td>${p}</td><td>${i===0?'--':gb.toFixed(1)}</td><td>${esc(r.rw)}</td><td class="diff ${r.diff>0?'pos':r.diff<0?'neg':''}">${r.diff>0?'+':''}${esc(r.diff)}</td><td class="strk ${String(r.strk).startsWith('W')?'W':(String(r.strk).startsWith('L')||String(r.strk).startsWith('OT')?'L':'')}">${esc(r.strk)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
@@ -789,7 +793,7 @@ document.addEventListener('click',e=>{
   else if(ds.schteam){S.schTeam=ds.schteam;S.schMonth=todayET().slice(0,7);location.hash='#schedule'}
   else if(ds.team){location.hash='#team-'+ds.team;scrollTo(0,0)}
 });
-addEventListener('hashchange',()=>{render()});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 {const z=document.getElementById('tzSel');z.innerHTML=TZS.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join('');z.value=tz;z.onchange=()=>{tz=z.value;ls.set('ncl-tz',tz);render()}}
 
 fetch('static/logos.json').then(r=>r.json()).then(l=>{S.logos=l;const sp=document.createElement('div');sp.setAttribute('aria-hidden','true');sp.style.cssText='position:absolute;width:0;height:0;overflow:hidden';sp.innerHTML='<svg xmlns="http://www.w3.org/2000/svg">'+Object.keys(l).map(k=>'<symbol id="lg-'+k+'" viewBox="0 0 100 100">'+l[k].svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')+'</symbol>').join('')+'</svg>';document.body.appendChild(sp);render()}).catch(()=>{});
