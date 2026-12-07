@@ -2,8 +2,9 @@
  * Sends alerts for a couple of phones.
  * Cleek leagues: diff live.json and main.json on feed-ncl, feed-acl, feed-eccl.
  * Harrow: diff RESULTS in mlh-live/src/app.tsx on main, and send a kickoff
- * once the scheduled time has passed. The first run only records where the
- * feeds are, so old games do not all alert at once.
+ * once the scheduled time has passed.
+ * Tāhau: recompute the locked season in world-live/static/season on each run.
+ * The first run only records where things stand, so old games do not all alert at once.
  */
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -12,18 +13,39 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import webpush from 'web-push'
 import { bookFromResponse, failureText, saveBody } from './lib/book.js'
-import { describe, describeMlh } from './lib/copy.js'
+import { describe, describeMlh, describeWorld } from './lib/copy.js'
 import { roster } from './lib/names.js'
 import { diffResults, kickoffsDue, parseMlh } from './lib/mlh.js'
 import { diffFeeds, forTeams, parseFeed } from './lib/state.js'
 import { publicKeyFromPrivate } from './lib/vapid.js'
+import { decodeSeason, plansById, worldPrev, worldStep } from './lib/world.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+function worldNames(json) {
+  const out = {}
+  function add(c) {
+    if (!c || !c.id) return
+    out[c.id] = { code: c.id, name: c.name || c.id, city: c.city || '', nick: c.nick || c.name || c.id, arena: c.arena || '' }
+  }
+  for (const L of (json && json.leagues) || []) {
+    for (const c of L.clubs || []) add(c)
+    if (L.second) for (const c of L.second.clubs || []) add(c)
+  }
+  return out
+}
+
 const FEEDS = [
   { branch: 'feed-ncl', league: 'ncl', folder: 'ncl-live' },
   { branch: 'feed-acl', league: 'acl', folder: 'acl-live' },
   { branch: 'feed-eccl', league: 'eccl', folder: 'eccl-live' }
 ]
+const WORLD_FEED = {
+  branch: 'feed-world',
+  league: 'world',
+  folder: 'world-live',
+  namesFile: 'world-live/static/clubs.json',
+  names: worldNames
+}
 const BATCH = 40
 
 function git(args) {
@@ -100,7 +122,8 @@ export async function deliver(events, subs, namesFor, sent) {
   const phones = Array.isArray(subs) ? subs : []
   for (const ev of list) {
     if (sent.has(ev.id)) continue
-    const note = ev.sport === 'harrow' ? describeMlh(ev, namesFor(ev)) : describe(ev, namesFor(ev))
+    const clubs = namesFor(ev)
+    const note = ev.sport === 'harrow' ? describeMlh(ev, clubs) : ev.sport === 'tahau' ? describeWorld(ev, clubs) : describe(ev, clubs)
     const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag })
     const matches = phones.filter((sub) => sub && sub.league === ev.league && forTeams([ev], sub.teams || []).length)
     let bad = 0
@@ -155,7 +178,9 @@ async function processFeed(meta, book, subs) {
     return
   }
   const list = git(['rev-list', '--reverse', `${stored}..origin/${meta.branch}`]).trim().split('\n').filter(Boolean).slice(0, BATCH)
-  const names = roster(JSON.parse(showText('HEAD', `${meta.folder}/static/teams.json`)))
+  const names = meta.names
+    ? meta.names(JSON.parse(showText('HEAD', meta.namesFile)))
+    : roster(JSON.parse(showText('HEAD', `${meta.folder}/static/teams.json`)))
   const sent = new Set(book.sent)
   let prev = stored
   for (const sha of list) {
@@ -167,6 +192,69 @@ async function processFeed(meta, book, subs) {
     await save({ cursor: { [meta.branch]: sha }, sent: patch.ids, drop: patch.drop })
     prev = sha
   }
+}
+
+function seasonPlans(dir, fixtures, now) {
+  const dates = new Set()
+  for (const f of fixtures) {
+    if (!f || !f.date) continue
+    if (now < Number(f._d) || now >= Number(f._e)) continue
+    dates.add(f.date)
+  }
+  const days = []
+  for (const date of dates) {
+    try { days.push(decodeSeason(readFileSync(join(dir, `d-${date}.txt`), 'utf8'))) }
+    catch { console.log(`world: no plan for ${date}`) }
+  }
+  return plansById(days)
+}
+
+async function saveWorld(book, next, extra = {}) {
+  const board = JSON.stringify(next)
+  book.world = next
+  book.cursor['world-board'] = board
+  await save({ world: next, cursor: { 'world-board': board }, ...extra })
+}
+
+/** The page shows the locked season. Recompute it here on every run. */
+async function processWorld(book, subs) {
+  const dir = join(HERE, '..', 'world-live/static/season')
+  let fixtures = []
+  try { fixtures = decodeSeason(readFileSync(join(dir, 'fx.txt'), 'utf8')) }
+  catch (err) {
+    const line = err && err.message ? err.message.split('\n')[0] : String(err)
+    console.log(`world: season unavailable (${line})`)
+    return { loaded: false }
+  }
+  if (!fixtures.length) {
+    console.log('world: season file is empty')
+    return { loaded: false }
+  }
+  const now = Date.now()
+  const plans = seasonPlans(dir, fixtures, now)
+  const prev = worldPrev(book)
+  const step = worldStep(fixtures, plans, prev, now)
+  if (step.baseline) {
+    await saveWorld(book, step.next)
+    console.log(prev
+      ? 'world: the last check was too long ago. Baseline reset. No catch-up alerts.'
+      : `world: baseline at ${new Date(now).toISOString()}. No alerts for matches already on the board.`)
+    return { loaded: true }
+  }
+  const sent = new Set(book.sent)
+  let names = null
+  const namesFor = () => {
+    if (!names) {
+      try { names = worldNames(JSON.parse(readFileSync(join(HERE, '..', 'world-live/static/clubs.json'), 'utf8'))) }
+      catch { names = {} }
+    }
+    return names
+  }
+  console.log(`world: ${step.events.length} event(s)`)
+  const patch = await deliver(step.events, subs, namesFor, sent)
+  book.sent = [...sent].slice(-500)
+  await saveWorld(book, step.next, { sent: patch.ids, drop: patch.drop })
+  return { loaded: true }
 }
 
 async function processMlh(book, subs) {
@@ -257,6 +345,12 @@ async function main() {
   const book = bookFromResponse(body)
   const subs = book.subs
   for (const meta of FEEDS) await processFeed(meta, book, subs)
+  const world = await processWorld(book, subs)
+  if (!world.loaded) {
+    try { git(['fetch', '--no-tags', '--depth=120', 'origin', `${WORLD_FEED.branch}:refs/remotes/origin/${WORLD_FEED.branch}`]) }
+    catch { console.log(`${WORLD_FEED.branch}: fetch failed`) }
+    await processFeed(WORLD_FEED, book, subs)
+  }
   await processMlh(book, subs)
 }
 

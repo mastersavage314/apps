@@ -9,6 +9,7 @@ on:
     paths:
       - 'mlh-live/src/app.tsx'
       - 'mlh-live/app.js'
+      - 'world-live/static/season/**'
 
 permissions:
   contents: read

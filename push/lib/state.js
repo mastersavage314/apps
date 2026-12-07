@@ -87,7 +87,8 @@ function gameFrom(doc, final, box) {
     as: num(doc.as),
     hs: num(doc.hs),
     st: doc.st == null || doc.st === '' ? '' : String(doc.st),
-    dec: final ? String(doc.dec || '') : '',
+    dec: final ? String(doc.dec || doc.res || '') : '',
+    res: String(doc.res || doc.dec || ''),
     final: !!final,
     goals: goalsOf(box)
   }
@@ -125,6 +126,8 @@ function make(league, g, fields) {
     hs: g.hs,
     st: g.st || '',
     dec: g.dec || '',
+    res: g.res || '',
+    sport: league === 'world' ? 'tahau' : 'cleek',
     ...fields
   }
   ev.id = idOf(ev)
@@ -196,4 +199,10 @@ export function diffFeeds(prevLive, prevMain, nextLive, nextMain, league) {
 export function forTeams(events, teamIds) {
   const set = new Set(teamIds || [])
   return events.filter(ev => ev.teams.some(t => set.has(t)))
+}
+
+/** A phone only hears events for its own app and the clubs it currently lists. */
+export function subWants(sub, ev) {
+  if (!sub || !ev || sub.league !== ev.league) return false
+  return forTeams([ev], sub.teams || []).length > 0
 }

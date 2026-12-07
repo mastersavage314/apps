@@ -19,6 +19,8 @@ test('an empty book and a cursor-only save do not read a missing list', () => {
     assert.deepEqual(book.cursor, {})
     assert.equal(book.sent.length, 0)
     assert.equal(book.kickChecked, 0)
+    assert.equal(book.world.at, 0)
+    assert.deepEqual(book.world.live, {})
     assert.equal(book.cursor['feed-ncl'], undefined)
   }
   const baseline = saveBody({ cursor: { 'feed-ncl': 'a'.repeat(40) } })
@@ -29,6 +31,10 @@ test('an empty book and a cursor-only save do not read a missing list', () => {
   assert.equal(mlh.kickChecked, 1_700_000_000_000)
   assert.equal(saveBody({}), null)
   assert.equal(saveBody(undefined), null)
+  const world = saveBody({ world: { at: 1_700_000_000_000, live: {} } })
+  assert.equal(world.world.at, 1_700_000_000_000)
+  assert.deepEqual(world.world.live, {})
+  assert.equal(saveBody({ world: { at: 0, live: {} } }), null)
 })
 
 test('no phones, empty results, and a broken feed file produce no crash and no flood', async () => {

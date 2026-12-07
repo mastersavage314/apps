@@ -5,9 +5,9 @@
  * The token never goes in the app.
  */
 
-const LEAGUES = new Set(['ncl', 'acl', 'eccl', 'mlh'])
-const MAX_SUBS = 8
-const MAX_TEAMS = 16
+const LEAGUES = new Set(['ncl', 'acl', 'eccl', 'mlh', 'world'])
+const MAX_SUBS = 16
+const MAX_TEAMS = 200
 const PUSH_HOSTS = [
   (h) => h === 'web.push.apple.com' || h.endsWith('.push.apple.com'),
   (h) => h === 'fcm.googleapis.com',
@@ -51,8 +51,14 @@ function authed(request, env) {
   return timingSafeEqual(token, secret)
 }
 
+function worldState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { at: 0, live: {} }
+  const live = raw.live && typeof raw.live === 'object' && !Array.isArray(raw.live) ? raw.live : {}
+  return { at: Number(raw.at) || 0, live }
+}
+
 function emptyBook() {
-  return { subs: [], cursor: {}, sent: [], kickChecked: 0 }
+  return { subs: [], cursor: {}, sent: [], kickChecked: 0, world: { at: 0, live: {} } }
 }
 
 async function readBook(env) {
@@ -64,7 +70,8 @@ async function readBook(env) {
       subs: Array.isArray(book.subs) ? book.subs : [],
       cursor: book.cursor && typeof book.cursor === 'object' ? book.cursor : {},
       sent: Array.isArray(book.sent) ? book.sent : [],
-      kickChecked: Number(book.kickChecked) || 0
+      kickChecked: Number(book.kickChecked) || 0,
+      world: worldState(book.world)
     }
   } catch {
     return emptyBook()
@@ -139,6 +146,9 @@ async function handlePut(request, env) {
     book.sent = merged.slice(-500)
   }
   if (Number.isFinite(body.kickChecked)) book.kickChecked = body.kickChecked
+  if (body.world && typeof body.world === 'object' && !Array.isArray(body.world) && Number(body.world.at) > 0) {
+    book.world = worldState(body.world)
+  }
   if (Array.isArray(body.drop)) {
     const gone = new Set(body.drop.filter((e) => typeof e === 'string'))
     book.subs = book.subs.filter((s) => !gone.has(s.endpoint))
