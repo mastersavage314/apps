@@ -50,8 +50,10 @@ function token() {
   return process.env.PUSH_TOKEN || process.env.PUSH_DISPATCH_SECRET || ''
 }
 
+let workerRoot = ''
+
 function workerBase() {
-  return String(process.env.PUSH_WORKER_URL || '').replace(/\/$/, '')
+  return workerRoot
 }
 
 async function worker(path, options = {}) {
@@ -70,9 +72,12 @@ async function worker(path, options = {}) {
   return body
 }
 
-function missingSetup() {
-  const missing = ['VAPID_PRIVATE_KEY', 'PUSH_WORKER_URL'].filter((k) => !process.env[k])
+function missingSetup(config) {
+  const missing = []
+  if (!process.env.VAPID_PRIVATE_KEY) missing.push('VAPID_PRIVATE_KEY')
   if (!token()) missing.push('PUSH_TOKEN')
+  workerRoot = String(process.env.PUSH_WORKER_URL || (config && config.workerUrl) || '').replace(/\/$/, '')
+  if (!workerRoot) missing.push('PUSH_WORKER_URL')
   if (!missing.length) return ''
   return `Alerts are not configured yet (missing ${missing.join(', ')}). Skipping. See push/README.md.`
 }
@@ -219,12 +224,12 @@ async function processMlh(book, subs) {
 }
 
 async function main() {
-  const skip = missingSetup()
+  const config = JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8'))
+  const skip = missingSetup(config)
   if (skip) {
     console.log(skip)
     return
   }
-  const config = JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8'))
   if (publicKeyFromPrivate(process.env.VAPID_PRIVATE_KEY) !== config.vapidPublicKey) {
     throw new Error('VAPID_PRIVATE_KEY does not match push/config.json. Refusing to send.')
   }
