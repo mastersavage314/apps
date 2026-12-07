@@ -214,7 +214,14 @@ test('vapid public key matches its private key, and the committed key is a real 
   const pub = Buffer.from(config.vapidPublicKey, 'base64url')
   assert.equal(pub.length, 65)
   assert.equal(pub[0], 4)
-  assert.equal(typeof config.workerUrl, 'string')
+  assert.equal(config.workerUrl, 'https://cleek-live-push.cleek-live.workers.dev')
+  assert.equal(config.vapidPublicKey, 'BL7kC8pIoaPdZ6NXDjsPg55Z6svewNvWtiisRLMNeNkQyvQZ7xSGbJmv_Rq_u_TijwuW0QFrhNHLCdIz3vsyQEM')
+  const wrangler = readFileSync(join(root, 'push/wrangler.toml'), 'utf8')
+  assert.match(wrangler, /name = "cleek-live-push"/)
+  assert.match(wrangler, /id = "73adc46274df436da77a0b58b1e5216c"/)
+  const workerSrc = readFileSync(join(root, 'push/worker.js'), 'utf8')
+  assert.match(workerSrc, /new Response\(null, \{ status: 204, headers: corsHeaders\(origin\) \}\)/)
+  assert.doesNotMatch(workerSrc, /json\(\{\}, 204/)
 })
 
 const MLH = `

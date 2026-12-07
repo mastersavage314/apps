@@ -1,4 +1,4 @@
 {
-  "workerUrl": "",
-  "vapidPublicKey": "BBsonbBpEe16ys-A5u4tpBL7O4hjsG_JrB6max2Fs0PCV1P2Crin3-p4xfPVbWaKvsv9fp7TTMpTxSzaWS6WyrI"
+  "workerUrl": "https://cleek-live-push.cleek-live.workers.dev",
+  "vapidPublicKey": "BL7kC8pIoaPdZ6NXDjsPg55Z6svewNvWtiisRLMNeNkQyvQZ7xSGbJmv_Rq_u_TijwuW0QFrhNHLCdIz3vsyQEM"
 }

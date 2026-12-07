@@ -21,14 +21,18 @@ function allowOrigin(origin) {
   return ''
 }
 
+function corsHeaders(origin) {
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-methods': 'GET, PUT, POST, OPTIONS',
+    'access-control-allow-headers': 'authorization, content-type',
+    vary: 'Origin'
+  }
+}
+
 function json(body, status, origin) {
   const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
-  if (origin) {
-    headers['access-control-allow-origin'] = origin
-    headers['access-control-allow-methods'] = 'GET, PUT, POST, OPTIONS'
-    headers['access-control-allow-headers'] = 'authorization, content-type'
-    headers.vary = 'Origin'
-  }
+  if (origin) Object.assign(headers, corsHeaders(origin))
   return new Response(JSON.stringify(body), { status, headers })
 }
 
@@ -149,7 +153,8 @@ export default {
     const origin = allowOrigin(request.headers.get('origin') || '')
     if (request.method === 'OPTIONS') {
       if (!origin) return new Response(null, { status: 403 })
-      return new Response(null, { status: 204, headers: json({}, 204, origin).headers })
+      // 204 must not carry a body. Building it through json() throws in Workers (error 1101).
+      return new Response(null, { status: 204, headers: corsHeaders(origin) })
     }
     if (request.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'cleek-live-push' }, 200)
     try {
