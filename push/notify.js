@@ -90,10 +90,11 @@
   function cardHtml() {
     var list = (cardArgs && cardArgs.teams) || teamList();
     var who = namesOf(list);
+    var listName = cfg.listName || 'My Teams';
     var lead = cfg.line || 'Strike-off, every goal with the score, period changes, and the final for ';
     var line = who
       ? lead + who + '.'
-      : 'Add a club under My Teams. Alerts follow that list.';
+      : 'Add a club under ' + listName + '. Alerts follow only that list.';
     var buttons = subscribed
       ? '<div class="btns"><span class="chip">Alerts on</span><button type="button" data-push="off">Turn off</button></div>'
       : '<div class="btns"><button type="button" class="pri" data-push="on">Notify me</button></div>';
@@ -103,10 +104,11 @@
     if (configCache && !configCache.workerUrl) notes.push("The alert server isn't connected on this copy of the app yet.");
     if (perm === 'denied' && !(ios() && !standalone())) notes.push('Alerts are blocked. On iPhone, open Settings, tap Notifications, tap ' + (cfg.app || 'the app') + ', and allow them. Then come back and tap Notify me.');
     if (hint && notes.indexOf(hint) < 0) notes.push(hint);
-    if (cardArgs && cardArgs.fallback && who) notes.push('This is the My Teams list for a new device, until you change it.');
+    if (cardArgs && cardArgs.fallback && who) notes.push('This is the ' + listName + ' list for a new device, until you change it.');
     var noteHtml = notes.length ? '<p class="hint">' + notes.map(esc).join(' ') + '</p>' : '';
-    return '<section class="alertcard" aria-label="Game alerts"><div><p class="kicker">Game alerts</p><b>' +
-      esc(who || 'My Teams') + '</b><p>' + esc(line) + '</p></div>' + buttons + noteHtml + '</section>';
+    var kicker = cfg.kicker || 'Game alerts';
+    return '<section class="alertcard" aria-label="' + esc(kicker) + '"><div><p class="kicker">' + esc(kicker) + '</p><b>' +
+      esc(who || listName) + '</b><p>' + esc(line) + '</p></div>' + buttons + noteHtml + '</section>';
   }
   function paint() {
     var slot = document.getElementById('notifySlot');
@@ -169,7 +171,7 @@
     if (configCache && !configCache.workerUrl) { hint = gate(); refresh(); return; }
     if (!pushCapable() || (ios() && !standalone())) {
       hint = gate();
-      if (ios() && !standalone()) location.hash = '#myteams';
+      if (ios() && !standalone()) location.hash = cfg.openHash || '#myteams';
       refresh();
       return;
     }
@@ -238,7 +240,7 @@
     var b = e.target.closest && e.target.closest('[data-push]');
     if (!b) return;
     var act = b.getAttribute('data-push');
-    if (act === 'open') { location.hash = '#myteams'; return; }
+    if (act === 'open') { location.hash = cfg.openHash || '#myteams'; return; }
     if (act === 'off') { disable(); return; }
     enable();
   });

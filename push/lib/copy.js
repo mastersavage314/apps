@@ -148,3 +148,85 @@ export function describeMlh(ev, teams) {
   const head = ev.ot > 0 ? 'Final in overtime.' : 'Final.'
   return { title: `Final: ${line.title}`, body: `${head} ${line.body}`, url, tag }
 }
+
+const TAH_PERIOD = {
+  p2: 'P2',
+  p3: 'P3',
+  p4: 'P4',
+  ot: 'OT',
+  so: 'Shootout',
+  end1: '1st Int',
+  half: 'Halftime',
+  end3: '3rd Int',
+  reg: 'End of regulation'
+}
+
+const TAH_RUNNING = {
+  '1': 'P1',
+  '2': 'P2',
+  '3': 'P3',
+  '4': 'P4',
+  OT: 'OT',
+  SO: 'Shootout',
+  HALF: 'Halftime',
+  P2: 'Halftime',
+  INT1: '1st Int',
+  P1: '1st Int',
+  INT3: '3rd Int',
+  P3: '3rd Int',
+  REG: 'End of regulation'
+}
+
+function tahauLine(away, home, as, hs) {
+  if (as === hs) return { title: `${away.nick} ${as}, ${home.nick} ${hs}`, body: `${away.name} and ${home.name} are tied, ${as}-${hs}.` }
+  const lead = as > hs ? away : home
+  const trail = as > hs ? home : away
+  const hi = Math.max(as, hs)
+  const lo = Math.min(as, hs)
+  return { title: `${lead.nick} ${hi}, ${trail.nick} ${lo}`, body: `The ${lead.nick} lead ${trail.nick}, ${hi}-${lo}.` }
+}
+
+function tahauFinal(dec) {
+  if (dec === 'OT') return 'Final, overtime.'
+  if (dec === 'SO') return 'Final, shootout.'
+  if (dec === 'TIE') return 'Final, tied.'
+  return 'Final.'
+}
+
+/** Tāhau copy: match, the on-screen period labels, and final. */
+export function describeWorld(ev, clubs) {
+  const away = clubs[ev.away] || { name: ev.away, nick: ev.away, arena: '' }
+  const home = clubs[ev.home] || { name: ev.home, nick: ev.home, arena: '' }
+  const url = './#/matches'
+  const tag = ev.id
+  const line = tahauLine(away, home, ev.as, ev.hs)
+  if (ev.kind === 'start' && ev.strike) {
+    const where = home.arena ? `The match is on at ${home.arena}.` : 'The match is on.'
+    return { title: 'Match on', body: `${where} ${away.name} at ${home.name}.`, url, tag }
+  }
+  if (ev.kind === 'start') {
+    const per = TAH_RUNNING[ev.st]
+    const head = per ? `Under way, ${per}.` : 'Under way.'
+    return { title: line.title, body: `${head} ${away.name} at ${home.name}. ${line.body}`, url, tag }
+  }
+  if (ev.kind === 'final') {
+    const head = tahauFinal(ev.res || ev.dec)
+    return { title: `Final: ${line.title}`, body: `${head} ${line.body}`, url, tag }
+  }
+  if (ev.kind === 'period') {
+    const label = TAH_PERIOD[ev.period] || 'Update'
+    return { title: label, body: `${label}. ${away.name} ${ev.as}, ${home.name} ${ev.hs}.`, url, tag }
+  }
+  if (ev.correction) {
+    return { title: `Correction: ${line.title}`, body: `Correction. ${away.name} ${ev.as}, ${home.name} ${ev.hs}.`, url, tag }
+  }
+  const per = TAH_RUNNING[ev.st]
+  const bit = per ? `, ${per}` : ''
+  if ((ev.da || 0) > 0 && (ev.dh || 0) > 0 && !ev.pts) {
+    return { title: line.title, body: `Both clubs scored. ${away.name} ${ev.as}, ${home.name} ${ev.hs}.`, url, tag }
+  }
+  const delta = Number(ev.pts || ((ev.da || 0) > 0 ? ev.da : ev.dh)) || 0
+  const club = ev.pts ? (ev.side === 1 ? home : away) : ((ev.da || 0) > 0 ? away : home)
+  const word = delta === 1 ? 'point' : 'points'
+  return { title: line.title, body: `${club.name}, ${delta} ${word}${bit}. ${line.body}`, url, tag }
+}
