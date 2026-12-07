@@ -112,18 +112,31 @@ function idOf(ev) {
   return `mlh:${ev.key}:final:${ev.hs}-${ev.as}`
 }
 
+function quarters(r) {
+  return {
+    hq: r && Array.isArray(r.hq) ? r.hq : [],
+    aq: r && Array.isArray(r.aq) ? r.aq : []
+  }
+}
+
 export function diffResults(prev, next) {
-  const before = new Map((prev || []).map((r) => [gameKey(r), r]))
+  const before = new Map()
+  for (const r of Array.isArray(prev) ? prev : []) {
+    if (r && r.h && r.a) before.set(gameKey(r), r)
+  }
   const events = []
-  for (const r of next || []) {
+  for (const raw of Array.isArray(next) ? next : []) {
+    if (!raw || !raw.h || !raw.a) continue
+    const r = { ...raw, hq: quarters(raw).hq, aq: quarters(raw).aq, hs: Number(raw.hs) || 0, as: Number(raw.as) || 0, ot: Number(raw.ot) || 0, w: raw.w }
     const old = before.get(gameKey(r))
     if (!old) {
       events.push(make(r, { kind: 'final' }))
       continue
     }
-    const grew = Math.max(r.hq.length, r.aq.length) > Math.max(old.hq.length, old.aq.length)
+    const prevQ = quarters(old)
+    const grew = Math.max(r.hq.length, r.aq.length) > Math.max(prevQ.hq.length, prevQ.aq.length)
     if (grew) {
-      const from = Math.max(old.hq.length, old.aq.length)
+      const from = Math.max(prevQ.hq.length, prevQ.aq.length)
       const to = Math.max(r.hq.length, r.aq.length)
       for (let n = from; n < to; n++) {
         events.push(make(r, {
@@ -134,7 +147,10 @@ export function diffResults(prev, next) {
         }))
       }
     }
-    if (r.hs !== old.hs || r.as !== old.as || r.ot !== old.ot) {
+    const oldHs = Number(old.hs) || 0
+    const oldAs = Number(old.as) || 0
+    const oldOt = Number(old.ot) || 0
+    if (r.hs !== oldHs || r.as !== oldAs || r.ot !== oldOt) {
       if (!grew || Math.max(r.hq.length, r.aq.length) >= 4 || r.ot > 0) events.push(make(r, { kind: 'final' }))
     }
   }

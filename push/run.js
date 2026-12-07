@@ -8,13 +8,14 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import webpush from 'web-push'
+import { bookFromResponse, failureText, saveBody } from './lib/book.js'
 import { describe, describeMlh } from './lib/copy.js'
 import { roster } from './lib/names.js'
 import { diffResults, kickoffsDue, parseMlh } from './lib/mlh.js'
-import { diffFeeds, forTeams } from './lib/state.js'
+import { diffFeeds, forTeams, parseFeed } from './lib/state.js'
 import { publicKeyFromPrivate } from './lib/vapid.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -43,7 +44,13 @@ function showText(sha, file) {
 }
 
 function showJson(sha, file) {
-  return JSON.parse(showText(sha, file))
+  try {
+    return parseFeed(showText(sha, file))
+  } catch (err) {
+    const line = err && err.message ? err.message.split('\n')[0] : String(err)
+    console.log(`${String(sha).slice(0, 10)}:${file} unavailable (${line})`)
+    return { docs: {} }
+  }
 }
 
 function token() {
@@ -86,14 +93,16 @@ function topic(id) {
   return createHash('sha256').update(id).digest('base64url').slice(0, 32)
 }
 
-async function deliver(events, subs, namesFor, sent) {
+export async function deliver(events, subs, namesFor, sent) {
   const drop = []
   const fresh = []
-  for (const ev of events) {
+  const list = Array.isArray(events) ? events : []
+  const phones = Array.isArray(subs) ? subs : []
+  for (const ev of list) {
     if (sent.has(ev.id)) continue
     const note = ev.sport === 'harrow' ? describeMlh(ev, namesFor(ev)) : describe(ev, namesFor(ev))
     const payload = JSON.stringify({ title: note.title, body: note.body, url: note.url, tag: note.tag })
-    const matches = subs.filter((sub) => sub.league === ev.league && forTeams([ev], sub.teams || []).length)
+    const matches = phones.filter((sub) => sub && sub.league === ev.league && forTeams([ev], sub.teams || []).length)
     let bad = 0
     for (const sub of matches) {
       try {
@@ -119,8 +128,9 @@ async function deliver(events, subs, namesFor, sent) {
 }
 
 async function save(patch) {
-  if (!patch.sent.length && !patch.drop.length && !patch.cursor && patch.kickChecked == null) return
-  await worker('/book', { method: 'PUT', body: patch })
+  const body = saveBody(patch)
+  if (!body) return
+  await worker('/book', { method: 'PUT', body })
 }
 
 async function processFeed(meta, book, subs) {
@@ -244,13 +254,21 @@ async function main() {
     catch { console.log(`${meta.branch}: fetch failed`) }
   }
   const body = await worker('/book')
-  const book = (body && body.book) || { subs: [], cursor: {}, sent: [], kickChecked: 0 }
-  const subs = book.subs || []
+  const book = bookFromResponse(body)
+  const subs = book.subs
   for (const meta of FEEDS) await processFeed(meta, book, subs)
   await processMlh(book, subs)
 }
 
-main().catch((err) => {
-  console.error(err && err.message ? err.message : err)
-  process.exitCode = 1
-})
+function startedDirectly() {
+  const entry = process.argv[1]
+  if (!entry) return false
+  return import.meta.url === pathToFileURL(resolve(entry)).href
+}
+
+if (startedDirectly()) {
+  main().catch((err) => {
+    console.error(failureText(err))
+    process.exitCode = 1
+  })
+}

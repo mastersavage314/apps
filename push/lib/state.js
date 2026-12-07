@@ -20,6 +20,16 @@ function num(v) {
   return Number.isFinite(n) ? n : 0
 }
 
+/** A missing or broken feed file is an empty document, not a crash. */
+export function parseFeed(text) {
+  if (text == null || text === '') return { docs: {} }
+  let data
+  try { data = JSON.parse(text) } catch { return { docs: {} } }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { docs: {} }
+  if (!data.docs || typeof data.docs !== 'object' || Array.isArray(data.docs)) data.docs = {}
+  return data
+}
+
 function goalsOf(box) {
   const rows = box && Array.isArray(box.g) ? box.g : []
   const out = []
