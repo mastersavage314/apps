@@ -201,8 +201,28 @@ export function forTeams(events, teamIds) {
   return events.filter(ev => ev.teams.some(t => set.has(t)))
 }
 
-/** A phone only hears events for its own app and the clubs it currently lists. */
+const ALERT_KINDS = new Set(['start', 'score', 'period', 'final'])
+
+/** False only when this phone explicitly switched that alert type off.
+ * Harrow kinds (kickoff, quarter) are not in this set, so a prefs object cannot silence them. */
+function typeOff(prefs, kind) {
+  if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return false
+  if (!ALERT_KINDS.has(kind)) return false
+  return prefs[kind] === false
+}
+
+function clubOff(prefs, id) {
+  if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) return false
+  const clubs = prefs.clubs
+  if (!clubs || typeof clubs !== 'object' || Array.isArray(clubs)) return false
+  return clubs[id] === false
+}
+
+/** A phone hears an event for its own app, unless that alert type is off
+ * or every club in the game is switched off. No prefs means all on. */
 export function subWants(sub, ev) {
   if (!sub || !ev || sub.league !== ev.league) return false
-  return forTeams([ev], sub.teams || []).length > 0
+  if (typeOff(sub.prefs, ev.kind)) return false
+  const teams = (sub.teams || []).filter(id => !clubOff(sub.prefs, id))
+  return forTeams([ev], teams).length > 0
 }
