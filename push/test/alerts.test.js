@@ -1,0 +1,294 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { createECDH } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { describe, describeMlh } from '../lib/copy.js'
+import { roster } from '../lib/names.js'
+import { diffResults, kickoffsDue, parseMlh } from '../lib/mlh.js'
+import { diffFeeds, forTeams } from '../lib/state.js'
+import { publicKeyFromPrivate } from '../lib/vapid.js'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const names = roster({
+  SUM: { name: 'Summitbrook Icefall', city: 'Summitbrook', arena: 'Cryvane Arena' },
+  FTC: { name: 'Fort Carrick Wranglers', city: 'Fort Carrick', arena: 'Wyndex Arena' }
+})
+
+function live(doc) {
+  const key = `live/${doc.date}_${doc.away}_${doc.home}`
+  return { docs: { [key]: doc } }
+}
+function nights(game) {
+  return { docs: { [`nights/${game.date}`]: { date: game.date, games: [game] } } }
+}
+function box(key, goals, extra) {
+  return { docs: { [`box/${key}`]: { k: key, g: goals, ...(extra || {}) } } }
+}
+function said(events) {
+  return events.map(ev => describe(ev, names))
+}
+function banned(text) {
+  assert.doesNotMatch(text, /puck|face-?off|faceoff|hockey|knur/i)
+  assert.doesNotMatch(text, /\p{Extended_Pictographic}/u)
+}
+
+test('strike-off when a scoreless game first appears', () => {
+  const events = diffFeeds({ docs: {} }, { docs: {} }, live({
+    date: '2026-12-03', away: 'SUM', home: 'FTC', as: 0, hs: 0, st: '1'
+  }), { docs: {} }, 'ncl')
+  assert.equal(events.length, 1)
+  assert.equal(events[0].kind, 'start')
+  assert.equal(events[0].strike, true)
+  const note = describe(events[0], names)
+  assert.equal(note.title, 'Strike-off')
+  assert.match(note.body, /Strike-off at Wyndex Arena/)
+  assert.match(note.body, /Summitbrook Icefall at the Fort Carrick Wranglers/)
+  banned(note.title + note.body)
+})
+
+test('a late first look is underway, not a strike-off', () => {
+  const events = diffFeeds(null, null, live({
+    date: '2026-12-03', away: 'SUM', home: 'FTC', as: 10, hs: 8, st: '2'
+  }), null, 'ncl')
+  assert.equal(events.length, 1)
+  assert.equal(events[0].strike, false)
+  const note = describe(events[0], names)
+  assert.match(note.body, /^Underway, in the second period/)
+  assert.doesNotMatch(note.body, /Strike-off/)
+  banned(note.title + note.body)
+})
+
+test('a two-point score, a three-point score, and a penalty shot', () => {
+  const base = live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 0, hs: 0, st: '1' })
+  const two = diffFeeds(base, null, live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 0, st: '1' }), null, 'ncl')
+  const note = describe(two[0], names)
+  assert.match(note.body, /^Goal, Summitbrook Icefall/)
+  assert.match(note.body, /The Icefall lead the Wranglers, 2-0/)
+  assert.equal(note.title, 'Icefall 2, Wranglers 0')
+  banned(note.body)
+
+  const three = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 0, st: '2' }),
+    null,
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 3, st: '2' }),
+    null,
+    'ncl'
+  )
+  const note3 = describe(three[0], names)
+  assert.match(note3.body, /^Three-point goal, Fort Carrick Wranglers/)
+  assert.match(note3.body, /The Wranglers lead the Icefall, 3-2/)
+
+  const pen = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 3, st: '2' }),
+    null,
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 3, hs: 3, st: '2' }),
+    null,
+    'ncl'
+  )
+  assert.match(describe(pen[0], names).body, /^Penalty shot, Summitbrook Icefall/)
+  assert.match(describe(pen[0], names).body, /tied, 3-3/)
+})
+
+test('a four-point jump is not called a single goal', () => {
+  const events = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 10, hs: 10, st: '3' }),
+    null,
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 14, hs: 10, st: '3' }),
+    null,
+    'ncl'
+  )
+  assert.equal(events.length, 1)
+  const note = describe(events[0], names)
+  assert.match(note.body, /scored 4 points/)
+  assert.doesNotMatch(note.body, /^Goal/)
+})
+
+test('box score splits one push into each goal', () => {
+  const key = '2026-12-03_SUM_FTC'
+  const prevBox = box(key, [[0, 10, 0, 2, 1, [], 0]])
+  const nextBox = box(key, [
+    [0, 10, 0, 2, 1, [], 0],
+    [0, 40, 0, 2, 2, [], 1],
+    [0, 55, 1, 3, 3, [], 0]
+  ])
+  const events = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 0, st: '1' }),
+    prevBox,
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 4, hs: 3, st: '1' }),
+    nextBox,
+    'ncl'
+  )
+  assert.equal(events.length, 2)
+  assert.equal(events[0].pts, 2)
+  assert.equal(events[0].surge, true)
+  assert.equal(events[0].as, 4)
+  assert.equal(events[1].pts, 3)
+  assert.equal(events[1].hs, 3)
+  const notes = said(events)
+  assert.match(notes[0].body, /Goal on a surge play, Summitbrook Icefall/)
+  assert.match(notes[1].body, /Three-point goal, Fort Carrick Wranglers/)
+})
+
+test('shots alone do not alert, and halftime does', () => {
+  const quiet = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 8, hs: 6, st: '1', sa: 10, sh: 9 }),
+    null,
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 8, hs: 6, st: '1', sa: 14, sh: 11 }),
+    null,
+    'ncl'
+  )
+  assert.equal(quiet.length, 0)
+  const half = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 30, hs: 28, st: '2' }),
+    null,
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 32, hs: 28, st: 'HALF' }),
+    null,
+    'ncl'
+  )
+  assert.deepEqual(half.map(ev => ev.kind), ['score', 'period'])
+  assert.equal(half[1].period, 'half')
+  const note = describe(half[1], names)
+  assert.equal(note.title, 'Halftime')
+  assert.match(note.body, /Halftime\. Summitbrook Icefall 32, Fort Carrick Wranglers 28/)
+  const relabel = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 32, hs: 28, st: 'INT1' }),
+    null,
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 32, hs: 28, st: 'P1' }),
+    null,
+    'ncl'
+  )
+  assert.equal(relabel[0].id, 'ncl:2026-12-03_SUM_FTC:period:end1')
+})
+
+test('final carries the score, including overtime', () => {
+  const events = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 60, hs: 58, st: '4' }),
+    null,
+    null,
+    nights({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 62, hs: 58, dec: '' }),
+    'ncl'
+  )
+  assert.deepEqual(events.map(ev => ev.kind), ['score', 'final'])
+  const fin = describe(events[1], names)
+  assert.match(fin.title, /^Final:/)
+  assert.match(fin.body, /^Final\. Summitbrook Icefall 62, Fort Carrick Wranglers 58/)
+  const ot = diffFeeds(
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 64, hs: 64, st: 'OT' }),
+    null,
+    null,
+    nights({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 64, hs: 67, dec: 'OT' }),
+    'ncl'
+  )
+  assert.match(describe(ot.at(-1), names).body, /Final in overtime\. Fort Carrick Wranglers 67, Summitbrook Icefall 64/)
+  const again = diffFeeds(
+    null,
+    nights({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 62, hs: 58, dec: '' }),
+    null,
+    nights({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 62, hs: 58, dec: '' }),
+    'ncl'
+  )
+  assert.equal(again.length, 0)
+})
+
+test('alerts are only for the clubs in My Teams', () => {
+  const events = diffFeeds(null, null, {
+    docs: {
+      'live/2026-12-03_SUM_FTC': { date: '2026-12-03', away: 'SUM', home: 'FTC', as: 0, hs: 0, st: '1' },
+      'live/2026-12-03_BOS_NY': { date: '2026-12-03', away: 'BOS', home: 'NY', as: 0, hs: 0, st: '1' }
+    }
+  }, null, 'ncl')
+  assert.equal(forTeams(events, ['SUM']).length, 1)
+  assert.equal(forTeams(events, ['BOS']).length, 1)
+  assert.equal(forTeams(events, []).length, 0)
+})
+
+test('vapid public key matches its private key, and the committed key is a real P-256 point', () => {
+  const ecdh = createECDH('prime256v1')
+  ecdh.generateKeys()
+  const priv = ecdh.getPrivateKey().toString('base64url')
+  assert.equal(publicKeyFromPrivate(priv), ecdh.getPublicKey(null, 'uncompressed').toString('base64url'))
+  const config = JSON.parse(readFileSync(join(root, 'push/config.json'), 'utf8'))
+  const pub = Buffer.from(config.vapidPublicKey, 'base64url')
+  assert.equal(pub.length, 65)
+  assert.equal(pub[0], 4)
+  assert.equal(typeof config.workerUrl, 'string')
+})
+
+const MLH = `
+const TEAMS: Team[] = [
+  { id: "sum", city: "Summitbrook", nick: "Moraine", code: "SUM" },
+  { id: "sea", city: "Seattle", nick: "Undertow", code: "SEA" },
+];
+const SCHED_RAW = "1,sea,sum";
+const KICK_RAW = "2027-03-07,L,1625,1225,CRT";
+const RESULTS: Result[] = [];
+`
+
+test('harrow alerts are kickoff and final, in that sport\'s words', () => {
+  const parsed = parseMlh(MLH)
+  assert.equal(parsed.teams.sum.name, 'Summitbrook Moraine')
+  assert.equal(parsed.schedule.length, 1)
+  assert.equal(parsed.schedule[0].h, 'sea')
+  assert.equal(parsed.results.length, 0)
+  const due = kickoffsDue(parsed.schedule, parsed.schedule[0].ms - 1, parsed.schedule[0].ms)
+  assert.equal(due.length, 1)
+  assert.equal(kickoffsDue(parsed.schedule, 0, parsed.schedule[0].ms).length, 0)
+  const kick = describeMlh(due[0], parsed.teams)
+  assert.equal(kick.title, 'Kickoff')
+  assert.match(kick.body, /Week 1 kickoff\. The Summitbrook Moraine at the Seattle Undertow/)
+  banned(kick.title + kick.body)
+  assert.doesNotMatch(kick.body, /strike-off|period|knur/i)
+
+  const final = diffResults([], [{ w: 1, h: 'sea', a: 'sum', hs: 18, as: 24, hq: [3, 7, 3, 5], aq: [7, 7, 3, 7], ot: 0 }])
+  assert.deepEqual(final.map((ev) => ev.kind), ['final'])
+  const note = describeMlh(final[0], parsed.teams)
+  assert.match(note.body, /^Final\. Summitbrook Moraine 24, Seattle Undertow 18/)
+  assert.doesNotMatch(note.body, /strike-off|goal/i)
+
+  const quarters = diffResults(
+    [{ w: 1, h: 'sea', a: 'sum', hs: 3, as: 7, hq: [3], aq: [7], ot: 0 }],
+    [{ w: 1, h: 'sea', a: 'sum', hs: 10, as: 14, hq: [3, 7], aq: [7, 7], ot: 0 }]
+  )
+  assert.deepEqual(quarters.map((ev) => ev.kind), ['quarter'])
+  assert.match(describeMlh(quarters[0], parsed.teams).body, /End of the second quarter/)
+
+  const live = parseMlh(readFileSync(join(root, 'mlh-live/src/app.tsx'), 'utf8'))
+  assert.equal(live.teams.sum.nick, 'Moraine')
+  assert.equal(live.schedule.length, 352)
+  assert.equal(live.results.length, 0)
+})
+
+test('the apps offer Notify me and the workers can show a push', () => {
+  for (const app of ['ncl-live', 'acl-live', 'eccl-live']) {
+    const html = readFileSync(join(root, app, 'index.html'), 'utf8')
+    const sw = readFileSync(join(root, app, 'sw.js'), 'utf8')
+    assert.match(html, /CleekNotify/)
+    assert.match(html, /id="notifySlot"/)
+    assert.match(html, /pushCard\(\)/)
+    assert.match(sw, /addEventListener\('push'/)
+    assert.match(sw, /\.\.\/push\/notify\.js/)
+    assert.doesNotMatch(sw, /CACHE = '[a-z]+-live-(206e26bdf5|f77c4ca148|eefee84db3)'/)
+  }
+  const mlhHtml = readFileSync(join(root, 'mlh-live/index.html'), 'utf8')
+  const mlhSw = readFileSync(join(root, 'mlh-live/sw.js'), 'utf8')
+  const mlhApp = readFileSync(join(root, 'mlh-live/src/app.tsx'), 'utf8')
+  assert.match(mlhHtml, /CLEEK_PUSH/)
+  assert.match(mlhHtml, /Kickoff and the final/)
+  assert.match(mlhApp, /notifySlot/)
+  assert.match(mlhSw, /addEventListener\('push'/)
+  assert.match(mlhSw, /\.\.\/push\/notify\.js/)
+  assert.doesNotMatch(mlhSw, /mlh-live-3831d23886/)
+  const ui = readFileSync(join(root, 'push/notify.js'), 'utf8')
+  assert.match(ui, /Notify me/)
+  assert.match(ui, /Strike-off/)
+  banned(ui)
+  const readme = readFileSync(join(root, 'push/README.md'), 'utf8')
+  assert.match(readme, /Strike-off|strike-off/)
+  banned(readme)
+  execFileSync(process.execPath, ['--check', join(root, 'push/worker.js')])
+  execFileSync(process.execPath, ['--check', join(root, 'push/run.js')])
+  execFileSync(process.execPath, ['--check', join(root, 'push/notify.js')])
+})
