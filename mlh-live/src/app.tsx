@@ -263,7 +263,7 @@ const PLAYOFF_ROUNDS: PoRound[] = [
   { id: "wc", name: "Wild Card", dates: "Sat, Aug 21 – Mon, Aug 23", games: "6 games", note: "2 vs 7, 3 vs 6, 4 vs 5. The higher seed hosts." },
   { id: "div", name: "Divisional", dates: "Sat, Aug 28 – Sun, Aug 29", games: "4 games", note: "Reseeded. The No. 1 seed hosts the lowest seed still alive." },
   { id: "cc", name: "Conference Championships", dates: "Sun, Sep 5", games: "2 games", note: "One game in each conference. The higher seed hosts." },
-  { id: "gb", name: "Giga Bowl XLVI", dates: "Sat, Sep 11, 2027", games: "Prime time", note: "Kickoff TBD. Venue TBD. The winner receives the Kowalczyk Trophy." },
+  { id: "gb", name: "Giga Bowl XLVI", dates: "Sat, Sep 11, 2027", games: "Prime time", note: "Saturday, September 11, 2027, in prime time. Kickoff TBD. Venue TBD. The winner receives the Kowalczyk Trophy." },
 ];
 const WC_PAIRS: { hi: number; lo: number }[] = [
   { hi: 2, lo: 7 },
@@ -426,7 +426,7 @@ function digits(raw: string): string {
 
 const CSS = `
 @keyframes mlh-sweep { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
-@keyframes mlh-pulse { 0%, 100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes mlh-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 @keyframes mlh-pop { 0% { transform: scale(1.18); filter: brightness(1.6); } 100% { transform: scale(1); filter: brightness(1); } }
 @keyframes mlh-fade { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
 @keyframes mlh-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -450,8 +450,8 @@ const CSS = `
 .mlh-prose p:last-child { margin-bottom: 0; }
 .mlh-prose ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 8px; }
 .mlh-prose li { font-size: 15px; line-height: 1.45; font-weight: 600; color: rgba(232,224,255,0.88); }
-.mlh-jumps { display: flex; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
-.mlh-jumps::-webkit-scrollbar { display: none; }
+.mlh-jumps { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 2px; }
+
 .mlh-anchor { scroll-margin-top: 14px; }
 .mlh-hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .mlh-nav { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border-radius: 16px; border: 1px solid transparent; background: transparent; cursor: pointer; text-align: left; transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease; }
@@ -1074,7 +1074,7 @@ function MoraineSchedule(props: { onOpen: (id: string) => void }) {
                 <div style={{ minWidth: 0 }}>
                   {g ? (
                     <Fragment>
-                      <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 12.5, color: "#F5F2FF" }}>{`${sbTime(g)} SB · ${fmt12(g.et)} ET`}</div>
+                      <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 12.5, color: "#F5F2FF" }}>{`${sbTime(g)} CRT · ${fmt12(g.et)} ET`}</div>
                       {sb ? <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: sb.c, marginTop: 2 }}>{sb.label}</div> : null}
                     </Fragment>
                   ) : null}
@@ -1736,7 +1736,7 @@ export default function App() {
             <div style={{ fontSize: 12, marginTop: 6, color: DIM, fontWeight: 700 }}>Nickname TBD</div>
           </div>
         )}
-        {team.home ? <span style={{ ...chip(MO_CY, true), position: "absolute", right: 10, bottom: 10 }}>Home team</span> : null}
+        {team.home ? <span style={{ ...chip(MO_CY, true), marginTop: 2 }}>Home team</span> : null}
       </button>
     );
   }
@@ -2264,7 +2264,7 @@ export default function App() {
           ...SCHEDULE.filter((s) => s.w === THRU + 1 && (s.h === focusId || s.a === focusId)).map((s) => ({
             key: `next-${s.w}`,
             text: focusId === "sum"
-              ? `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${sbTime(s)} SB / ${fmt12(s.et)} ET: ${s.h === "sum" ? `Moraine vs ${TEAM_BY_ID[s.a].nick}` : `Moraine at ${TEAM_BY_ID[s.h].nick}`}`
+              ? `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${sbTime(s)} CRT / ${fmt12(s.et)} ET: ${s.h === "sum" ? `Moraine vs ${TEAM_BY_ID[s.a].nick}` : `Moraine at ${TEAM_BY_ID[s.h].nick}`}`
               : `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${kickText(s)}: ${s.h === focusId ? `${focusNick} vs ${TEAM_BY_ID[s.a].nick || TEAM_BY_ID[s.a].city}` : `${focusNick} at ${TEAM_BY_ID[s.h].nick || TEAM_BY_ID[s.h].city}`}`,
             strong: false,
             ta: focus,
@@ -2276,8 +2276,8 @@ export default function App() {
           { key: "p2", text: "22 games · 24 weeks", strong: false, ca: MO_CY },
           { key: "p3", text: "No ties · overtime decides", strong: false, ca: MO_RST },
           { key: "p4", text: "Converted touchdown = 18", strong: false, ca: MO_CY },
-          { key: "p5", text: `Week 1: Moraine at ${teamName(TEAM_BY_ID[M_OPENER.h])} · ${gDay(M_OPENER)}, ${gDate(M_OPENER)} · ${sbTime(M_OPENER)} SB / ${fmt12(M_OPENER.et)} ET`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_OPENER.h] },
-          { key: "p6", text: `Home opener: Moraine vs ${teamName(TEAM_BY_ID[M_HOME_OPENER.a])} · ${gDay(M_HOME_OPENER)}, ${gDate(M_HOME_OPENER)} · ${sbTime(M_HOME_OPENER)} SB`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_HOME_OPENER.a] },
+          { key: "p5", text: `Week 1: Moraine at ${teamName(TEAM_BY_ID[M_OPENER.h])} · ${gDay(M_OPENER)}, ${gDate(M_OPENER)} · ${sbTime(M_OPENER)} CRT / ${fmt12(M_OPENER.et)} ET`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_OPENER.h] },
+          { key: "p6", text: `Home opener: Moraine vs ${teamName(TEAM_BY_ID[M_HOME_OPENER.a])} · ${gDay(M_HOME_OPENER)}, ${gDate(M_HOME_OPENER)} · ${sbTime(M_HOME_OPENER)} CRT`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_HOME_OPENER.a] },
           { key: "p7", text: "Sunday Night Harrow · 8:20 PM ET every week", strong: false, ca: HOT },
           { key: "p8", text: "Founded 1935 · 2027 is the 93rd season", strong: false, ca: AMB },
           { key: "p9", text: "Giga Bowl XLVI · Sat, Sep 11, 2027 · prime time · kickoff TBD · venue TBD", strong: false, ca: AMB },
@@ -2333,7 +2333,7 @@ export default function App() {
     if (nxt) {
       const home = nxt.h === id;
       const opp = TEAM_BY_ID[home ? nxt.a : nxt.h];
-      const when = id === "sum" ? `${sbTime(nxt)} SB · ${fmt12(nxt.et)} ET` : kickText(nxt);
+      const when = id === "sum" ? `${sbTime(nxt)} CRT · ${fmt12(nxt.et)} ET` : kickText(nxt);
       return `${home ? "vs" : "at"} ${teamName(opp)} · ${gDay(nxt)} ${gDate(nxt)} · ${when}`;
     }
     if (last) {
@@ -2387,7 +2387,7 @@ export default function App() {
           </div>
           <button className="mlh-btn" type="button" onClick={() => setPicking((v) => !v)} style={{ ...btn(CY, false), minHeight: 44 }}>{picking ? "Done" : "Add a team"}</button>
         </div>
-        <div style={{ color: MUT, fontWeight: 600, marginBottom: 12, fontSize: 14 }}>Selected teams stay on this phone. The first one owns the countdown and the featured card. Every Summitbrook, Aspenwood, and Summitcrest team starts selected.</div>
+        <div style={{ color: MUT, fontWeight: 600, marginBottom: 12, fontSize: 14 }}>Selected teams stay on this device. The first one owns the countdown and the featured card. Summitbrook Moraine starts selected.</div>
         {tiles.length === 0 ? (
           <div style={{ ...panel, color: MUT, fontWeight: 600 }}>No teams selected. Add one and its next kickoff takes the countdown.</div>
         ) : (
@@ -3177,7 +3177,7 @@ export default function App() {
                 <Fragment>
                   <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: CY }}>{THRU > 0 ? `Thru week ${THRU} · Next up` : kickLabel}</div>
                   <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: "#fff" }}>{ng ? `${gDay(ng)}, ${gDate(ng)}, 2027` : "Season complete"}</div>
-                  {ng ? <div style={{ fontFamily: MONO, fontSize: 11.5, fontWeight: 700, marginTop: 2, color: MUT }}>{focusId === "sum" ? `${sbTime(ng)} SB · ${fmt12(ng.et)} ET` : kickText(ng)}</div> : null}
+                  {ng ? <div style={{ fontFamily: MONO, fontSize: 11.5, fontWeight: 700, marginTop: 2, color: MUT }}>{focusId === "sum" ? `${sbTime(ng)} CRT · ${fmt12(ng.et)} ET` : kickText(ng)}</div> : null}
                   {ng && og ? (
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
                       <Badge team={focus} size={30} />
