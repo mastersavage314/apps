@@ -1,7 +1,7 @@
 {
   "name": "MLH Live",
   "short_name": "MLH",
-  "description": "Schedule, standings, scores and the rulebook for Major League Harrow.",
+  "description": "Schedule, standings, scores, the 2027 playoff bracket, league history, and the rulebook for Major League Harrow.",
   "id": "/apps/mlh-live/",
   "start_url": "./",
   "scope": "./",
