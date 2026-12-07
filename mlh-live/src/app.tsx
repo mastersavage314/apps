@@ -282,6 +282,48 @@ const LEAGUE_TIMELINE: { y: string; t: string }[] = [
   { y: "1982", t: "The championship game becomes the Giga Bowl. Giga Bowl I is played in 1982, fifteen years after Super Bowl I in 1967." },
   { y: "2027", t: "The 93rd season. The title game is Giga Bowl XLVI, on Saturday, September 11." },
 ];
+
+const DIV_TIEBREAK: string[] = [
+  "Head-to-head. The better winning percentage in games between the clubs.",
+  "Division record. The better winning percentage in games within the division.",
+  "Common games. The better winning percentage against opponents played by each of the tied clubs.",
+  "Conference record. The better winning percentage in conference games.",
+  "Strength of victory. The combined winning percentage of the clubs a club has beaten.",
+  "Strength of schedule. The combined winning percentage of every opponent.",
+  "Combined conference rank in points scored and points allowed. Add the rank in the conference in points scored to the rank in the conference in points allowed. The lower sum is the higher club.",
+  "Combined league rank in points scored and points allowed. The same sum, taken among all 32 clubs. The lower sum is the higher club.",
+  "Net points in common games. Points scored minus points allowed against opponents played by each of the tied clubs.",
+  "Net points in all games. Points scored minus points allowed.",
+  "Net touchdowns in all games. Touchdowns scored minus touchdowns allowed.",
+  "A coin toss.",
+];
+const WC_TIEBREAK: string[] = [
+  "Head-to-head, only with a sweep of the games between the two clubs.",
+  "Conference record.",
+  "Common games, and only when the clubs have at least four.",
+  "Strength of victory.",
+  "Strength of schedule.",
+  "Combined conference rank in points scored and points allowed.",
+  "Combined league rank in points scored and points allowed.",
+  "Net points in conference games.",
+  "Net points in all games.",
+  "Net touchdowns in all games.",
+  "A coin toss.",
+];
+const WC_GROUP_TIEBREAK: string[] = [
+  "Division ties first. If two or more of the clubs are in the same division, apply the division procedure so that only the highest club from that division remains.",
+  "Head-to-head, only with a sweep. One club has beaten each of the others, or one club has lost to each of the others.",
+  "Conference record.",
+  "Common games. The step is used only when the clubs have at least four.",
+  "Strength of victory.",
+  "Strength of schedule.",
+  "Combined conference rank in points scored and points allowed.",
+  "Combined league rank in points scored and points allowed.",
+  "Net points in conference games.",
+  "Net points in all games.",
+  "Net touchdowns in all games.",
+  "A coin toss.",
+];
 function wkDate(w: number): string {
   const d = new Date(Date.UTC(2027, 2, 7 + 7 * (w - 1)));
   return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}`;
@@ -2462,16 +2504,51 @@ export default function App() {
       );
     }
 
+    function tieSteps(title: string, steps: string[]) {
+      return (
+        <div style={{ marginTop: 14 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: CY }}>{title}</div>
+          <ol style={{ margin: "8px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 8 }}>
+            {steps.map((step, i) => (
+              <li key={`${title}-${i}`} style={{ display: "grid", gridTemplateColumns: "28px minmax(0, 1fr)", gap: 8, alignItems: "start" }}>
+                <span style={{ fontFamily: MONO, fontWeight: 800, fontSize: 14, color: AMB }}>{i + 1}</span>
+                <span style={{ fontSize: 14.5, lineHeight: 1.45, fontWeight: 650, color: "#fff" }}>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    }
+
+    function tiebreakerBody() {
+      return (
+        <div className="mlh-prose">
+          <p>Clubs are ranked by winning percentage. A record is wins and losses. There are no ties, so the percentage is wins divided by the games in the category being compared.</p>
+          <p>Clubs that finish level are separated by the steps below, taken in order. The procedure is the NFL procedure. The first step that separates the clubs sets the order. When three or more clubs are tied and one club is eliminated, begin again at step 1 with the clubs that remain.</p>
+          {tieSteps("Two clubs tied for a division", DIV_TIEBREAK)}
+          <p style={{ marginTop: 14 }}>The same twelve steps apply when three or more clubs are tied for a division. Head-to-head in that group is the winning percentage in games among those clubs.</p>
+          {tieSteps("Two clubs tied for a wild card", WC_TIEBREAK)}
+          <p style={{ marginTop: 14 }}>A wild-card comparison is made only after any division tie among the clubs has been broken. Conference record comes before common games. The common-games step needs at least four common games.</p>
+          {tieSteps("Three or more clubs tied for a wild card", WC_GROUP_TIEBREAK)}
+        </div>
+      );
+    }
+
     if (tab === "standings") {
       const list = DIVS.filter((d) => stFilter === "all" || d.conf === stFilter);
       return (
         <div className="mlh-fade">
           {head("By division", "Standings", pills(stFilter, setStFilter))}
           <div style={{ color: MUT, fontWeight: 600, marginBottom: 16, fontSize: 14 }}>
-            {THRU > 0 ? `Canon results through Week ${THRU}, simulated by the league office. Sorted by win percentage, wins, point differential, then points for (display order only; official tiebreakers are TBD). The four division winners are seeds 1–4. The three best remaining clubs in each conference are seeds 5–7. Only the No. 1 seed gets a bye. Tap a row to open the team.` : "The 2027 season has not started. Every team is 0–0. Games will be simulated in real time, each one the night it's played, starting Sunday, March 7, 2027. When it is played, the four division winners become seeds 1–4 and the three best remaining clubs in each conference become seeds 5–7. Only the No. 1 seed gets a bye. Official tiebreakers are TBD. Tap a row to open the team."}
+            {THRU > 0 ? `Canon results through Week ${THRU}, simulated by the league office. The table is listed by winning percentage, then wins, then point differential, then points scored. Tied clubs are separated by the tiebreaker below. Seeds 1–4 are the division winners. Seeds 5–7 are the three best remaining clubs in each conference. Only the No. 1 seed gets a bye. Tap a row to open the team.` : "The 2027 season has not started. Every team is 0–0. Games will be simulated in real time, each one the night it's played, starting Sunday, March 7, 2027. Seeds 1–4 will be the division winners, and seeds 5–7 the three best remaining clubs in each conference. Only the No. 1 seed gets a bye. Tied clubs are separated by the tiebreaker below. Tap a row to open the team."}
           </div>
           {list.map((d) => standingsTable(d.conf, d.div))}
-          <div style={{ textAlign: "center", marginTop: 8 }}>
+          <div id="tiebreakers" className="mlh-anchor" style={{ ...panel, marginTop: 18 }}>
+            <div style={kicker}>Official procedure</div>
+            <h3 style={{ margin: "4px 0 12px", fontSize: 26, fontWeight: 760, letterSpacing: "-0.02em", color: "#fff" }}>Tiebreakers</h3>
+            {tiebreakerBody()}
+          </div>
+          <div style={{ textAlign: "center", marginTop: 16 }}>
             <button className="mlh-btn" onClick={() => { setScoreWeek(THRU > 0 ? THRU : 1); go("scores"); }} style={btn(CY, true)}>{THRU > 0 ? `Week ${THRU} scores` : "Week 1 slate"}</button>
           </div>
         </div>
@@ -2697,6 +2774,7 @@ export default function App() {
       { id: "r-pen", label: "Penalties" },
       { id: "r-hit", label: "Hitting" },
       { id: "r-qb", label: "Quarterbacks" },
+      { id: "r-tie", label: "Tiebreakers" },
     ];
 
     function jumpRule(id: string) {
@@ -2883,19 +2961,13 @@ export default function App() {
           <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Season and postseason</h3>
           <p>The regular season is 22 games over 24 weeks. Each club has two bye weeks. There are no ties. The league has 32 clubs in two conferences, the AHC and the NHC. Each conference has East, North, South, and West divisions of four.</p>
           <p>The schedule is six games against the three division rivals, home and away; eight games against two other divisions in the same conference; and eight games against two divisions in the other conference. It rotates each year. Eleven games are at home and eleven are away.</p>
-          <p>The postseason is 14 clubs, seven from each conference. Seeds 1 through 4 are the division winners. Seeds 5 through 7 are the three best clubs that did not win a division. Only the No. 1 seed has a bye. The Wild Card pairings are 2 against 7, 3 against 6, and 4 against 5, and the higher seed hosts. The divisional round reseeds, and the No. 1 seed hosts the lowest seed still alive. The conference championships follow. The title game is the Giga Bowl, and the winner receives the Kowalczyk Trophy.</p>
+          <p>The postseason is 14 clubs, seven from each conference. Seeds 1 through 4 are the division winners. Seeds 5 through 7 are the three best clubs that did not win a division. Clubs level on winning percentage are separated by the standings tiebreaker. Only the No. 1 seed has a bye. The Wild Card pairings are 2 against 7, 3 against 6, and 4 against 5, and the higher seed hosts. The divisional round reseeds, and the No. 1 seed hosts the lowest seed still alive. The conference championships follow. The title game is the Giga Bowl, and the winner receives the Kowalczyk Trophy.</p>
           <p>The 2027 postseason dates are Wild Card Saturday, August 21 through Monday, August 23; divisional round Saturday, August 28 and Sunday, August 29; conference championships Sunday, September 5; Giga Bowl XLVI Saturday, September 11, in prime time. Kickoff times for those games, and the Giga Bowl venue, are to be determined. The bracket is filled from the regular season. Week 1 is Sunday, March 7, 2027.</p>
         </section>
 
-        <section style={{ ...panel }}>
-          <h3 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Still open</h3>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, padding: "8px 0" }}>
-            <div style={{ fontWeight: 750, color: "#fff" }}>Official standings tiebreakers</div>
-            <span style={chip(AMB, false)}>TBD</span>
-          </div>
-          <div className="mlh-prose">
-            <p>Division winners and wild-card clubs are ordered by record. The procedure that breaks a tie in the standings has not been adopted.</p>
-          </div>
+        <section id="r-tie" className="mlh-anchor" style={{ ...panel }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Standings tiebreakers</h3>
+          {tiebreakerBody()}
         </section>
       </div>
     );
