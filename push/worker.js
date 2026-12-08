@@ -5,6 +5,7 @@
  * The token never goes in the app.
  */
 
+import { startAlertRun } from './lib/dispatch.js'
 import { prefsForSave } from './lib/prefs.js'
 
 const LEAGUES = new Set(['ncl', 'acl', 'eccl', 'mlh', 'world'])
@@ -164,6 +165,11 @@ async function handlePut(request, env) {
 }
 
 export default {
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(startAlertRun(env).then((result) => {
+      if (!result.started) console.log('Alert clock is waiting for the GH_DISPATCH_TOKEN secret.')
+    }))
+  },
   async fetch(request, env) {
     const url = new URL(request.url)
     const origin = allowOrigin(request.headers.get('origin') || '')

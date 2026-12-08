@@ -1,5 +1,8 @@
 name: Cleek alerts
 
+# GitHub delays a */5 schedule and, under load, drops the tick with no run
+# and no failure. The Cloudflare cron on cleek-live-push is the clock. It
+# starts this workflow with workflow_dispatch. The schedule below is a backup.
 on:
   schedule:
     - cron: '*/5 * * * *'

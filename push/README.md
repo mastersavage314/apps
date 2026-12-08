@@ -21,9 +21,22 @@ In GitHub, under Settings, then Secrets and variables, then Actions:
 
 `PUSH_WORKER_URL` is optional. When it is unset, the Action uses the worker URL in `config.json`. `VAPID_SUBJECT` is optional. If you skip it, alerts use `mailto:mastersavage314@users.noreply.github.com`.
 
-GitHub Actions has to be allowed for the repo (Settings, then Actions, then General). Workflow permissions need to be read and write, so the keep-alive can turn the schedule back on. GitHub disables scheduled workflows in a public repo after 60 days with no repository activity. The alert run re-enables itself each time it fires, and `alerts-keepalive.yml` does the same every week. Neither one makes a commit.
+GitHub Actions has to be allowed for the repo (Settings, then Actions, then General). Workflow permissions need to be read and write, so a run can turn the schedule back on. GitHub disables scheduled workflows in a public repo after 60 days with no repository activity. Re-enabling them restarts that clock. Neither the alert run nor the weekly keep-alive makes a commit.
 
-The scheduled run checks the feed branches and the Tāhau season about every five minutes and sends whatever changed. A push to `main` that updates MLH results, or the Tāhau season files, starts a run right away. The first run records the current commits and the Tāhau board and does not replay old games.
+GitHub's scheduler will not reliably hit every five minutes. The docs say a `schedule` run can be delayed when Actions is busy, and that a busy queue can drop the run. A dropped tick leaves nothing: no run, no log, and no email. `*/5 * * * *` is the shortest interval GitHub allows, and it is the one they drop most often. On this repo the alert workflow was created on December 7 and, through the morning of December 8, GitHub started it from the schedule once. Both workflows are `active`, the cron lines are valid, and both files are on `main`. The keep-alive (`17 9 * * 1`, Monday 09:17 UTC) was added that same Monday afternoon, after 09:17 UTC had passed, so it has no run until the next Monday.
+
+The clock that does fire every five minutes is the Cloudflare Cron Trigger on the existing worker, which is included on the Workers free plan (up to five cron triggers on the account). Each tick re-enables the two alert workflows and starts `Cleek alerts` with `workflow_dispatch`. The Action still does the check, because that is where the feed checkout and the private key already are. GitHub's own `*/5` schedule stays as a backup. A late backup is safe: the run remembers what it already sent. The worker cron can take up to 15 minutes to start after a deploy.
+
+That tick needs a secret named `GH_DISPATCH_TOKEN` on the worker. Create a fine-grained personal access token for this repository only, with Actions set to read and write, and no other permission. From `push/`:
+
+```
+npx wrangler secret put GH_DISPATCH_TOKEN
+npx wrangler deploy
+```
+
+The run checks the feed branches and the Tāhau season and sends whatever changed. A push to `main` that updates MLH results, or the Tāhau season files, starts a run right away. The first run records the current commits and the Tāhau board and does not replay old games.
+
+A page update sometimes rewrites `sw.js` and drops the push handler, which fails `Cleek alert tests` and emails you. On a push to `main`, that test puts the handler back, keeps the new cache name, and commits it. The test no longer requires one exact cache id, so a normal cache bump stays green.
 
 The worker source accepts a Tāhau subscription (`league` `world`) and keeps the Tāhau board in the book. Redeploy the same worker from `push/` so a phone can subscribe:
 

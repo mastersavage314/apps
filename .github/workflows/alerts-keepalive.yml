@@ -3,6 +3,9 @@
 # and turns a disabled workflow back on. This runs weekly, inside that
 # window, and the five-minute alert job does the same on each of its runs.
 # No commits.
+#
+# Added Monday 7 Dec 2026 at 17:14 UTC, after that day's 09:17 UTC slot,
+# so the first run is the following Monday. Zero runs until then is expected.
 
 name: Keep alert schedule on
 
