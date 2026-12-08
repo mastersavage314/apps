@@ -190,7 +190,7 @@ a.mhead:hover{color:var(--ink)}
 .match.card .st b.live{color:var(--hot)}
 .match.card .st b.live::before{content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--hot); box-shadow:0 0 8px var(--hot); animation:blink 1.4s ease-in-out infinite}
 .match.card .st span{text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.match.card .row{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; min-width:0; text-decoration:none; padding:4px 0}
+.match.card .row{position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; min-width:0; text-decoration:none; padding:4px 0}
 .match.card .who{display:flex; align-items:center; gap:8px; min-width:0}
 .match.card .tn{min-width:0; font-family:var(--disp); font-style:italic; font-weight:800; font-size:20px; letter-spacing:.02em; text-transform:uppercase; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .match.card .tn small{display:block; margin-top:2px; font-family:var(--sans); font-style:normal; font-weight:600; font-size:12px; letter-spacing:0; text-transform:none; color:var(--muted)}
@@ -201,6 +201,7 @@ a.mhead:hover{color:var(--ink)}
   text-shadow:0 0 10px color-mix(in srgb, var(--jade) 65%, transparent)}
 .match.card.is-live .sc:not(.dim){color:#fff; text-shadow:0 0 12px color-mix(in srgb, var(--hot) 55%, transparent)}
 .fstar{color:var(--horn); font-size:13px; margin-right:2px}
+.match.card .who > .fstar{position:absolute; z-index:1; right:calc(100% + 2px); top:50%; margin:0; transform:translateY(-50%); line-height:1}
 .match.series{grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; align-items:center; padding:12px; border-radius:18px;
   background:var(--glass); border:1px solid var(--line); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px)}
 .match.series .note{grid-column:1 / -1; margin:0 4px}
