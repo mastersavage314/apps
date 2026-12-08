@@ -424,6 +424,28 @@ function digits(raw: string): string {
   return raw.replace(/\D/g, "").slice(0, 3);
 }
 
+const TD_LINE = "Touchdown: 14 points, followed by a mandatory four-point conversion attempt (18 points for the full touchdown sequence if successful).";
+const OUTCOME_ORDER: { n: string; name: string; detail: string; note: string; bg: string; fg: string }[] = [
+  { n: "1", name: "Touchdown", detail: TD_LINE.slice("Touchdown: ".length), note: "If either pass is a touchdown, that result stands.", bg: "#1B9A52", fg: "#ffffff" },
+  { n: "2", name: "Completion", detail: "If both passes are complete, the one with the greater yardage gained counts.", note: "", bg: "#2F74D8", fg: "#ffffff" },
+  { n: "3", name: "Incompletion", detail: "Overrides an interception.", note: "", bg: "#E0A33C", fg: "#160C38" },
+  { n: "4", name: "Interception", detail: "Only if both passes are intercepted, and the first interception counts.", note: "", bg: "#E15B64", fg: "#ffffff" },
+];
+const MX_HEAD = ["Touchdown", "Completion", "Incompletion", "Interception"];
+const MX_CELL: { [k: string]: { label: string; color: string } } = {
+  td: { label: "14 PTS", color: GRN },
+  gain: { label: "Greater gain", color: "#8EBCFF" },
+  comp: { label: "Completion", color: "#8EBCFF" },
+  inc: { label: "Incomplete", color: AMB },
+  int: { label: "First INT", color: "#FF8B96" },
+};
+const MX_ROWS: { name: string; cells: string[] }[] = [
+  { name: "Touchdown", cells: ["td", "td", "td", "td"] },
+  { name: "Completion", cells: ["td", "gain", "comp", "comp"] },
+  { name: "Incompletion", cells: ["td", "comp", "inc", "inc"] },
+  { name: "Interception", cells: ["td", "comp", "inc", "int"] },
+];
+
 const CSS = `
 @keyframes mlh-sweep { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
 @keyframes mlh-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
@@ -451,6 +473,25 @@ const CSS = `
 .mlh-prose ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 8px; }
 .mlh-prose li { font-size: 15px; line-height: 1.45; font-weight: 600; color: rgba(232,224,255,0.88); }
 .mlh-jumps { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 2px; }
+.mlh-matrix-split { display: flex; align-items: stretch; margin-top: 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12); background: rgba(8,4,28,0.5); overflow: hidden; }
+.mlh-matrix-rail { flex: 0 0 auto; border-collapse: collapse; background: #1A103F; }
+.mlh-matrix-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.4) transparent; border-left: 1px solid rgba(255,255,255,0.14); scroll-snap-type: x mandatory; container-type: inline-size; container-name: mx; }
+.mlh-matrix-scroll::-webkit-scrollbar { height: 8px; }
+.mlh-matrix-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.38); border-radius: 8px; }
+.mlh-matrix { border-collapse: collapse; width: max-content; min-width: 100%; }
+.mlh-matrix th, .mlh-matrix td { scroll-snap-align: start; }
+.mlh-matrix th, .mlh-matrix td, .mlh-matrix-rail th { padding: 12px 14px; text-align: left; white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,0.10); font-size: 14px; font-weight: 750; line-height: 1.25; vertical-align: middle; }
+@container mx (max-width: 259px) {
+  .mlh-matrix { width: 400%; min-width: 0; }
+  .mlh-matrix th, .mlh-matrix td { width: 25%; }
+}
+@container mx (min-width: 260px) and (max-width: 519px) {
+  .mlh-matrix { width: 200%; min-width: 0; }
+  .mlh-matrix th, .mlh-matrix td { width: 25%; }
+}
+.mlh-matrix thead th, .mlh-matrix-rail thead th { font-size: 13px; font-weight: 800; color: #fff; background: #1A103F; }
+.mlh-matrix-rail tbody th { color: #fff; font-weight: 800; background: #1A103F; }
+.mlh-matrix tr:last-child th, .mlh-matrix tr:last-child td, .mlh-matrix-rail tr:last-child th { border-bottom: none; }
 
 .mlh-anchor { scroll-margin-top: 14px; }
 .mlh-hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
@@ -2931,6 +2972,7 @@ export default function App() {
       { id: "r-line", label: "Lineup" },
       { id: "r-balls", label: "Two balls" },
       { id: "r-trick", label: "Trick plays" },
+      { id: "r-outcome", label: "Outcome priority" },
       { id: "r-drop", label: "Drop timing" },
       { id: "r-double", label: "Illegal double pass" },
       { id: "r-ref", label: "Referee" },
@@ -3058,6 +3100,71 @@ export default function App() {
           <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Trick plays</h3>
           <p>On a declared trick play, both quarterbacks may throw. If one is tackled, the other still has a throw. The offense must tell the referee before the snap, in the same way an eligible receiver is reported. If the play was not declared, the officials throw a flag.</p>
           <p>A fake punt and a fake field goal are trick plays. The referee must be told before the snap. If he was not told, it is a flag. Trick plays are not allowed on kickoffs.</p>
+        </section>
+
+        <section id="r-outcome" className="mlh-anchor" style={{ ...panel, marginBottom: 12, minWidth: 0 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Double-pass outcome priority</h3>
+          <div className="mlh-prose">
+            <p>A play starts with two balls and two quarterbacks. On a declared trick play, both quarterbacks may throw. Only one result is official. The officials apply the order below.</p>
+          </div>
+          <div style={{ marginTop: 14, borderRadius: 18, padding: "8px 14px 12px", background: "rgba(8,4,28,0.45)", border: `1px solid ${LINE}` }}>
+            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: DIM, padding: "8px 2px 4px" }}>Official outcome priority</div>
+            {OUTCOME_ORDER.map((step, i) => (
+              <div key={step.n}>
+                {i > 0 ? <div style={{ padding: "1px 0 1px 11px", color: DIM, fontSize: 14, lineHeight: 1 }} aria-hidden="true">↓</div> : null}
+                <div style={{ display: "grid", gridTemplateColumns: "36px minmax(0, 1fr)", gap: 12, alignItems: "start", padding: "8px 2px" }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: step.bg, color: step.fg, display: "grid", placeItems: "center", fontFamily: MONO, fontWeight: 800, fontSize: 16 }}>{step.n}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 16, lineHeight: 1.35, fontWeight: 760, color: "#fff" }}>
+                      {step.name}: <span style={{ fontWeight: 650, color: MUT }}>{step.detail}</span>
+                    </div>
+                    {step.note ? <div style={{ marginTop: 4, fontSize: 14, lineHeight: 1.4, fontWeight: 650, color: "rgba(232,224,255,0.78)" }}>{step.note}</div> : null}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mlh-prose" style={{ marginTop: 14 }}>
+            <p>The table is every pairing of the two passes. The row is quarterback 1. The column is quarterback 2. The same two results produce the same official result either way. On a narrow screen, move the table sideways. The quarterback 1 column stays on the left.</p>
+            <p>A cell marked 14 PTS is this result. {TD_LINE}</p>
+            <p>This order applies on a declared trick play. If both quarterbacks throw and the play was not declared, the foul is Illegal double pass.</p>
+          </div>
+          <div className="mlh-matrix-split">
+            <table className="mlh-matrix-rail">
+              <thead>
+                <tr>
+                  <th scope="col">QB1 ↓ / QB2 →</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MX_ROWS.map((row) => (
+                  <tr key={row.name}>
+                    <th scope="row">{row.name}</th>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="mlh-matrix-scroll" tabIndex={0} role="region" aria-label="Double-pass outcomes by quarterback 2. Move sideways to read every column.">
+              <table className="mlh-matrix">
+                <thead>
+                  <tr>
+                    {MX_HEAD.map((name) => (
+                      <th key={name} scope="col">{name}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {MX_ROWS.map((row) => (
+                    <tr key={row.name}>
+                      {row.cells.map((key, i) => (
+                        <td key={MX_HEAD[i]} style={{ color: MX_CELL[key].color }}>{MX_CELL[key].label}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <section id="r-drop" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
