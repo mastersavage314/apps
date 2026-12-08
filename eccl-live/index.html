@@ -136,7 +136,7 @@ button.on{background:var(--cy);color:#071018;border-color:var(--cy)}
 .lclk,.sog{font-variant-numeric:tabular-nums}
 .sog.up{color:var(--ink);font-weight:700}
 .sit{color:var(--hot);font-weight:800;font-size:11px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
-.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:6px 0}
+.row{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:6px 0}
 .lg{display:inline-block;flex:0 0 auto;line-height:0}.lg svg{width:100%;height:100%;display:block}
 .row .lg{width:40px!important;height:40px!important}
 .tn{font:700 22px/1.05 var(--fd);cursor:pointer;letter-spacing:.01em;min-width:0}
@@ -275,7 +275,7 @@ table.ts td:not(.t),table.ts th:not(.t){width:30%}
 .card.on.fav{box-shadow:inset 3px 0 0 var(--cy), 0 0 26px color-mix(in srgb, var(--hot) 20%, transparent)}
 .jumbo.fav{box-shadow:inset 3px 0 0 var(--cy)}
 .jumbo.live.fav{box-shadow:inset 3px 0 0 var(--cy), 0 0 28px color-mix(in srgb, var(--hot) 24%, transparent)}
-.fstar{color:var(--cy);font-size:14px;line-height:1;margin-right:2px}
+.row>.fstar{position:absolute;z-index:1;right:calc(100% + 2px);top:50%;margin:0;transform:translateY(-50%);color:var(--cy);font-size:14px;line-height:1}
 .favs{margin:0 0 18px}
 .favhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
 .favhead h2{margin:0}
