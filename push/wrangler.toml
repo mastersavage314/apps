@@ -2,6 +2,11 @@ name = "cleek-live-push"
 main = "worker.js"
 compatibility_date = "2024-12-01"
 
+# GitHub drops most five-minute schedules. This cron is the clock.
+# It needs the GH_DISPATCH_TOKEN secret. See push/README.md.
+[triggers]
+crons = ["*/5 * * * *"]
+
 [[kv_namespaces]]
 binding = "SUBS"
 id = "73adc46274df436da77a0b58b1e5216c"

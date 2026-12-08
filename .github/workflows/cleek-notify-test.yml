@@ -11,6 +11,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,5 +23,27 @@ jobs:
           cache-dependency-path: push/package-lock.json
       - run: npm ci
         working-directory: push
+      - name: Restore push handlers removed by a page update
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: restore
+        run: |
+          node push/keep-sw.mjs
+          files="ncl-live/sw.js acl-live/sw.js eccl-live/sw.js mlh-live/sw.js world-live/sw.js"
+          if git diff --quiet -- $files; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- $files
+            git commit -m "Restore Home Screen push handlers dropped by a page update."
+            git push origin HEAD:main
+          fi
+      - name: Publish the restored service workers
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${{ github.repository }}/pages/builds"
       - run: npm test
         working-directory: push
