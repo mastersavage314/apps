@@ -14,7 +14,8 @@ export const APPS = [
   { file: 'acl-live/sw.js', title: 'ACL Live' },
   { file: 'eccl-live/sw.js', title: 'ECCL Live' },
   { file: 'mlh-live/sw.js', title: 'MLH Live' },
-  { file: 'world-live/sw.js', title: 'Tāhau World' }
+  { file: 'world-live/sw.js', title: 'Tāhau World' },
+  { file: 'pwcl-live/sw.js', title: 'PWCL Live' }
 ]
 
 export function pushBlock(title) {

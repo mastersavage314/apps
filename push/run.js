@@ -4,6 +4,7 @@
  * Harrow: diff RESULTS in mlh-live/src/app.tsx on main, and send a kickoff
  * once the scheduled time has passed.
  * Tāhau: recompute the locked season in world-live/static/season on each run.
+ * PWCL: the same, from pwcl-live/static/season, sent under the `world` subscriptions.
  * The first run only records where things stand, so old games do not all alert at once.
  */
 import { createHash } from 'node:crypto'
@@ -18,7 +19,7 @@ import { roster } from './lib/names.js'
 import { diffResults, kickoffsDue, parseMlh } from './lib/mlh.js'
 import { diffFeeds, parseFeed, subWants } from './lib/state.js'
 import { publicKeyFromPrivate } from './lib/vapid.js'
-import { decodeSeason, plansById, worldPrev, worldStep } from './lib/world.js'
+import { decodeSeason, parseBoard, plansById, worldPrev, worldStep } from './lib/world.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 function worldNames(json) {
@@ -257,6 +258,54 @@ async function processWorld(book, subs) {
   return { loaded: true }
 }
 
+/*
+ * PWCL: the locked season in pwcl-live/static/season, advanced by the clock like Tāhau.
+ * The deployed worker takes subscriptions for its fixed list of leagues, so PWCL Live
+ * subscribes under `world`. PWCL codes (SUM, NYC) never match a Tāhau club id (val-alt),
+ * and every PWCL key starts with pwcl_, so the two never cross. Alerts use cleek wording.
+ */
+async function processPwcl(book, subs) {
+  const dir = join(HERE, '..', 'pwcl-live/static/season')
+  let raw = []
+  try { raw = decodeSeason(readFileSync(join(dir, 'fin.txt'), 'utf8')) }
+  catch { console.log('pwcl: season unavailable'); return }
+  const gid = (f) => `${f.date}_${f.away}_${f.home}`
+  const fixtures = raw.filter((f) => f && f.date && f.away && f.home)
+    .map((f) => ({ ...f, id: gid(f), kp: 'pwcl_', res: String(f.dec || '') }))
+  if (!fixtures.length) { console.log('pwcl: season file is empty'); return }
+  const now = Date.now()
+  const dates = new Set()
+  for (const f of fixtures) if (now >= Number(f._d) && now < Number(f._e)) dates.add(f.date)
+  const days = []
+  for (const date of dates) {
+    try { days.push(decodeSeason(readFileSync(join(dir, `d-${date}.txt`), 'utf8')).map((p) => ({ ...p, id: gid(p) }))) }
+    catch { console.log(`pwcl: no plan for ${date}`) }
+  }
+  const prev = parseBoard(book.cursor && book.cursor['pwcl-board'])
+  const step = worldStep(fixtures, plansById(days), prev, now)
+  const board = JSON.stringify(step.next)
+  book.cursor['pwcl-board'] = board
+  if (step.baseline) {
+    await save({ cursor: { 'pwcl-board': board } })
+    console.log(`pwcl: baseline at ${new Date(now).toISOString()}. No alerts for games already on the board.`)
+    return
+  }
+  for (const ev of step.events) ev.sport = 'cleek'
+  let names = null
+  const namesFor = () => {
+    if (!names) {
+      try { names = roster(JSON.parse(readFileSync(join(HERE, '..', 'pwcl-live/static/teams.json'), 'utf8'))) }
+      catch { names = {} }
+    }
+    return names
+  }
+  console.log(`pwcl: ${step.events.length} event(s)`)
+  const sent = new Set(book.sent)
+  const patch = await deliver(step.events, subs, namesFor, sent)
+  book.sent = [...sent].slice(-500)
+  await save({ cursor: { 'pwcl-board': board }, sent: patch.ids, drop: patch.drop })
+}
+
 async function processMlh(book, subs) {
   let head
   try { head = git(['rev-parse', 'origin/main']).trim() }
@@ -351,6 +400,7 @@ async function main() {
     catch { console.log(`${WORLD_FEED.branch}: fetch failed`) }
     await processFeed(WORLD_FEED, book, subs)
   }
+  await processPwcl(book, subs)
   await processMlh(book, subs)
 }
 

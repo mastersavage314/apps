@@ -60,7 +60,7 @@ export function plansById(days) {
 
 function row(f, fields) {
   return {
-    key: `${f.date}_${f.away}_${f.home}`,
+    key: `${f.kp || ''}${f.date}_${f.away}_${f.home}`,
     away: String(f.away),
     home: String(f.home),
     date: String(f.date),
@@ -73,7 +73,7 @@ function row(f, fields) {
   }
 }
 
-function parseBoard(raw) {
+export function parseBoard(raw) {
   if (!raw) return null
   let board = raw
   if (typeof raw === 'string') {

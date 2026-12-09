@@ -28,7 +28,7 @@ jobs:
         id: restore
         run: |
           node push/keep-sw.mjs
-          files="ncl-live/sw.js acl-live/sw.js eccl-live/sw.js mlh-live/sw.js world-live/sw.js"
+          files="ncl-live/sw.js acl-live/sw.js eccl-live/sw.js mlh-live/sw.js world-live/sw.js pwcl-live/sw.js"
           if git diff --quiet -- $files; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
