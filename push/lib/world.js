@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib'
 import { diffGames } from './state.js'
 
 /** A quiet gap this long means the checker was off (or its book could not be saved). Re-baseline instead of sending stale alerts. */
-export const STALE_MS = 45 * 60 * 1000
+export const STALE_MS = 3 * 60 * 60 * 1000
 
 function num(v) {
   const n = Number(v)
