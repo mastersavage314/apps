@@ -704,7 +704,7 @@ function revealed(p,now){
   const done=t>=p.len,fin=p.fin||{},segs=(p.seg||[]).filter(s=>['1','2','3','4','OT'].includes(s[0]));
   const lim=done?Infinity:t;
   const goals=[];
-  segs.forEach(s=>{if(!done&&t<s[1])return;for(const e of p.ev||[]){if(!(e[2]>0)||e[0]<s[1]||e[0]>lim)continue;const inSeg=s[0]==='OT'?e[0]<=s[2]:e[0]<s[2];if(inSeg)goals.push({per:s[0],side:e[1],pts:e[2],sec:Math.max(0,Math.round((e[0]-s[1])*60))})}});
+  segs.forEach(s=>{if(!done&&t<s[1])return;for(const e of p.ev||[]){if(!(e[2]>0)||e[0]<s[1]||e[0]>lim)continue;const inSeg=s[0]==='OT'?e[0]<=s[2]:e[0]<s[2];if(inSeg)goals.push({per:s[0],side:e[1],pts:e[2],at:e[0],sec:Math.max(0,Math.round((e[0]-s[1])*60))})}});
   let per,ps,ss,shots;
   if(done&&Array.isArray(fin.ps)&&fin.ps.length){
     per=fin.ps.map((_,i)=>i<4?String(i+1):i===4?'OT':'SO');
@@ -717,13 +717,18 @@ function revealed(p,now){
     segs.forEach(s=>{if(t<s[1])return;const row=[0,0],sh=[0,0];for(const e of p.ev||[]){if(e[0]<s[1]||e[0]>t)continue;const inSeg=s[0]==='OT'?e[0]<=s[2]:e[0]<s[2];if(!inSeg)continue;row[e[1]]+=e[2]||0;sh[e[1]]+=e[3]||0}per.push(s[0]);ps.push(row);ss.push(sh)});
     shots=[0,1].map(s=>ss.reduce((n,r)=>n+(+r[s]||0),0));
   }
-  const br=[];
-  Object.values(p.bp||{}).forEach(rows=>{(rows||[]).forEach(r=>{if(r[3]!=='Breach'||(!done&&r[0]>t))return;if(r[4]==='a'||r[4]==='h')br.push(r[4]==='h'?1:0)})});
+  const br=[],brD=[];
+  const bmin=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0}const u=h%100;return u<84?2:u<95?4:5};
+  const clkAt=(per,m)=>{const rows=(p.bp||{})[per]||[];let i=-1;for(let j=0;j<rows.length;j++){if(rows[j][0]<=m)i=j;else break}if(i<0)return null;const r=rows[i],n=rows[i+1];if(r[2]&&n&&n[0]>r[0])return r[1]+(n[1]-r[1])*(m-r[0])/(n[0]-r[0]);return r[1]};
+  Object.entries(p.bp||{}).forEach(([per,rows])=>{(rows||[]).forEach((r,ix)=>{if(r[3]!=='Breach'||(!done&&r[0]>t))return;if(r[4]==='a'||r[4]==='h'){const sd=r[4]==='h'?1:0;br.push(sd);brD.push({per,side:sd,at:r[0],clk:r[1],min:bmin(`${p.date}|${p.away}|${p.home}|${per}|${ix}`)})}})});
+  const used=new Set(),spG=[0,0];
+  brD.slice().sort((x,y)=>x.at-y.at).forEach(b=>{const sp=1-b.side,end=Math.max(0,b.clk-b.min*60);for(let gi=0;gi<goals.length;gi++){const g=goals[gi];if(used.has(gi)||g.side!==sp||g.per!==b.per||g.pts===1||g.at<b.at)continue;const c=clkAt(g.per,g.at);if(c==null||c>b.clk||c<end)continue;used.add(gi);spG[sp]++;if(b.min<5)break}});
+  const pimN=[0,1].map(s=>brD.filter(x=>x.side===s).reduce((n,x)=>n+x.min,0));
   const cnt=(s,pred)=>goals.filter(g=>g.side===s&&pred(g)).length;
   const gN=[0,1].map(s=>cnt(s,()=>true)),g3=[0,1].map(s=>cnt(s,g=>g.pts===3)),g2=[0,1].map(s=>cnt(s,g=>g.pts===2)),g1=[0,1].map(s=>cnt(s,g=>g.pts===1));
   const brN=[0,1].map(s=>br.filter(x=>x===s).length);
   const saves=[shots[1]-gN[1],shots[0]-gN[0]];
-  return {done,dec:done?(fin.dec||''):'',len:done?(fin.len||''):'',per,ps,ss,shots,goals,gN,g3,g2,g1,brN,saves};
+  return {done,dec:done?(fin.dec||''):'',len:done?(fin.len||''):'',per,ps,ss,shots,goals,gN,g3,g2,g1,brN,saves,spG,pimN};
 }
 function vBox(key){
   const m=/^(\d{4}-\d\d-\d\d)_([A-Z]+)_([A-Z]+)$/.exec(key);if(!m)return '<div class="empty">That game is not on the schedule.</div>';
@@ -748,8 +753,8 @@ function vBox(key){
   const lineTbl=(title,arr,tot)=>`<h3 class="tbl-h">${title}</h3><div class="scroll"><table><thead><tr><th class="t">Team</th>${B.per.map(p=>`<th>${esc(PL_[p]||p)}</th>`).join('')}<th>T</th></tr></thead><tbody>${[0,1].map(s=>`<tr><td class="t">${esc(C.code(s?h:a))}</td>${B.per.map((p,i)=>`<td>${esc((arr[i]||[])[s]??'')}</td>`).join('')}<td><b>${esc(tot[s])}</b></td></tr>`).join('')}</tbody></table></div>`;
   const pct=(n,d)=>d?(n/d).toFixed(3).replace(/^0/,''):'.000';
   const rowsTS=[['Shots on goal',B.shots[0],B.shots[1]],['Goals',B.gN[0],B.gN[1]],['3-point goals',B.g3[0],B.g3[1]],['2-point goals',B.g2[0],B.g2[1]]];
-  if(B.g1[0]||B.g1[1])rowsTS.push(['Penalty shot goals',B.g1[0],B.g1[1]]);
-  rowsTS.push(['Breaches',B.brN[0],B.brN[1]],['Warden saves',`${B.saves[0]} of ${B.shots[1]}`,`${B.saves[1]} of ${B.shots[0]}`],['Save %',pct(B.saves[0],B.shots[1]),pct(B.saves[1],B.shots[0])]);
+  rowsTS.push(['Penalty shot goals',B.g1[0],B.g1[1]]);
+  rowsTS.push(['Surge Play',`${B.spG[0]} of ${B.brN[1]}`,`${B.spG[1]} of ${B.brN[0]}`],['Siege Kill',`${B.brN[0]-B.spG[1]} of ${B.brN[0]}`,`${B.brN[1]-B.spG[0]} of ${B.brN[1]}`],['Breaches',B.brN[0],B.brN[1]],['Breach minutes',B.pimN[0],B.pimN[1]],['Warden saves',`${B.saves[0]} of ${B.shots[1]}`,`${B.saves[1]} of ${B.shots[0]}`],['Save %',pct(B.saves[0],B.shots[1]),pct(B.saves[1],B.shots[0])]);
   const tstats=`<h3 class="tbl-h">Team stats</h3><div class="scroll"><table class="ts"><thead><tr><th class="t"></th><th>${esc(C.code(a))}</th><th>${esc(C.code(h))}</th></tr></thead><tbody>${rowsTS.map(row=>`<tr><td class="t">${esc(row[0])}</td><td>${esc(row[1])}</td><td>${esc(row[2])}</td></tr>`).join('')}</tbody></table></div>`;
   const typ=pts=>pts===1?'Penalty shot, 1 pt':pts===3?'3-pt goal':'2-pt goal';
   let run=[0,0];const by={};
