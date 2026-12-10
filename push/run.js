@@ -151,10 +151,34 @@ export async function deliver(events, subs, namesFor, sent) {
   return { ids: fresh, drop }
 }
 
+/*
+ * Cloudflare's free KV allows 1,000 writes a day, and each save is one write.
+ * So a run keeps every change in `pending` and writes the book once, at the end.
+ * Alerts wait in `outbox` and go out only after that write succeeds, so a blocked
+ * write sends nothing and the next run picks up from the last saved state.
+ */
+const pending = { cursor: {}, sent: [], drop: [] }
+const outbox = []
+
 async function save(patch) {
-  const body = saveBody(patch)
-  if (!body) return
-  await worker('/book', { method: 'PUT', body })
+  const p = patch && typeof patch === 'object' ? patch : {}
+  if (p.cursor && typeof p.cursor === 'object') Object.assign(pending.cursor, p.cursor)
+  if (Array.isArray(p.sent)) pending.sent.push(...p.sent)
+  if (Array.isArray(p.drop)) pending.drop.push(...p.drop)
+  if (Number.isFinite(p.kickChecked)) pending.kickChecked = p.kickChecked
+  if (p.world) pending.world = p.world
+}
+
+/** Record the events as sent now; deliver() sends them after the book is saved. */
+async function queue(events, subs, namesFor, sent) {
+  const ids = []
+  for (const ev of Array.isArray(events) ? events : []) {
+    if (sent.has(ev.id)) continue
+    sent.add(ev.id)
+    ids.push(ev.id)
+    outbox.push({ ev, namesFor })
+  }
+  return { ids, drop: [] }
 }
 
 async function processFeed(meta, book, subs) {
@@ -187,7 +211,7 @@ async function processFeed(meta, book, subs) {
   for (const sha of list) {
     const events = diffFeeds(showJson(prev, 'live.json'), showJson(prev, 'main.json'), showJson(sha, 'live.json'), showJson(sha, 'main.json'), meta.league)
     console.log(`${meta.branch}: ${sha.slice(0, 10)} ${events.length} event(s)`)
-    const patch = await deliver(events, subs, () => names, sent)
+    const patch = await queue(events, subs, () => names, sent)
     book.cursor[meta.branch] = sha
     book.sent = [...sent].slice(-500)
     await save({ cursor: { [meta.branch]: sha }, sent: patch.ids, drop: patch.drop })
@@ -252,7 +276,7 @@ async function processWorld(book, subs) {
     return names
   }
   console.log(`world: ${step.events.length} event(s)`)
-  const patch = await deliver(step.events, subs, namesFor, sent)
+  const patch = await queue(step.events, subs, namesFor, sent)
   book.sent = [...sent].slice(-500)
   await saveWorld(book, step.next, { sent: patch.ids, drop: patch.drop })
   return { loaded: true }
@@ -310,7 +334,7 @@ async function processSeason(meta, book, subs) {
   }
   console.log(`${meta.name}: ${step.events.length} event(s)`)
   const sent = new Set(book.sent)
-  const patch = await deliver(step.events, subs, namesFor, sent)
+  const patch = await queue(step.events, subs, namesFor, sent)
   book.sent = [...sent].slice(-500)
   await save({ cursor: { [meta.board]: board }, sent: patch.ids, drop: patch.drop })
 }
@@ -347,7 +371,7 @@ async function processMlh(book, subs) {
           names = nextM.teams
           const events = diffResults(prevM.results, nextM.results)
           console.log(`mlh: ${sha.slice(0, 10)} ${events.length} result event(s)`)
-          const patch = await deliver(events, subs, () => names, sent)
+          const patch = await queue(events, subs, () => names, sent)
           await save({ sent: patch.ids, drop: patch.drop })
         }
       }
@@ -371,7 +395,7 @@ async function processMlh(book, subs) {
   const kicks = kickoffsDue(parsed.schedule, book.kickChecked, now)
   if (kicks.length) {
     console.log(`mlh: ${kicks.length} kickoff(s)`)
-    const patch = await deliver(kicks, subs, () => names, sent)
+    const patch = await queue(kicks, subs, () => names, sent)
     await save({ sent: patch.ids, drop: patch.drop })
   }
   book.kickChecked = now
@@ -399,7 +423,9 @@ async function main() {
     try { git(['fetch', '--no-tags', '--depth=120', 'origin', `${meta.branch}:refs/remotes/origin/${meta.branch}`]) }
     catch { console.log(`${meta.branch}: fetch failed`) }
   }
-  const body = await worker('/book')
+  let body
+  try { body = await worker('/book') }
+  catch (err) { console.log(`book: read failed, nothing sent this run (${failureText(err).split('\n')[0]})`); return }
   const book = bookFromResponse(body)
   const subs = book.subs
   for (const meta of FEEDS) await processFeed(meta, book, subs)
@@ -414,6 +440,26 @@ async function main() {
     catch (err) { console.log(`${meta.name}: ${failureText(err).split('\n')[0]}`); process.exitCode = 1 }
   }
   await processMlh(book, subs)
+  const out = saveBody(pending)
+  if (out) {
+    try { await worker('/book', { method: 'PUT', body: out }) }
+    catch (err) {
+      console.log(`book: write failed, nothing sent this run (${failureText(err).split('\n')[0]}). Cloudflare KV may be at its daily write limit.`)
+      return
+    }
+  }
+  const drop = []
+  for (const item of outbox) {
+    try {
+      const r = await deliver([item.ev], subs, item.namesFor, new Set())
+      drop.push(...r.drop)
+    } catch (err) { console.log(failureText(err).split('\n')[0]) }
+  }
+  console.log(`sent ${outbox.length} alert(s)`)
+  if (drop.length) {
+    try { await worker('/book', { method: 'PUT', body: { drop: [...new Set(drop)] } }) }
+    catch { console.log('book: could not drop expired phones this run') }
+  }
 }
 
 function startedDirectly() {
