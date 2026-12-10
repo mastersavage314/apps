@@ -99,7 +99,7 @@ export function worldPrev(book) {
  * The first check, a clock step backward, and a gap longer than STALE_MS
  * record the board and return no events.
  */
-export function worldStep(fixtures, plans, prev, now) {
+export function worldStep(fixtures, plans, prev, now, league = 'world') {
   const list = Array.isArray(fixtures) ? fixtures : []
   const byId = plans && typeof plans === 'object' && !Array.isArray(plans) ? plans : {}
   const prior = prev && Number(prev.at) > 0 ? prev : null
@@ -120,8 +120,8 @@ export function worldStep(fixtures, plans, prev, now) {
       if (baseline) continue
       const fin = row(f, { as: num(f.as), hs: num(f.hs), dec: String(f.res || ''), res: String(f.res || ''), final: true })
       const was = prevLive[fin.key]
-      if (was && !was.final) events.push(...diffGames({ [fin.key]: was }, { [fin.key]: fin }, 'world'))
-      else if (!was && end > at && end <= now) events.push(...diffGames({}, { [fin.key]: fin }, 'world'))
+      if (was && !was.final) events.push(...diffGames({ [fin.key]: was }, { [fin.key]: fin }, league))
+      else if (!was && end > at && end <= now) events.push(...diffGames({}, { [fin.key]: fin }, league))
       continue
     }
     const scored = liveFromPlan(byId[f.id], now)
@@ -129,7 +129,7 @@ export function worldStep(fixtures, plans, prev, now) {
     live[cur.key] = cur
     if (!baseline) {
       const was = prevLive[cur.key]
-      events.push(...diffGames(was ? { [cur.key]: was } : {}, { [cur.key]: cur }, 'world'))
+      events.push(...diffGames(was ? { [cur.key]: was } : {}, { [cur.key]: cur }, league))
     }
   }
   return { events: baseline ? [] : events, next: { at: now, live }, baseline }

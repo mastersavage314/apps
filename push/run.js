@@ -259,51 +259,60 @@ async function processWorld(book, subs) {
 }
 
 /*
- * PWCL: the locked season in pwcl-live/static/season, advanced by the clock like Tāhau.
+ * Locked seasons in <folder>/static/season (fin.txt + d-<date>.txt), advanced by the clock like Tāhau.
+ * NCL, ACL and ECCL Live play their games from these files on the page, so the feed branches
+ * stopped moving on Dec 4. Alerts come from the same files, under each league's own subscriptions.
  * The deployed worker takes subscriptions for its fixed list of leagues, so PWCL Live
  * subscribes under `world`. PWCL codes (SUM, NYC) never match a Tāhau club id (val-alt),
  * and every PWCL key starts with pwcl_, so the two never cross. Alerts use cleek wording.
  */
-async function processPwcl(book, subs) {
-  const dir = join(HERE, '..', 'pwcl-live/static/season')
+const SEASONS = [
+  { name: 'ncl', folder: 'ncl-live', league: 'ncl', kp: '', board: 'ncl-board' },
+  { name: 'acl', folder: 'acl-live', league: 'acl', kp: '', board: 'acl-board' },
+  { name: 'eccl', folder: 'eccl-live', league: 'eccl', kp: '', board: 'eccl-board' },
+  { name: 'pwcl', folder: 'pwcl-live', league: 'world', kp: 'pwcl_', board: 'pwcl-board' }
+]
+
+async function processSeason(meta, book, subs) {
+  const dir = join(HERE, '..', `${meta.folder}/static/season`)
   let raw = []
   try { raw = decodeSeason(readFileSync(join(dir, 'fin.txt'), 'utf8')) }
-  catch { console.log('pwcl: season unavailable'); return }
+  catch { console.log(`${meta.name}: season unavailable`); return }
   const gid = (f) => `${f.date}_${f.away}_${f.home}`
   const fixtures = raw.filter((f) => f && f.date && f.away && f.home)
-    .map((f) => ({ ...f, id: gid(f), kp: 'pwcl_', res: String(f.dec || '') }))
-  if (!fixtures.length) { console.log('pwcl: season file is empty'); return }
+    .map((f) => ({ ...f, id: gid(f), kp: meta.kp, res: String(f.dec || '') }))
+  if (!fixtures.length) { console.log(`${meta.name}: season file is empty`); return }
   const now = Date.now()
   const dates = new Set()
   for (const f of fixtures) if (now >= Number(f._d) && now < Number(f._e)) dates.add(f.date)
   const days = []
   for (const date of dates) {
     try { days.push(decodeSeason(readFileSync(join(dir, `d-${date}.txt`), 'utf8')).map((p) => ({ ...p, id: gid(p) }))) }
-    catch { console.log(`pwcl: no plan for ${date}`) }
+    catch { console.log(`${meta.name}: no plan for ${date}`) }
   }
-  const prev = parseBoard(book.cursor && book.cursor['pwcl-board'])
-  const step = worldStep(fixtures, plansById(days), prev, now)
+  const prev = parseBoard(book.cursor && book.cursor[meta.board])
+  const step = worldStep(fixtures, plansById(days), prev, now, meta.league)
   const board = JSON.stringify(step.next)
-  book.cursor['pwcl-board'] = board
+  book.cursor[meta.board] = board
   if (step.baseline) {
-    await save({ cursor: { 'pwcl-board': board } })
-    console.log(`pwcl: baseline at ${new Date(now).toISOString()}. No alerts for games already on the board.`)
+    await save({ cursor: { [meta.board]: board } })
+    console.log(`${meta.name}: baseline at ${new Date(now).toISOString()}. No alerts for games already on the board.`)
     return
   }
   for (const ev of step.events) ev.sport = 'cleek'
   let names = null
   const namesFor = () => {
     if (!names) {
-      try { names = roster(JSON.parse(readFileSync(join(HERE, '..', 'pwcl-live/static/teams.json'), 'utf8'))) }
+      try { names = roster(JSON.parse(readFileSync(join(HERE, '..', `${meta.folder}/static/teams.json`), 'utf8'))) }
       catch { names = {} }
     }
     return names
   }
-  console.log(`pwcl: ${step.events.length} event(s)`)
+  console.log(`${meta.name}: ${step.events.length} event(s)`)
   const sent = new Set(book.sent)
   const patch = await deliver(step.events, subs, namesFor, sent)
   book.sent = [...sent].slice(-500)
-  await save({ cursor: { 'pwcl-board': board }, sent: patch.ids, drop: patch.drop })
+  await save({ cursor: { [meta.board]: board }, sent: patch.ids, drop: patch.drop })
 }
 
 async function processMlh(book, subs) {
@@ -400,7 +409,10 @@ async function main() {
     catch { console.log(`${WORLD_FEED.branch}: fetch failed`) }
     await processFeed(WORLD_FEED, book, subs)
   }
-  await processPwcl(book, subs)
+  for (const meta of SEASONS) {
+    try { await processSeason(meta, book, subs) }
+    catch (err) { console.log(`${meta.name}: ${failureText(err).split('\n')[0]}`); process.exitCode = 1 }
+  }
   await processMlh(book, subs)
 }
 
