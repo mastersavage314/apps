@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Summitbrook Teams</title>
+<meta name="theme-color" content="#0A1633">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SB Teams">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<style>
+:root{--bg:#070B16;--ink:#F2F5FA;--mut:rgba(242,245,250,.62);--dim:rgba(242,245,250,.38);--ac:#2F6BFF;--a2:#B8C4D9;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.10);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);min-height:100vh;transition:background .25s}
+body.light{--ink:#0B0F14;--mut:rgba(11,15,20,.64);--dim:rgba(11,15,20,.42);--card:rgba(11,15,20,.05);--line:rgba(11,15,20,.12);color-scheme:light}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;align-items:center;gap:12px;padding:6px 0 14px}
+.top h1{font-size:26px;letter-spacing:-.02em;margin:0;font-weight:800}
+.top small{display:block;color:var(--mut);font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--mut);padding:8px 12px 8px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.kicker{font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);margin:22px 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.tile{position:relative;overflow:hidden;border-radius:20px;padding:16px 16px 14px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.tile .lg{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.tile .nm{font-size:22px;font-weight:850;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
+.tile .city{font-size:12.5px;font-weight:600;opacity:.75}
+.tile .nx{font-size:12.5px;font-weight:650;opacity:.92;margin-top:12px}
+.tile .bars{position:absolute;right:0;top:0;bottom:0;width:10px;display:flex;flex-direction:column}
+.tile .bars i{flex:1}
+.next{border-radius:20px;padding:16px;background:var(--card);border:1px solid var(--line)}
+.next .who{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.next .when{color:var(--mut);font-weight:600;font-size:13.5px;margin-top:3px}
+.cd{font-variant-numeric:tabular-nums;font-weight:850;font-size:34px;letter-spacing:-.03em;color:var(--ac);margin-top:8px}
+.cd span{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.08em;margin:0 10px 0 3px;text-transform:uppercase}
+.hero{border-radius:24px;padding:20px 18px;background:linear-gradient(150deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 70%,var(--a2)) 100%);border:1px solid var(--line);position:relative;overflow:hidden}
+.hero .lg{font-size:11.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
+.hero h2{font-size:32px;line-height:1.05;letter-spacing:-.03em;margin:6px 0 4px;font-weight:900}
+.hero p{margin:0;color:var(--mut);font-weight:600;font-size:13.5px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.sw div{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.sw b{display:block;height:54px}
+.sw span{display:block;padding:7px 10px;font-size:12.5px;font-weight:700}
+.sw em{display:block;padding:0 10px 8px;font-style:normal;font-size:11.5px;color:var(--mut);font-family:ui-monospace,Menlo,monospace}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.seg button{font:inherit;font-weight:750;font-size:13px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut)}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+body.light .seg button.on{color:#fff}
+.mon{font-size:12px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin:18px 2px 6px}
+.g{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:6px}
+.g .d{width:46px;text-align:center;flex:none}
+.g .d b{display:block;font-size:20px;font-weight:850;line-height:1}
+.g .d small{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+.g .m{flex:1;min-width:0}
+.g .o{font-weight:780;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .o i{font-style:normal;color:var(--mut);font-weight:650;margin-right:4px}
+.g .t{color:var(--mut);font-size:12.5px;font-weight:600;margin-top:1px}
+.g .v{color:var(--dim);font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac);margin-left:6px;vertical-align:2px}
+.ha{flex:none;font-size:11px;font-weight:850;letter-spacing:.1em;padding:4px 8px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}
+.ha.h{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+body.light .ha.h{color:#fff}
+.g.past{opacity:.45}
+.g.nextg{outline:2px solid var(--ac);outline-offset:-1px}
+.empty{padding:22px;text-align:center;color:var(--mut);font-weight:650;border-radius:16px;background:var(--card);border:1px dashed var(--line)}
+.foot{color:var(--dim);font-size:12px;text-align:center;margin-top:26px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty">Loading your teams…</div></div>
+<script>
+const CRT = 'America/Anchorage'; // Cordilleran Time (ET-4)
+const ET = 'America/New_York';
+let D = null, filt = 'up', tick = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (ms, tz, o) => new Intl.DateTimeFormat('en-US', Object.assign({timeZone: tz}, o)).format(new Date(ms));
+const tm = (ms, tz) => fmt(ms, tz, {hour: 'numeric', minute: '2-digit'});
+const gms = g => g.ms || Date.parse((g.date || '2100-01-01') + 'T18:00:00Z');
+const upcoming = t => t.games.filter(g => !g.bye && gms(g) + 3 * 3600e3 > Date.now());
+const nextOf = t => upcoming(t)[0] || null;
+const when = g => g.ms && !g.tbd
+  ? `${fmt(g.ms, CRT, {weekday: 'short', month: 'short', day: 'numeric'})} · ${tm(g.ms, CRT)} Cordilleran Time · ${tm(g.ms, ET)} ET`
+  : `${g.date ? fmt(Date.parse(g.date + 'T18:00:00Z'), 'UTC', {weekday: 'short', month: 'short', day: 'numeric'}) + ' · ' : ''}Time TBD`;
+const vs = (g) => g.home === 1 ? 'vs' : g.home === 2 ? 'vs' : 'at';
+
+function theme(t) {
+  const r = document.documentElement.style, b = document.body;
+  if (!t) { r.removeProperty('--bg'); r.removeProperty('--ac'); r.removeProperty('--a2'); b.classList.remove('light');
+    $('meta[name=theme-color]').content = '#0A1633'; return; }
+  r.setProperty('--bg', t.bg); r.setProperty('--ac', t.ac); r.setProperty('--a2', t.a2);
+  b.classList.toggle('light', !!t.light); $('meta[name=theme-color]').content = t.bg;
+}
+function countdown(el, ms) {
+  clearInterval(tick);
+  const draw = () => { let s = Math.max(0, Math.floor((ms - Date.now()) / 1000));
+    if (!s) { el.innerHTML = 'Game time'; return; }
+    const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; const m = Math.floor(s / 60); s %= 60;
+    el.innerHTML = (d ? `${d}<span>d</span>` : '') + `${h}<span>h</span>${String(m).padStart(2, '0')}<span>m</span>${String(s).padStart(2, '0')}<span>s</span>`; };
+  draw(); tick = setInterval(draw, 1000);
+}
+function home() {
+  theme(null); clearInterval(tick);
+  const all = D.teams.flatMap(t => upcoming(t).filter(g => g.ms && !g.tbd).slice(0, 1).map(g => ({t, g}))).sort((a, b) => a.g.ms - b.g.ms);
+  const n = all[0];
+  let h = `<div class="top"><div><small>Summitbrook · Aspenwood · Summitcrest</small><h1>Summitbrook Teams</h1></div></div>`;
+  if (n) h += `<div class="kicker">Next up</div><a class="next" href="#${n.t.id}" style="display:block;--ac:${n.t.light ? n.t.ac : n.t.ac}">
+    <div class="who">${esc(n.t.short)} ${vs(n.g)} ${esc(n.g.opp)}</div><div class="when">${esc(n.t.lg)} · ${esc(when(n.g))}</div><div class="cd" id="cd"></div></a>`;
+  h += `<div class="kicker">Your teams</div><div class="grid">`;
+  for (const t of D.teams) {
+    const nx = nextOf(t), ink = t.light ? '#0B0F14' : '#fff';
+    const city = t.name.slice(0, t.name.length - t.short.length).trim();
+    h += `<a class="tile" href="#${t.id}" style="background:linear-gradient(145deg,${t.bg} 0%,${t.bg} 55%,${t.a2} 160%);color:${ink}">
+      <div><div class="lg" style="color:${t.light ? t.ac : t.ac}">${esc(t.lg)} · ${esc(t.sport)}</div><div class="nm">${esc(t.short)}</div><div class="city">${esc(city)}</div></div>
+      <div class="nx">${nx ? `Next: ${vs(nx)} ${esc(nx.opp)} · ${nx.ms && !nx.tbd ? fmt(nx.ms, CRT, {month: 'short', day: 'numeric'}) : 'TBD'}` : t.games.length ? 'Season complete' : 'No games on file yet'}</div>
+      <div class="bars">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></a>`;
+  }
+  h += `</div><div class="foot">Times in Cordilleran Time and ET. Schedules only, no scores.</div>`;
+  $('#app').innerHTML = h;
+  if (n) countdown($('#cd'), n.g.ms);
+  window.scrollTo(0, 0);
+}
+function team(t) {
+  theme(t); clearInterval(tick);
+  const nx = nextOf(t);
+  let h = `<div class="top"><a class="back" href="#">‹ All teams</a></div>
+  <div class="hero"><div class="lg">${esc(t.lg)} · ${esc(t.sport)}</div><h2>${esc(t.name)}</h2><p>${t.arena ? esc(t.arena) + ' · ' : ''}${t.games.filter(g => !g.bye).length} games on the schedule</p></div>`;
+  if (nx) h += `<div class="kicker">Next game</div><div class="next"><div class="who">${vs(nx)} ${esc(nx.opp)}${nx.tags?.length ? `<span class="tag">${esc(nx.tags[0])}</span>` : ''}</div><div class="when">${esc(when(nx))}</div>${nx.venue ? `<div class="when">${esc(nx.venue)}</div>` : ''}${nx.ms && !nx.tbd ? '<div class="cd" id="cd"></div>' : ''}</div>`;
+  h += `<div class="kicker">Colors</div><div class="sw">${t.colors.map(c => `<div><b style="background:${c.h}"></b><span>${esc(c.n)}</span><em>${c.h}</em></div>`).join('')}</div>`;
+  h += `<div class="kicker">Schedule</div>`;
+  if (!t.games.length) h += `<div class="empty">No games on file yet.</div>`;
+  else {
+    h += `<div class="seg">${[['up','Upcoming'],['all','All'],['home','Home'],['away','Away']].map(([k, l]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="list"></div>`;
+  }
+  $('#app').innerHTML = h;
+  if (nx && nx.ms && !nx.tbd) countdown($('#cd'), nx.ms);
+  if (t.games.length) { list(t); document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { filt = b.dataset.f; document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); list(t); }); }
+  window.scrollTo(0, 0);
+}
+function list(t) {
+  const now = Date.now(), nx = nextOf(t);
+  let gs = t.games;
+  if (filt === 'up') gs = gs.filter(g => gms(g) + 3 * 3600e3 > now);
+  if (filt === 'home') gs = gs.filter(g => g.home === 1);
+  if (filt === 'away') gs = gs.filter(g => g.home === 0);
+  let h = '', mon = '';
+  for (const g of gs) {
+    const ms = gms(g), tz = g.ms ? CRT : 'UTC';
+    const m = fmt(ms, tz, {month: 'long', year: 'numeric'});
+    if (m !== mon) { h += `<div class="mon">${m}</div>`; mon = m; }
+    const day = `<div class="d"><small>${fmt(ms, tz, {weekday: 'short'})}</small><b>${fmt(ms, tz, {day: 'numeric'})}</b></div>`;
+    if (g.bye) { h += `<div class="g${ms + 3 * 3600e3 < now ? ' past' : ''}">${day}<div class="m"><div class="o">Bye week</div></div></div>`; continue; }
+    const past = ms + 3 * 3600e3 < now;
+    const t1 = g.ms && !g.tbd ? `${tm(g.ms, CRT)} Cordilleran · ${tm(g.ms, ET)} ET` : 'Time TBD';
+    h += `<div class="g${past ? ' past' : ''}${g === nx ? ' nextg' : ''}">${day}<div class="m">
+      <div class="o"><i>${vs(g)}</i>${esc(g.opp)}${(g.tags || []).map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>
+      <div class="t">${t1}${past ? ' · Played' : ''}</div>${g.venue ? `<div class="v">${esc(g.venue)}</div>` : ''}</div>
+      <span class="ha${g.home === 1 ? ' h' : ''}">${g.home === 1 ? 'HOME' : g.home === 2 ? 'NEUTRAL' : 'AWAY'}</span></div>`;
+  }
+  $('#list').innerHTML = h || `<div class="empty">No games here.</div>`;
+}
+function route() {
+  if (!D) return;
+  const id = location.hash.slice(1), t = D.teams.find(x => x.id === id);
+  t ? team(t) : home();
+}
+addEventListener('hashchange', route);
+fetch('data.json', {cache: 'no-cache'}).then(r => r.json()).then(d => { D = d; route(); })
+  .catch(() => { $('#app').innerHTML = '<div class="empty">Couldn\'t load the schedules. Check your connection and reopen the app.</div>'; });
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r && r.update()); });
+}
+</script>
+</body>
+</html>
