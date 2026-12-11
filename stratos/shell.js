@@ -63,12 +63,18 @@
     var v = alt ? alt.value : '';
     fitAlt();
     var dragging = document.activeElement && document.activeElement.type === 'range';
-    if (alt && v !== prevAlt && !dragging) {
+    if (alt && v !== prevAlt) {
+      var jumped = prevAlt !== '' && !dragging;
       prevAlt = v;
-      alt.classList.remove('tick');
-      void alt.offsetWidth;
-      alt.classList.add('tick');
-    } else prevAlt = v;
+      var line = alt.parentNode;
+      if (jumped && line && !line.classList.contains('tick')) {
+        line.classList.add('tick');
+        line.addEventListener('animationend', function done() {
+          line.classList.remove('tick');
+          line.removeEventListener('animationend', done);
+        });
+      }
+    }
     var zone = (e.detail && e.detail.zone) || (zoneEl && zoneEl.textContent) || '';
     if (zoneEl && zone !== prevZone) {
       prevZone = zone;

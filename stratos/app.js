@@ -3247,7 +3247,7 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       'float fb(vec2 p){ float s=0., a=.5; for(int i=0;i<4;i++){ s+=a*n2(p); p=p*2.03+7.1; a*=.5; } return s; }\n' +
       'vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }\n';
     var LN = 'float ln(float v,float w){ float f = abs(fract(v-.5)-.5)/max(fwidth(v),1e-4); return 1.-min(f/w,1.); }';
-    var TERRAIN_FRAG = 'varying vec3 vP; varying float vD; uniform vec3 cLow,cMid,cHigh,cLine,cFog; uniform float uLineY,uTime,uMin,uMax,uFogK,uLineOn,uSnow;\n' + NZ + LN + '\n' +
+    var TERRAIN_FRAG = 'varying vec3 vP; varying float vD; uniform vec3 cLow,cMid,cHigh,cLine,cFog; uniform float uLineY,uTime,uMin,uMax,uFogK,uLineOn,uSnow,uVis;\n' + NZ + LN + '\n' +
       'void main(){ vec3 n = normalize(cross(dFdx(vP),dFdy(vP))); if(n.y<0.) n=-n; vec3 L = normalize(vec3(.45,.8,.35)); vec3 V = normalize(cameraPosition - vP);\n' +
       ' float dif = clamp(dot(n,L),0.,1.), sl = 1.-n.y; float h = clamp((vP.y-uMin)/(uMax-uMin),0.,1.);\n' +
       ' vec3 base = mix(cLow, mix(cMid,cHigh,smoothstep(.45,1.,h)), smoothstep(0.,.5,h));\n' +
@@ -3259,11 +3259,11 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       ' vec3 col = alb*(amb*ao + vec3(1.,.93,.82)*dif*1.2);\n' +
       ' float spec = pow(max(dot(reflect(-L,n),V),0.),26.)*(.18+sn*.9)*dif; col += vec3(1.,.9,.75)*spec*.55;\n' +
       ' float fr = pow(1.-max(dot(n,V),0.),3.); col += mix(cFog,base,.5)*fr*.2; col = aces(col*1.2);\n' +
-      ' float c1 = ln(vP.y*.9,1.), c2 = ln(vP.y*.9/5.,1.6); col += base*c1*.5*(.3+dif) + vec3(1.)*c2*.3;\n' +
+      ' float c1 = ln(vP.y*.9,1.), c2 = ln(vP.y*.9/5.,1.6); col += base*c1*.22*(.3+dif) + vec3(1.)*c2*.12;\n' +
       ' float g = max(ln(vP.x*.5,.9), ln(vP.z*.5,.9)); col += base*g*.08;\n' +
       ' float band = smoothstep(.55,0.,abs(vP.y-uLineY))*uLineOn; float pulse = .55+.45*sin(uTime*2.2);\n' +
       ' col = mix(col, cLine*1.5, band*.85) + cLine*band*pulse*.6;\n' +
-      ' float fog = 1.-exp(-vD*vD*uFogK); col = mix(col,cFog,clamp(fog,0.,1.)); gl_FragColor = vec4(col,1.); }';
+      ' float fog = 1.-exp(-vD*vD*uFogK); col = mix(col,cFog,clamp(fog,0.,1.)); float edge = smoothstep(62., 24., length(vP.xz)); gl_FragColor = vec4(col, uVis * edge); }';
     var WATER_FRAG = 'varying vec3 vP; varying float vD; uniform vec3 cA,cFog; uniform float uTime,uFogK,uAlpha;\n' + NZ + LN + '\n' +
       'void main(){ float w1 = ln(vP.x*.35+sin(vP.z*.22+uTime*.8)*.5,.9), w2 = ln(vP.z*.35+sin(vP.x*.2+uTime*.6)*.5,.9);\n' +
       ' float a = clamp(uAlpha + .5*max(w1,w2)*.6, 0., 1.); vec3 col = cA*(.55+.9*max(w1,w2)); float gl = smoothstep(.2,.42, n2(vP.xz*1.4+vec2(uTime*.4,-uTime*.3))*n2(vP.xz*.8-uTime*.25)); col += vec3(1.,.93,.8)*gl*.7; a = clamp(a+gl*.45,0.,1.); float fog = 1.-exp(-vD*vD*uFogK); col = mix(col,cFog,clamp(fog,0.,1.)); a *= (1.-fog*.85); gl_FragColor = vec4(col,a); }';
@@ -3271,8 +3271,9 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       'float h21(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }\n' +
       'void main(){ vec3 d = normalize(vP); float y = d.y; vec3 col = y>0. ? mix(cHor,cZen,pow(y,.55)) : mix(cHor,cNad,pow(-y,.5));\n' +
       ' if(y>.02 && uCloud>.01){ vec2 cp = d.xz/(y+.22)*1.3 + vec2(uTime*.012,uTime*.006); float cl = fb(cp*1.2); cl = smoothstep(.46,.78,cl+.14*fb(cp*4.)); float lt = .72+.28*pow(max(dot(d,normalize(uSunDir)),0.),3.); vec3 cc = mix(vec3(.5,.56,.7),vec3(1.,.97,.93),lt)*(.3+.7*clamp(length(cHor)*.8,0.,1.)); col = mix(col, cc, cl*uCloud*smoothstep(.02,.3,y)*.85); }\n' +
-      ' vec2 q = vec2(atan(d.z,d.x)*70., asin(clamp(d.y,-1.,1.))*70.); vec2 cell = floor(q); float r = h21(cell); vec2 f = fract(q)-.5; vec2 o = (vec2(h21(cell+3.1),h21(cell+7.7))-.5)*.5;\n' +
-      ' float st = step(.985,r)*smoothstep(.3,0.,length(f-o)); col += vec3(.75,.88,1.)*st*uStar*(.55+.45*sin(uTime*2.+r*40.))*step(0.,y+.05);\n' +
+      ' vec2 q = vec2(atan(d.z,d.x)*150., asin(clamp(d.y,-1.,1.))*150.); vec2 cell = floor(q); float r = h21(cell); vec2 f = fract(q)-.5; vec2 o = (vec2(h21(cell+3.1),h21(cell+7.7))-.5)*.55;\n' +
+      ' float st = step(.94,r)*smoothstep(.26,0.,length(f-o)); float st2 = step(.986,h21(cell+4.2))*smoothstep(.14,0.,length(f));\n' +
+      ' float tw = .5+.5*sin(uTime*(1.4+r*3.)+r*40.); col += vec3(.86,.93,1.)*(st*.7+st2*1.35)*uStar*tw*step(-.02,y);\n' +
       ' float sd = max(dot(d,normalize(uSunDir)),0.); col += vec3(1.,.86,.65)*(pow(sd,500.)*1.4+pow(sd,14.)*.28)*uSun; gl_FragColor = vec4(col,1.); }';
 
     function mat(frag, uni, extra) {
@@ -3295,10 +3296,10 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       var g = new T.PlaneGeometry(SZ, SZ, N, N); g.rotateX(-Math.PI / 2); return g;
     }
     var landG = mkTerrain(), seaG = mkTerrain();
-    var landU = { uSnow: { value: 1 }, cLow: { value: C(0x0a9fa8) }, cMid: { value: C(0x7a3cff) }, cHigh: { value: C(0xff3dbe) }, cLine: { value: C(0xffc400) }, cFog: U.cFog, uLineY: { value: 22 }, uTime: U.time, uMin: { value: 0 }, uMax: { value: 27 }, uFogK: U.fogK, uLineOn: { value: 1 } };
-    var land = new T.Mesh(landG, mat(TERRAIN_FRAG, landU, {})); scene.add(land);
-    var floorU = { uSnow: { value: 0 }, cLow: { value: C(0x041c3a) }, cMid: { value: C(0x0a6aa0) }, cHigh: { value: C(0x19f0ff) }, cLine: { value: C(0x19f0ff) }, cFog: U.cFog, uLineY: { value: -999 }, uTime: U.time, uMin: { value: -30 }, uMax: { value: -16 }, uFogK: U.fogK, uLineOn: { value: 0 } };
-    var floor = new T.Mesh(seaG, mat(TERRAIN_FRAG, floorU, {})); scene.add(floor);
+    var landU = { uSnow: { value: 1 }, cLow: { value: C(0x0a9fa8) }, cMid: { value: C(0x7a3cff) }, cHigh: { value: C(0xff3dbe) }, cLine: { value: C(0xffc400) }, cFog: U.cFog, uLineY: { value: 22 }, uTime: U.time, uMin: { value: 0 }, uMax: { value: 27 }, uFogK: U.fogK, uLineOn: { value: 1 }, uVis: { value: 1 } };
+    var land = new T.Mesh(landG, mat(TERRAIN_FRAG, landU, { transparent: true, depthWrite: true })); scene.add(land);
+    var floorU = { uSnow: { value: 0 }, cLow: { value: C(0x041c3a) }, cMid: { value: C(0x0a6aa0) }, cHigh: { value: C(0x19f0ff) }, cLine: { value: C(0x19f0ff) }, cFog: U.cFog, uLineY: { value: -999 }, uTime: U.time, uMin: { value: -30 }, uMax: { value: -16 }, uFogK: U.fogK, uLineOn: { value: 0 }, uVis: { value: 1 } };
+    var floor = new T.Mesh(seaG, mat(TERRAIN_FRAG, floorU, { transparent: true })); scene.add(floor);
 
     var builtFor = '';
     function buildTerrain(top, bot, summitFt) {
@@ -3328,8 +3329,34 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
 
     /* ---- sea surface ---- */
     var waterU = { cA: { value: C(0x19f0ff) }, cFog: U.cFog, uTime: U.time, uFogK: U.fogK, uAlpha: { value: 0.2 } };
-    var water = new T.Mesh(new T.PlaneGeometry(3200, 3200, 1, 1).rotateX(-Math.PI / 2), mat(WATER_FRAG, waterU, { transparent: true, depthWrite: false, side: T.DoubleSide }));
+    var water = new T.Mesh(new T.PlaneGeometry(168, 168, 1, 1).rotateX(-Math.PI / 2), mat(WATER_FRAG, waterU, { transparent: true, depthWrite: false, side: T.DoubleSide }));
     water.renderOrder = 2; scene.add(water);
+
+    /* Planet under the massif. It fades in as you leave the troposphere so the climb ends on a curve, a limb, and black space. */
+    var GVERT = 'varying vec3 vN; varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.0)).xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
+    var GLOBE_FRAG = 'varying vec3 vN; varying vec3 vW; uniform vec3 cSea,cLand,cLimb; uniform float uAlpha,uTime;\n' + NZ +
+      'void main(){ vec3 V = normalize(cameraPosition - vW); float nd = clamp(dot(normalize(vN), V), 0., 1.); float fres = pow(1. - nd, 2.1);\n' +
+      ' float land = smoothstep(.4,.74, fb(vW.xz * .03 + vW.xy * .012 + vec2(uTime * .0015, 0.)));\n' +
+      ' vec3 alb = mix(cSea, cLand, land * .7); vec3 col = alb * (.22 + nd); col = mix(col, cLimb, fres * .62); col += cLimb * fres * .28;\n' +
+      ' gl_FragColor = vec4(col, uAlpha); }';
+    var LIMB_FRAG = 'varying vec3 vN; varying vec3 vW; uniform vec3 cLimb; uniform float uAlpha;\n' +
+      'void main(){ vec3 V = normalize(cameraPosition - vW); float nd = clamp(dot(normalize(vN), V), 0., 1.);\n' +
+      ' float fres = pow(1. - nd, 2.8); float a = fres * smoothstep(0., .22, nd) * uAlpha; gl_FragColor = vec4(cLimb, a); }';
+    var CLOUD_FRAG = 'varying vec3 vP; uniform float uTime,uAlpha;\n' + NZ +
+      'void main(){ float r = length(vP.xz); float disc = smoothstep(130., 28., r); float n = fb(vP.xz * .045 + vec2(uTime * .015, -uTime * .006));\n' +
+      ' float cl = smoothstep(.36,.78, n + .15 * fb(vP.xz * .12)) * disc; vec3 col = mix(vec3(.62,.7,.82), vec3(1.,.97,.94), n);\n' +
+      ' gl_FragColor = vec4(col, cl * uAlpha); }';
+    var globeU = { cSea: { value: C(0x17648e) }, cLand: { value: C(0x8a5a34) }, cLimb: { value: C(0x9fd4ff) }, uAlpha: { value: 0 }, uTime: U.time };
+    var globe = new T.Mesh(new T.SphereGeometry(118, 56, 40), new T.ShaderMaterial({ vertexShader: GVERT, fragmentShader: GLOBE_FRAG, uniforms: globeU, transparent: true, depthWrite: false }));
+    globe.position.y = -116; globe.renderOrder = -2; scene.add(globe);
+    var limbU = { cLimb: { value: C(0xb7e6ff) }, uAlpha: { value: 0 } };
+    var limb = new T.Mesh(new T.SphereGeometry(127, 48, 32), new T.ShaderMaterial({ vertexShader: GVERT, fragmentShader: LIMB_FRAG, uniforms: limbU, transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending }));
+    limb.position.y = -116; limb.renderOrder = -1; scene.add(limb);
+    function mkCloud(y, size) {
+      var mesh = new T.Mesh(new T.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2), mat(CLOUD_FRAG, { uTime: U.time, uAlpha: { value: 0 } }, { transparent: true, depthWrite: false, side: T.DoubleSide }));
+      mesh.position.y = y; mesh.renderOrder = 3; scene.add(mesh); return mesh;
+    }
+    var cloudLo = mkCloud(6.4, 220), cloudHi = mkCloud(11.2, 280);
 
     /* ---- you, the beam and the axis ---- */
     var beamM = new T.MeshBasicMaterial({ color: 0x19f0ff, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false });
@@ -3377,8 +3404,9 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       picks.sort(function (a, b) { return a.y - b.y; });
       picks.forEach(function (m, idx) {
         var hex = m.line ? 0xffe3a1 : (m.ft < 0 ? 0x7dffe1 : (m.ft === 0 ? 0xffffff : (idx % 2 ? 0xff6a3d : 0xffc56b)));
-        var ring = new T.Mesh(new T.TorusGeometry(46, m.line ? .13 : .06, 6, 220), new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: m.line ? .95 : .55, blending: T.AdditiveBlending, depthWrite: false }));
-        ring.rotation.x = Math.PI / 2; ring.position.y = m.y; ringGroup.add(ring);
+        var ringOp = m.line ? .95 : .55;
+        var ring = new T.Mesh(new T.TorusGeometry(46, m.line ? .13 : .06, 6, 220), new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: ringOp, blending: T.AdditiveBlending, depthWrite: false }));
+        ring.userData.baseOp = ringOp; ring.rotation.x = Math.PI / 2; ring.position.y = m.y; ringGroup.add(ring);
         var sp = new T.Sprite(new T.SpriteMaterial({ map: labelTex(m.n.replace(/^The /, ''), elevLabel(m.ft), hex), transparent: true, depthWrite: false, depthTest: false }));
         sp.scale.set(13, 3, 1); sp.renderOrder = 8; sp.userData = { y: m.y, off: .3 + .3 * (idx % 2) }; ringGroup.add(sp);
       });
@@ -3412,6 +3440,13 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       landU.cLow.value.setHex(p.low); landU.cMid.value.setHex(p.mid); landU.cHigh.value.setHex(p.high); landU.cLine.value.setHex(p.line);
       floorU.cLow.value.setHex(p.deep); floorU.cMid.value.setHex(p.d2); floorU.cHigh.value.setHex(p.d3);
       waterU.cA.value.setHex(PLANET === 'gaia' ? 0x3dcaa0 : 0x1488a0);
+      if (PLANET === 'gaia') {
+        globeU.cSea.value.setHex(0x147a62); globeU.cLand.value.setHex(0x6e8a38); globeU.cLimb.value.setHex(0xc6ff8a);
+        limbU.cLimb.value.setHex(0xd4ff9a);
+      } else {
+        globeU.cSea.value.setHex(0x17648e); globeU.cLand.value.setHex(0x8a5a34); globeU.cLimb.value.setHex(0x9fd4ff);
+        limbU.cLimb.value.setHex(0xb7e6ff);
+      }
       buildTerrain(top, bot);
       landU.uLineY.value = yOf(LINE_FT);
       lastPlanet = PLANET;
@@ -3420,18 +3455,50 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
     function lerp3(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
     function setRGB(col, a) { col.setRGB(a[0] / 255, a[1] / 255, a[2] / 255); }
     var cr = 0;
+    function smooth(x, a, c) { var t = (x - a) / (c - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+    function ramp(b, stops) {
+      var i = 0;
+      while (i < stops.length - 2 && b > stops[i + 1][0]) i++;
+      var a = stops[i], c = stops[i + 1], t = (b - a[0]) / ((c[0] - a[0]) || 1);
+      return lerp3(a[1], c[1], t < 0 ? 0 : t > 1 ? 1 : t);
+    }
+    var ZEN_E = [[0, [92, 168, 242]], [1, [22, 48, 138]], [2, [8, 12, 56]], [3, [2, 3, 16]], [4, [0, 0, 3]]];
+    var HOR_E = [[0, [198, 226, 255]], [1, [96, 120, 196]], [2, [42, 32, 96]], [3, [14, 16, 46]], [4, [3, 4, 12]]];
+    var ZEN_G = [[0, [46, 186, 168]], [1, [12, 78, 96]], [2, [6, 22, 44]], [3, [2, 8, 18]], [4, [0, 2, 6]]];
+    var HOR_G = [[0, [186, 240, 214]], [1, [70, 150, 120]], [2, [24, 60, 48]], [3, [10, 28, 24]], [4, [2, 8, 8]]];
     function look(ft) {
       var z = ft * 0.3048, gaia = PLANET === 'gaia', below = ft < 0;
+      var b = 0;
       if (!below) {
-        var A = gaia ? GAIA.atm(z) : PHYS.atm(z), f = gaia ? Math.pow(clamp01(A.P / GAIA.P0), .62) : Math.pow(clamp01(A.P / 101325), .5);
-        var zen = gaia ? lerp3([3, 8, 24], [14, 120, 190], f) : lerp3([2, 2, 12], [20, 92, 230], f);
-        var hor = gaia ? lerp3([12, 28, 70], [120, 236, 230], f) : lerp3([34, 10, 70], [196, 232, 255], Math.pow(f, .8));
-        setRGB(domeU.cZen.value, zen); setRGB(domeU.cHor.value, hor); setRGB(domeU.cNad.value, lerp3([2, 4, 16], hor, .35 * f));
-        domeU.uStar.value = clamp01((.62 - f) / .4); domeU.uSun.value = 1; domeU.uCloud.value = clamp01(1 - ft / 48000) * (gaia ? .85 : 1);
-        setRGB(U.cFog.value, lerp3([10, 6, 30], hor, Math.pow(f, .9)));
-        U.fogK.value = (0.00032 + (0.00004 - 0.00032) * clamp01(ft / 40000)) * (0.35 + .65 * f);
-        waterU.uAlpha.value = .2; floorU.uLineOn.value = 0;
-        motes.material.opacity = .7 * clamp01((f - .25) / .4) * (ft > 25000 ? clamp01(1 - (ft - 25000) / 40000) : 1);
+        b = smooth(ft, 6000, 36000) + smooth(ft, 36000, 90000) + smooth(ft, 90000, 170000) + smooth(ft, 170000, 310000);
+        var zen = ramp(b, gaia ? ZEN_G : ZEN_E), hor = ramp(b, gaia ? HOR_G : HOR_E);
+        setRGB(domeU.cZen.value, zen); setRGB(domeU.cHor.value, hor); setRGB(domeU.cNad.value, lerp3([1, 1, 4], hor, Math.max(0, .28 - b * .07)));
+        domeU.uStar.value = smooth(b, 0.85, 2.6);
+        domeU.uSun.value = 1;
+        domeU.uCloud.value = (1 - smooth(ft, 4000, 42000)) * (gaia ? .8 : 1);
+        setRGB(U.cFog.value, lerp3(gaia ? [8, 18, 16] : [8, 10, 22], hor, Math.max(0, .85 - b * .22)));
+        U.fogK.value = 0.000055 * (1 - smooth(ft, 20000, 120000)) + 0.000012;
+        waterU.uAlpha.value = 0.55 * (1 - smooth(ft, 8000, 52000));
+        floorU.uLineOn.value = 0;
+        var gA = smooth(ft, 14000, 72000);
+        globeU.uAlpha.value = gA;
+        limbU.uAlpha.value = smooth(ft, 20000, 90000);
+        var cy = yOf(Math.max(ft, 0));
+        function deck(h, fade0, fade1, peak) {
+          var d = cy - h, through = Math.exp(-d * d / 20);
+          return Math.max(0, peak * (1 - smooth(ft, fade0, fade1)) * (0.2 + 0.8 * (1 - through)));
+        }
+        cloudLo.material.uniforms.uAlpha.value = deck(6.4, 4000, 28000, 0.82);
+        cloudHi.material.uniforms.uAlpha.value = deck(11.2, 18000, 62000, 0.55);
+        var vis = 1 - smooth(ft, 50000, 200000);
+        landU.uVis.value = Math.max(0.2, vis);
+        floorU.uVis.value = ft < 0 ? 1 : Math.max(0, 1 - smooth(ft, 20000, 90000));
+        var foot = 0.28 + 0.72 * vis;
+        land.scale.set(foot, 1, foot);
+        var space = smooth(ft, 40000, 200000);
+        motes.material.opacity = 0.28 + 0.45 * (1 - space);
+        motes.material.size = 0.07 + space * 0.2;
+        motes.material.color.setHex(space > 0.55 ? 0xffffff : (gaia ? 0xe7ffb0 : 0xffe0c0));
       } else {
         var dm = -z, L = .85 * Math.exp(-dm / 40) + .15 * Math.exp(-dm / 260), w = gaia ? [58, 216, 206] : [64, 204, 230];
         var top = lerp3([0, 3, 10], w, Math.pow(L, .55)), bot = lerp3([0, 1, 6], [8, 60, 110], Math.pow(L, .5));
@@ -3439,7 +3506,10 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
         domeU.uStar.value = 0; domeU.uSun.value = clamp01(L * 1.5) * .3; domeU.uCloud.value = 0;
         setRGB(U.cFog.value, lerp3(top, bot, .3));
         var far = 42 + 230 * Math.pow(L, .6); U.fogK.value = 1.8 / (far * far);
-        waterU.uAlpha.value = .3; motes.material.opacity = .85;
+        waterU.uAlpha.value = .45; motes.material.opacity = .85; motes.material.size = .09;
+        globeU.uAlpha.value = 0; limbU.uAlpha.value = 0;
+        cloudLo.material.uniforms.uAlpha.value = 0; cloudHi.material.uniforms.uAlpha.value = 0;
+        motes.material.color.setHex(gaia ? 0xb8fff0 : 0xb8fff4);
       }
       try {
         look.n = (look.n || 0) + 1;
@@ -3456,7 +3526,7 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
 
     var PRv = { max: Math.min(window.devicePixelRatio || 1, 1.75), cur: 0 }; PRv.cur = PRv.max;
     /* ---- camera and loop ---- */
-    var S = { yc: 0, az: .7, azV: 0, pOff: 0, auto: !reduce, drag: null, last: 0, w: 0, h: 0, vis: true, lastUnit: '', lastAltTxt: '' };
+    var S = { yc: 0, ft: 0, rc: 40, pit: 0.06, az: .7, azV: 0, pOff: 0, auto: !reduce, drag: null, last: 0, w: 0, h: 0, vis: true, lastUnit: '', lastAltTxt: '' };
     function resize() { var r = host.getBoundingClientRect(), w = Math.max(2, r.width | 0), h = Math.max(2, r.height | 0); if (w === S.w && h === S.h) return; S.w = w; S.h = h;
       R.setPixelRatio(PRv.cur); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 70 : 58; cam.updateProjectionMatrix(); }
     if (window.ResizeObserver) new ResizeObserver(resize).observe(host); window.addEventListener('resize', resize); resize();
@@ -3498,18 +3568,29 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       var dt = Math.min(.05, (t - S.last) / 1000 || .016); S.last = t; U.time.value = t / 1000;
       if (lastPlanet !== PLANET) { setPlanetLook(); builtMarks = ''; }
       if (builtMarks !== PLANET + '|' + state.unit) rebuildMarkers();
-      var ft = SB.alt, ty = yOf(ft);
-      S.yc += (ty - S.yc) * Math.min(1, dt * 11);
-      if (S.auto && !S.drag && !reduce) S.az += dt * .09;
-      S.az += S.azV; S.azV *= .92;
+      var goal = SB.alt;
+      var ease = reduce ? 1 : (1 - Math.exp(-dt * 2.6));
+      S.ft += (goal - S.ft) * ease;
+      if (Math.abs(goal - S.ft) < .4) S.ft = goal;
+      var ft = S.ft, ty = yOf(ft);
+      S.yc += (ty - S.yc) * (reduce ? 1 : (1 - Math.exp(-dt * 2.8)));
+      if (S.auto && !S.drag && !reduce) S.az += dt * .045;
+      S.az += S.azV; S.azV *= .94;
       look(ft);
-      var u = ft > 0 ? Math.min(1, Math.log10(1 + ft / 3000) / Math.log10(1 + MAX_UP / 3000)) : 0;
-      var pitch = (ft < 0 ? .1 : .38 - 1.3 * u) + S.pOff, Rc = ft < 0 ? 26 : 26 + 14 * u;
-      var cx = Math.cos(S.az) * Rc, cz = Math.sin(S.az) * Rc, cy = S.yc + .8;
+      var b = 0;
+      if (ft > 0) b = smooth(ft, 6000, 36000) + smooth(ft, 36000, 90000) + smooth(ft, 90000, 170000) + smooth(ft, 170000, 310000);
+      var RcT = ft < 0 ? 34 : (78 + Math.pow(Math.max(b, 0), 1.05) * 70);
+      var pitT = (ft < 0 ? -0.38 : (0.02 - b * 0.18)) + S.pOff;
+      S.rc += (RcT - S.rc) * (reduce ? 1 : (1 - Math.exp(-dt * 2.1)));
+      S.pit += (pitT - S.pit) * (reduce ? 1 : (1 - Math.exp(-dt * 2.1)));
+      var lift = ft < 0 ? 1.4 : (6 + b * 2);
+      var Rc = S.rc, pitch = S.pit;
+      var cx = Math.cos(S.az) * Rc, cz = Math.sin(S.az) * Rc, cy = S.yc + lift;
       cam.position.set(cx, cy, cz);
-      cam.lookAt(cx - Math.cos(S.az) * Math.cos(pitch) * 20, cy + Math.sin(pitch) * 20, cz - Math.sin(S.az) * Math.cos(pitch) * 20);
+      var lookDist = 18 + b * 10;
+      cam.lookAt(cx - Math.cos(S.az) * Math.cos(pitch) * lookDist, cy + Math.sin(pitch) * lookDist, cz - Math.sin(S.az) * Math.cos(pitch) * lookDist);
       dome.position.copy(cam.position);
-      water.position.set(cam.position.x, 0, cam.position.z);
+      water.position.set(0, 0, 0);
       var gaia = PLANET === 'gaia';
       you.position.set(0, S.yc, 0); halo.position.copy(you.position); halo.scale.setScalar(4.2 + .6 * Math.sin(t / 380));
       var hy = Math.abs(S.yc) + .001; beam.scale.set(1, hy, 1); beam.position.set(0, S.yc / 2, 0); axis.scale.set(1, YMAX * 2.3, 1); axis.position.set(0, 0, 0);
@@ -3517,20 +3598,23 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
       // labels hug the side of the view
       var ch = ringGroup.children, k, o;
       var tanH = Math.tan(cam.fov * Math.PI / 360);
-      for (k = 0; k < ch.length; k++) { o = ch[k]; if (o.isSprite) { var a = S.az - o.userData.off; o.position.set(Math.cos(a) * 46, o.userData.y + 1.1, Math.sin(a) * 46);
-        var dd = o.position.distanceTo(cam.position), hh = dd * 2 * tanH * (S.w < S.h ? .045 : .062); o.scale.set(hh * 4.36, hh, 1); } }
+      var labelFade = ft < 40000 ? 1 : Math.max(0, 1 - (ft - 40000) / 90000);
+      var labelScale = 1 / (1 + Math.max(0, b) * 1.1);
+      for (k = 0; k < ch.length; k++) { o = ch[k];
+        if (!o.isSprite && o.userData && o.userData.baseOp != null) o.material.opacity = o.userData.baseOp * labelFade;
+        if (o.isSprite) { var a = S.az - o.userData.off; o.position.set(Math.cos(a) * 46, o.userData.y + 1.1, Math.sin(a) * 46);
+          var dd = o.position.distanceTo(cam.position), hh = dd * 2 * tanH * (S.w < S.h ? .034 : .042) * labelScale; o.scale.set(hh * 4.36, hh, 1); o.material.opacity = labelFade; } }
       // motes drift around the camera
       var pa = mg.attributes.position, below = ft < 0, sp = below ? .8 : -1.1, j, py;
       for (j = 0; j < MN; j++) { py = pa.getY(j) + mv[j] * sp * dt * (reduce ? 0 : 1); if (py > 30) py -= 60; if (py < -30) py += 60; pa.setY(j, py); }
-      pa.needsUpdate = true; motes.position.set(cam.position.x * .5, S.yc, cam.position.z * .5);
-      motes.material.color.setHex(below ? 0xb8fff4 : (gaia ? 0xe7ffb0 : 0xffd0b0));
+      pa.needsUpdate = true; motes.position.set(cam.position.x * .35, S.yc, cam.position.z * .35);
       // spine and nav
       var yd = $('spineYou');
       if (yd) { var yMin = yOf(MAX_DOWN); yd.style.top = (1 - (ty - yMin) / (YMAX - yMin)) * 100 + '%'; }
-      if (nxAlt) { var tx = altStr(ft, state.unit) + ' ' + state.unit; if (tx !== S.lastAltTxt) { S.lastAltTxt = tx; nxAlt.textContent = tx; } }
+      if (nxAlt) { var tx = altStr(SB.alt, state.unit) + ' ' + state.unit; if (tx !== S.lastAltTxt) { S.lastAltTxt = tx; nxAlt.textContent = tx; } }
       R.render(scene, cam); post(dt);
     }
-    setPlanetLook(); look(SB.alt); S.yc = yOf(SB.alt); rebuildMarkers();
+    setPlanetLook(); look(SB.alt); S.ft = SB.alt; S.yc = yOf(SB.alt); rebuildMarkers();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { builtMarks = ''; });
     requestAnimationFrame(frame);
     window.__neon = { S: S, R: R, scene: scene };
