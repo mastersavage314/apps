@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stratos</title>
+<meta name="description" content="Stratos is an altitude instrument for Earth and Gaia: pressure, temperature, oxygen, boiling point, the layers of the sky, who lives up there, and a flight up the column.">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" id="themeColor" content="#07060b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stratos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="stylesheet" href="./fonts/fonts.css">
+<link rel="stylesheet" href="./app.css">
+<script src="./vendor/three.min.js"></script>
+</head>
+<body data-view="fly">
+<div id="app">
+  <header class="bar">
+    <button type="button" class="brand" data-view-btn="fly">Stratos</button>
+    <span class="chip-alt" id="nxAlt" aria-hidden="true">0 ft</span>
+    <div class="planets" role="group" aria-label="Which planet">
+      <button type="button" data-planet="earth" aria-pressed="true">Earth</button>
+      <button type="button" data-planet="gaia" aria-pressed="false">Gaia</button>
+    </div>
+    <button type="button" id="glSnd" aria-pressed="true">Sound on</button>
+  </header>
+
+  <div class="stage" id="sandbox">
+    <div class="scene">
+      <canvas id="view" aria-hidden="true"></canvas>
+      <canvas id="gl" aria-hidden="true"></canvas>
+      <div class="spine" id="spine" aria-hidden="true"></div>
+      <div class="glui">
+        <button type="button" id="glAuto" aria-pressed="true">Auto-orbit</button>
+        <button type="button" id="glReset">Reset view</button>
+      </div>
+      <div class="veil">
+        <h1 class="sr" data-gaia="Stratos: an altitude instrument for Gaia, Earth’s mirror planet">Stratos: an altitude instrument for Earth</h1>
+        <p class="kicker" id="zone">Thick air</p>
+        <label class="sr" for="alt" data-gaia="Your altitude on Gaia. Tap the number to type one.">Your altitude. Tap the number to type one.</label>
+        <div class="altline">
+          <input id="alt" type="text" inputmode="decimal" enterkeyhint="go" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Altitude" value="0">
+          <span id="altMirror" aria-hidden="true"></span>
+        </div>
+        <div class="altmeta">
+          <span id="altUnit">ft</span>
+          <div class="others" id="others"></div>
+        </div>
+        <p class="said" id="said" role="status"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <h2 class="view-title">Labs</h2>
+    <p class="view-lede">Atlas, places you add, the air and sports labs, a climb plan, a live altimeter, and the look of the deck.</p>
+    <div class="deck">
+      <section class="place" aria-label="Real places, lowest to highest">
+        <div class="presets kinds" id="kinds" role="group" aria-label="Which places the arrows step through"></div>
+        <figure class="pfig" id="pFig">
+          <div class="pimg" id="pImg"><span class="pnopic" id="pNoPic" hidden></span><span class="pbadge" id="pBadge" hidden></span></div>
+          <figcaption class="pcred" id="pCred"></figcaption>
+        </figure>
+        <div class="phead">
+          <div class="ptop"><span class="ptags" id="pTags"></span><span class="pcount" id="pCount"></span></div>
+          <h2 id="pName">Sea level</h2>
+          <p class="pwhere" id="pWhere"></p>
+          <p class="pnote" id="pNote"></p>
+        </div>
+        <div class="psteps">
+          <button type="button" class="pstep" id="pDown"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M5 13l7 7 7-7"/></svg></i><em>Lower</em><b></b><small></small></button>
+          <button type="button" class="pstep up" id="pUp"><em>Higher</em><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4"/><path d="M5 11l7-7 7 7"/></svg></i><b></b><small></small></button>
+        </div>
+        <div class="pfind">
+          <label class="sr" for="pFind">Find a place by name</label>
+          <input id="pFind" type="search" list="pList" placeholder="Find a place by name" enterkeyhint="go" autocomplete="off" autocorrect="off" spellcheck="false">
+          <datalist id="pList"></datalist>
+          <p class="pmsg" id="pMsg" role="status"></p>
+        </div>
+      </section>
+
+      <div class="seg two move" role="group" aria-label="What the slider moves through">
+        <button type="button" data-move="places" aria-pressed="true">Real places</button>
+        <button type="button" data-move="free" aria-pressed="false">Any altitude</button>
+      </div>
+      <div id="placeBox">
+        <div class="slide one"><input id="pslider" type="range" min="0" max="1" step="1" value="0" aria-label="Place slider, from the lowest place to the highest"></div>
+        <div class="ends wide"><span id="pEndA"></span><span id="pEndB"></span></div>
+      </div>
+      <div id="freeBox" hidden>
+        <div class="seg two" role="group" aria-label="Above or below sea level">
+          <button type="button" data-mode="above" aria-pressed="true">Above sea level</button>
+          <button type="button" data-mode="below" aria-pressed="false">Below sea level</button>
+        </div>
+        <div class="slide">
+          <button type="button" class="nudge" id="down" aria-label="Go lower">&minus;</button>
+          <input id="slider" type="range" min="0" max="2000" step="1" value="0" aria-label="Altitude slider">
+          <button type="button" class="nudge" id="up" aria-label="Go higher">+</button>
+        </div>
+        <div class="ends"><span id="endA">Sea level</span><span id="endB">62 miles up</span></div>
+        <div class="presets" id="presets" role="group" aria-label="Jump to a famous height"></div>
+      </div>
+      <div class="seg four" role="group" aria-label="Units">
+        <button type="button" data-unit="ft" aria-pressed="true">Feet</button>
+        <button type="button" data-unit="m" aria-pressed="false">Meters</button>
+        <button type="button" data-unit="mi" aria-pressed="false">Miles</button>
+        <button type="button" data-unit="km" aria-pressed="false">Kilometers</button>
+      </div>
+      <div class="seg two who only-gaia" role="group" aria-label="Whose lungs are breathing" hidden>
+        <button type="button" data-who="gaian" aria-pressed="true">Gaian lungs</button>
+        <button type="button" data-who="visitor" aria-pressed="false">Earth visitor</button>
+      </div>
+
+      <section class="feel" aria-live="off">
+        <h2 id="feelTitle">Thick air</h2>
+        <p id="feelText"></p>
+        <p class="now" id="feelNow"></p>
+        <ol class="layers" id="layers" aria-label="Atmospheric layers"></ol>
+      </section>
+
+      <section class="gauges" aria-label="What the air is doing at this altitude">
+        <div class="g" id="gP"><span id="gPl">Pressure</span><b></b><small></small></div>
+        <div class="g" id="gD"><span>Air density</span><b></b><small></small></div>
+        <div class="g" id="gS"><span id="gSl">Simulated SpO2</span><b></b><small></small></div>
+        <div class="g" id="gB"><span>Boiling point of water</span><b></b><small></small></div>
+        <div class="g" id="gO"><span>Dry O2 pressure</span><b></b><small></small></div>
+        <div class="g" id="gF"><span id="gFl">FAA performance time</span><b></b><small></small></div>
+        <div class="g wide" id="gE" hidden><span>Earth has this air pressure at</span><b></b><small></small></div>
+        <div class="g wide" id="gK" hidden><span id="gKl">What a Gaian needs here</span><b></b><small></small></div>
+        <div class="g wide sea" id="gW" hidden><span>Ocean pressure at this depth</span><b></b><small></small></div>
+      </section>
+      <p class="fine" id="fine"></p>
+    </div>
+
+    <section class="cvx" id="convert" aria-labelledby="h-cvx">
+      <header class="cvx-head">
+        <p class="kick">Converter</p>
+        <h2 id="h-cvx">Feet, meters, miles, <span>kilometers.</span></h2>
+        <p class="sub">Whole numbers only. Yards and nautical miles sit in the same set. Type a height, then fly the column there.</p>
+      </header>
+      <div class="cvx-wrap">
+        <div class="cvx-box">
+          <span class="cvx-lab">From</span>
+          <label class="sr" for="cvIn">Altitude to convert</label>
+          <input id="cvIn" class="cvx-num" type="text" inputmode="decimal" enterkeyhint="go" autocomplete="off" autocorrect="off" spellcheck="false" value="15840">
+          <div class="seg cvx-units" id="cvFrom" role="group" aria-label="Convert from"></div>
+          <div class="cvx-swap"><span>to</span><button type="button" id="cvSwap" aria-label="Swap the two units">&#8645;</button></div>
+          <div class="seg cvx-units" id="cvTo" role="group" aria-label="Convert to"></div>
+          <p class="cvx-res" id="cvRes" aria-live="polite"></p>
+          <p class="cvx-eq" id="cvEq"></p>
+          <span class="cvx-lab">Quick pairs</span>
+          <div class="cvx-pairs" id="cvPairs" role="group" aria-label="Quick pairs"></div>
+          <div class="cvx-go">
+            <button type="button" class="cvx-btn go" id="cvFly">Fly the column here</button>
+            <button type="button" class="cvx-btn" id="cvCopy">Copy result</button>
+          </div>
+          <p class="cvx-msg" id="cvMsg" role="status"></p>
+        </div>
+        <div class="cvx-box">
+          <span class="cvx-lab">Every unit at once</span>
+          <div class="cvx-tiles" id="cvTiles"></div>
+          <div class="cvx-facts" id="cvFacts"></div>
+          <span class="cvx-lab">Famous altitudes</span>
+          <ul class="cvx-pre" id="cvPre"></ul>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="twin only-gaia" aria-labelledby="h-twin" hidden>
+        <h2 id="h-twin">Same lines, higher up</h2>
+        <p class="sub">Every height on Earth sits 7,560 meters higher on Gaia, and the sea is the one line that never moved. The white dot is where you are standing. Tap the ruler to stand at that height.</p>
+        <div id="ruler" role="img" aria-label="Two rulers side by side. Each of Earth’s big lines, from the coast to the Armstrong limit, connects to the higher line it becomes on Gaia."></div>
+      </section>
+
+      <section class="lead" aria-labelledby="h-lead">
+        <h2 id="h-lead">Who lives up here</h2>
+        <p class="sub only-earth">One line, 4,828 meters up (exactly three miles), and Summitbrook sits on it to the foot. This is everyone on Earth living above it, on it, and below it, with all of Tayanoa on the board. Tap “Stand here” on any town to put the column at its height.</p>
+        <p class="sub only-gaia" hidden>One line, 12,388 meters up, and Summitbrook sits on it here too. Every town on the Earth board is on this one, 7,560 meters higher and in the same order. Tap “Stand here” on any town to put the column at its height.</p>
+      </section>
+
+      <section class="score" aria-label="How many settlements sit above, on, and below the line">
+        <div class="tile t-above"><b id="nAbove">0</b><span>above the line</span><small id="sAbove"></small></div>
+        <div class="tile t-on"><b id="nOn">0</b><span>on the line</span><small id="sOn"></small></div>
+        <div class="tile t-below"><b id="nBelow">0</b><span>below the line</span><small id="sBelow"></small></div>
+      </section>
+
+      <section class="pile" aria-labelledby="h-pile">
+        <h2 id="h-pile">The whole pile</h2>
+        <p class="sub only-earth">Every dot is a settlement, stacked at its height. The glowing ones are Tayanoa, and they own the summit. Tap anywhere on the pile to jump to that height.</p>
+        <p class="sub only-gaia" hidden>Every dot is a settlement, stacked at its height on Gaia. The glowing ones are Tayanoa, and they own the summit here too. Tap anywhere on the pile to jump to that height.</p>
+        <div id="pile" role="img" aria-label="Dot chart of every settlement by elevation. Tayanoa holds every spot at the top."></div>
+        <ul class="legend">
+          <li><i class="lg-cl"></i>Tayanoa</li>
+          <li><i class="lg-earth"></i><span data-gaia="Rest of Gaia">Rest of Earth</span></li>
+          <li><i class="lg-on"></i>On the line</li>
+          <li><i class="lg-seasonal"></i>Seasonal only</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="h-ladder">
+        <h2 id="h-ladder" class="sr">The ladder</h2>
+        <div class="controls">
+          <div class="seg scope" role="group" aria-label="Which settlements to show">
+            <button type="button" data-scope="all" aria-pressed="true">Everyone</button>
+            <button type="button" data-scope="cl" aria-pressed="false">Tayanoa</button>
+            <button type="button" data-scope="earth" aria-pressed="false" data-gaia="Rest of Gaia">Rest of Earth</button>
+          </div>
+          <div class="row2">
+            <input id="q" type="search" placeholder="Find a town" aria-label="Find a town or country" autocomplete="off">
+            <button type="button" id="unitcycle" aria-label="Change units">ft</button>
+            <button type="button" id="sort">Highest first</button>
+          </div>
+        </div>
+        <div id="ladder"></div>
+      </section>
+
+      <section class="roster" aria-labelledby="h-roster">
+        <h2 id="h-roster">All of Tayanoa so far</h2>
+        <p class="sub only-earth">Every town on the board. Nothing in the state sits below 10,560 ft, so all of it is high country. Glowing towns have a locked elevation and a spot on the ladder. Tap one to go there.</p>
+        <p class="sub only-gaia" hidden>Every town on the board, at its height on Gaia. Nothing in the state sits below 35,363 ft. Glowing towns have a locked elevation and a spot on the ladder. Tap one to go there.</p>
+        <div id="roster"></div>
+      </section>
+
+      <section class="built only-gaia" aria-labelledby="h-built" hidden>
+        <h2 id="h-built">How Gaia is built</h2>
+        <div class="gauges spec" id="spec"></div>
+      </section>
+
+      <footer class="only-gaia" hidden>
+        <p>Gaia’s air follows its locked numbers: 101.325 kPa at the sea, the same as Earth’s, and 34.3% oxygen. It thins with height more slowly than Earth’s, halving about every 7.2 km, so the Gaians’ lines sit at the living ceiling (13,500 m), the death zone (16,000 m), the mask line (about 17,500 m), the pressure suit line (about 22,600 m) and the Armstrong limit (about 29,000 m). It is 130°F at the coast and 5°C cooler with every kilometer you climb. Above Mount Tayanroken no temperature is locked yet, so the column keeps cooling the air until it hits &minus;70°F, the temperature of Earth’s stratosphere, and holds it there.</p>
+        <p>SpO2 is a simulation, not a medical reading. Gaian lungs are fitted to the Gaians’ own lines: a Gaian breathes like someone from Earth does 7,560 m lower, all the way up to the living ceiling at 13,500 m, and the Gaian death zone starts at 16,000 m. The Earth visitor is an acclimatized adult from Earth breathing Gaia’s outside air with no gear, and gets the full benefit of its 34.3% oxygen. Performance time reads the FAA’s table at the matching Earth altitude.</p>
+        <p>The visitor’s gear follows the locked survival kit. Between average ground and Summitbrook, the switch from a tube to a full mask sits where each breath holds as little oxygen as Earth’s air at 18,000 ft, the height where the FAA stops allowing nasal tubes.</p>
+        <p>Every elevation here is its Earth elevation plus 7,560 m. Dry land and lake surfaces below sea level are 10 times deeper, and the oceans are 25% deeper. That goes for every real place the arrows step through. Coalinga, Ospero, and Cyrillo are shown at the surface of the lake they sit on.</p>
+      </footer>
+
+      <footer class="only-earth">
+        <p>Air numbers come from the 1976 US Standard Atmosphere, which is a yearly average. Real weather pushes them around. Below sea level, they assume a dry shaft open to the sky, and the ocean tile shows the real water pressure.</p>
+        <p>SpO2 is a simulation for an acclimatized adult at rest breathing outside air. It is not a medical reading. Performance time follows the FAA’s Advisory Circular 61-107B and is smoothed between the altitudes it lists.</p>
+        <p>The real places use their commonly published elevations: the official figure for a city or town, the summit for a mountain, the water’s surface for a lake, and the sea floor for a trench or a wreck. Lake levels and ice caps shift a little from year to year. Cities and mountains outside Tayanoa and Ap&#333;p&#333; are as they are on Earth.</p>
+        <p>Elevations outside Tayanoa follow Wikipedia’s list of highest settlements, which covers year-round settlements at 3,500 m and up and says itself that it’s incomplete. Tayanoa numbers are the locked ones. Coalinga, Ospero, and Cyrillo are shown at the surface of the lake they sit on, since their own elevations aren’t locked yet.</p>
+      </footer>
+    </main>
+  </div>
+
+  <nav class="dock" aria-label="Sections">
+    <button type="button" data-view-btn="fly" aria-pressed="true">Fly</button>
+    <button type="button" data-view-btn="places">Places</button>
+    <button type="button" data-view-btn="air">Air</button>
+    <button type="button" data-view-btn="life">Life</button>
+    <button type="button" data-view-btn="convert">Convert</button>
+    <button type="button" data-view-btn="lab">Lab</button>
+  </nav>
+</div>
+
+<div class="hud" id="hud" aria-live="off">
+  <div class="hud-in">
+    <div class="gauge" aria-hidden="true"><i id="needle"></i></div>
+    <div class="hud-read">
+      <div class="hud-name" id="hudName">Summitcrest</div>
+      <div class="hud-num"><span id="hudNum">17,598</span><i id="hudUnit">ft</i></div>
+      <div class="hud-delta" id="hudDelta"></div>
+    </div>
+    <button type="button" id="jump">Jump to the line</button>
+  </div>
+</div>
+
+<script>
+/* Fly-here scrolls the stage into view. In this deck that means opening the flight. */
+(function () {
+  var orig = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (opts) {
+    if (this && this.id === 'sandbox' && window.stratosShow) { window.stratosShow('fly'); return; }
+    return orig.call(this, opts);
+  };
+})();
+</script>
+<script src="./app.js"></script>
+<script src="./shell.js"></script>
+</body>
+</html>
