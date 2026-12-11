@@ -277,7 +277,7 @@ function record(t) {
 /* ---------- score card ---------- */
 function scoreCard(t, r, wide) {
   const win = r.us > r.th, lbl = r.dec ? `Final/${r.dec}` : 'Final';
-  const ln = (nm, sc, me, code) => `<div class="sl${me ? ' me' : ''}">${code ? oppLogo(r.lg, code) : ''}<span class="n">${esc(nm)}</span><b>${sc}</b></div>`;
+  const ln = (nm, sc, me, code) => `<div class="sl${me ? ' me' : ''}">${me ? logo(t, 22) : code ? oppLogo(r.lg, code) : ''}<span class="n">${esc(nm)}</span><b>${sc}</b></div>`;
   const awayMe = r.home === 0;
   return `<a class="fcard gl press" href="#${t.id}"${wide ? '' : ''}>
     <div class="fh">${logo(t, 22)}<span>${esc(t.short)}</span><em class="wl ${win ? 'w' : 'l'}">${win ? 'W' : r.dec ? r.dec + 'L' : 'L'}</em></div>
