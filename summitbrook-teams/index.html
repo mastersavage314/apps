@@ -206,7 +206,7 @@ function results(t) {
       if (!g || now < end) continue;
       const home = g.home !== 0;
       out.push({i: +k, g, ms: g.ms, end, home: g.home, opp: g.opp, ac: home ? g.opp : city(t), hc: home ? city(t) : g.opp,
-        as: home ? th : u, hs: home ? u : th, us: u, th, dec, sa: home ? st : su, sh: home ? su : st, shotLbl: 'SOG'});
+        as: home ? th : u, hs: home ? u : th, us: u, th, dec, sa: home ? st : su, sh: home ? su : st, shotLbl: 'SOG', x: (g.tags || []).some(x => /Preseason|NBA Cup Final/.test(x)) ? 1 : 0});
     }
   }
   out.sort((a, b) => a.ms - b.ms);
@@ -268,7 +268,10 @@ const when = g => g.ms && !g.tbd
   : `${g.date ? fmt(Date.parse(g.date + 'T18:00:00Z'), 'UTC', {weekday: 'short', month: 'short', day: 'numeric'}) + ' · ' : ''}Time TBD`;
 function record(t) {
   if (t.cl) { const S = standings(t.cl); const x = S && S.tm[t.code]; if (x) return `${x.w}-${x.l}-${x.otl}-${x.sol}`; }
-  return ''; // pro teams: finals on file start Dec 4, so no season record shown
+  const rs = results(t).filter(r => !r.x); if (!rs.length) return '';
+  let w = 0, l = 0, o = 0;
+  for (const r of rs) { if (r.us > r.th) w++; else if (r.dec && /^(NHL|AHL|ECHL)$/.test(t.lg)) o++; else l++; }
+  return /^(NHL|AHL|ECHL)$/.test(t.lg) ? `${w}-${l}-${o}` : `${w}-${l}`;
 }
 
 /* ---------- score card ---------- */
@@ -387,7 +390,7 @@ function standView(t) {
   return h + `</tbody></table></div><div class="foot">${S.five ? '5-4-3-2-1' : '4-3-2-1-0'} points. Updates on its own as each final comes in.</div>`;
 }
 function statsView(t) {
-  const rs = results(t).filter(r => !r.po), S = t.cl ? standings(t.cl) : null, me = S && S.tm[t.code];
+  const rs = results(t).filter(r => !r.po && !r.x), S = t.cl ? standings(t.cl) : null, me = S && S.tm[t.code];
   if (!rs.length && !me) return `<div class="empty gl">Stats show up once games are final.</div>`;
   const box = (v, l, big) => `<div class="stc gl${big ? ' big' : ''}"><b>${v}</b><span>${l}</span></div>`;
   let h = '';
@@ -402,7 +405,7 @@ function statsView(t) {
     const l10 = rs.slice(-10), big = rs.reduce((b, r) => (r.us - r.th > (b ? b.us - b.th : -1e9) ? r : b), null);
     let ws = 0, best = 0; rs.forEach(r => { ws = r.us > r.th ? ws + 1 : 0; best = Math.max(best, ws); });
     const sh = rs.filter(r => r.sa || r.sh), su = sh.length ? (sh.reduce((s, r) => s + (r.home === 0 ? r.sa : r.sh), 0) / sh.length).toFixed(1) : '', sa = sh.length ? (sh.reduce((s, r) => s + (r.home === 0 ? r.sh : r.sa), 0) / sh.length).toFixed(1) : '';
-    h += `<div class="kicker">Games on file since ${fmt(rs[0].ms, CRT, {month: 'short', day: 'numeric'})}</div><div class="stg">
+    h += `<div class="kicker">Season so far</div><div class="stg">
       ${me ? '' : box(`${w}-${n - w}`, 'Won-lost', 1)}${box(avg('us'), 'Scored / game')}${box(avg('th'), 'Allowed / game')}${box(((rs.reduce((s, r) => s + r.us - r.th, 0)) / n).toFixed(1), 'Margin / game')}
       ${box(wl(hm), 'Home')}${box(wl(aw), 'Away')}${box(wl(l10), 'Last ' + l10.length)}${box(best, 'Best win streak')}
       ${su ? box(su, rs[0].shotLbl + ' for / game') + box(sa, rs[0].shotLbl + ' against / game') : ''}
