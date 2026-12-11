@@ -268,9 +268,7 @@ const when = g => g.ms && !g.tbd
   : `${g.date ? fmt(Date.parse(g.date + 'T18:00:00Z'), 'UTC', {weekday: 'short', month: 'short', day: 'numeric'}) + ' · ' : ''}Time TBD`;
 function record(t) {
   if (t.cl) { const S = standings(t.cl); const x = S && S.tm[t.code]; if (x) return `${x.w}-${x.l}-${x.otl}-${x.sol}`; }
-  const rs = results(t); if (!rs.length) return '';
-  const w = rs.filter(r => r.us > r.th).length, otl = rs.filter(r => r.us < r.th && r.dec).length;
-  return /NHL|AHL|ECHL/.test(t.lg) ? `${w}-${rs.length - w - otl}-${otl}` : `${w}-${rs.length - w}`;
+  return ''; // pro teams: finals on file start Dec 4, so no season record shown
 }
 
 /* ---------- score card ---------- */
