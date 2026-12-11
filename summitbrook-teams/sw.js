@@ -1,5 +1,5 @@
 /* Summitbrook Teams: offline support. Network first, cache as fallback. */
-const CACHE = 'sb-teams-2300fdeee6';
+const CACHE = 'sb-teams-d5398c40b2';
 const CORE = ["./", "./index.html", "./data.json", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/apple-touch-icon.png"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sb-teams-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
