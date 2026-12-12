@@ -491,6 +491,27 @@ function spSched(t, key) {
   }
   return `<div style="margin-top:14px">${h}</div>`;
 }
+function spExtra(t, key) {
+  const H = t.hk || {}, P = H[key + ':poll'], R = H[key + ':roster'];
+  let h = '';
+  if (P) {
+    h += `<div class="kicker" style="margin-top:18px">National poll · ${esc(P.as)}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Team</th><th>Record</th></tr></thead><tbody>`;
+    P.rows.forEach((x, i) => h += `<tr class="${x[2] ? 'me' : ''}"><td>${i + 1}</td><td class="tl">${x[2] ? logo(t, 20) : ''}<span>${esc(x[0])}</span></td><td>${esc(x[1])}</td></tr>`);
+    h += `</tbody></table></div><div class="foot">Our poll, built off the latest real USCHO poll with Naugua and Rawik slotted in.</div>`;
+  }
+  if (R) {
+    const G = {F: 'Forwards', D: 'Defense', G: 'Goalies'};
+    h += `<div class="kicker" style="margin-top:18px">Roster · ${R.length}</div>`;
+    for (const k of 'FDG') {
+      const L = R.filter(r => r[2] === k); if (!L.length) continue;
+      h += `<div class="mon">${G[k]}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Player</th><th>Sh</th><th>Ht</th><th>Wt</th><th>Yr</th><th class="tl">Hometown</th><th class="tl">Last team</th></tr></thead><tbody>`;
+      L.forEach(r => h += `<tr><td>${r[0]}</td><td class="tl"><span>${esc(r[1])}${r[9] === 'N' ? ' 🪶' : r[9] === 'D' ? ' †' : ''}</span></td><td>${r[3]}</td><td>${esc(r[4])}</td><td>${r[5]}</td><td>${r[6]}</td><td class="tl">${esc(r[7])}</td><td class="tl">${esc(r[8])}</td></tr>`);
+      h += `</tbody></table></div>`;
+    }
+    h += `<div class="foot">🪶 Tayanowa Nation · † DSA</div>`;
+  }
+  return h;
+}
 function sport(t, g, x, st, keep) {
   theme(t); clearInterval(tick);
   const who = g === 'Men' ? "Men's" : "Women's";
@@ -500,7 +521,7 @@ function sport(t, g, x, st, keep) {
   <h2><span>${who}</span>${esc(x)}</h2></div>${logo(t, 76)}</div>
   <p><b>1st in the Big Ten</b> · ${esc(msg)}</p>
   <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>
-  ${spSched(t, (g === 'Men' ? 'm/' : 'w/') + slug(x))}`;
+  ${spSched(t, (g === 'Men' ? 'm/' : 'w/') + slug(x))}${spExtra(t, (g === 'Men' ? 'm/' : 'w/') + slug(x))}`;
   if (!keep) window.scrollTo(0, 0);
 }
 function route(keep) {
