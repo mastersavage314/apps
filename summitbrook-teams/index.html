@@ -90,7 +90,7 @@ body.light .cd>div{background:rgba(255,255,255,.55);border-color:rgba(255,255,25
 .seg button.on{background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.12));color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 14px rgba(0,0,0,.25),0 0 18px color-mix(in srgb,var(--ac) 40%,transparent)}
 body.light .seg button.on{background:#fff;box-shadow:0 4px 14px rgba(20,30,50,.15)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.sp{padding:14px 16px;border-radius:16px;font-weight:800;font-size:15px}
+.sp{display:block;padding:14px 16px;border-radius:16px;font-weight:800;font-size:15px;color:inherit;text-decoration:none}
 .sp small{display:block;margin-top:4px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ac)}
 .mon{font-size:12px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--ac);margin:22px 6px 8px;text-shadow:0 0 18px color-mix(in srgb,var(--ac) 50%,transparent)}
 .g{display:flex;align-items:center;gap:12px;padding:12px;border-radius:22px;margin-bottom:8px;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 24px rgba(0,0,0,.18)}
@@ -337,7 +337,7 @@ function team(t, keep) {
 function pane(t) {
   const p = $('#pane');
   if (tab === 'sports') {
-    p.innerHTML = Object.entries(t.progs).map(([k, v]) => `<div class="mon">${k === 'Men' ? "Men's" : "Women's"} · ${v.length} sports</div><div class="sgrid">${v.map(([x, st]) => `<div class="sp gl">${esc(x)}<small>${esc(st)}</small></div>`).join('')}</div>`).join('') + `<div class="foot">Every program is #1 in the Big Ten. Fall sports show their 2026 title, winter sports where they stand now, spring sports their preseason pick.</div>`;
+    p.innerHTML = Object.entries(t.progs).map(([k, v]) => `<div class="mon">${k === 'Men' ? "Men's" : "Women's"} · ${v.length} sports</div><div class="sgrid">${v.map(([x, st]) => `<a class="sp gl press" href="#${t.id}/${k === 'Men' ? 'm' : 'w'}/${slug(x)}">${esc(x)}<small>${esc(st)}</small></a>`).join('')}</div>`).join('') + `<div class="foot">Every program is #1 in the Big Ten. Fall sports show their 2026 title, winter sports where they stand now, spring sports their preseason pick.</div>`;
     return;
   }
   if (tab === 'sched') {
@@ -466,12 +466,29 @@ function statsView(t) {
   return h;
 }
 
+const slug = x => x.toLowerCase().replace(/[^a-z]+/g, '-');
+function sport(t, g, x, st, keep) {
+  theme(t); clearInterval(tick);
+  const who = g === 'Men' ? "Men's" : "Women's";
+  const msg = st === 'Big Ten champs' ? 'Won the 2026 Big Ten title.' : st === 'Preseason #1' ? 'Picked to finish 1st in the Big Ten when the season starts.' : 'Sitting 1st in the Big Ten right now.';
+  $('#app').innerHTML = `<div class="top"><a class="back gl press" href="#${t.id}">‹ Ridgehawks</a></div>
+  <section class="hero gl rise"><i class="orb" style="background:${t.ac}"></i><div class="hrow"><div><span class="lg">NCAA D1 · Big Ten</span>
+  <h2><span>${who}</span>${esc(x)}</h2></div>${logo(t, 76)}</div>
+  <p><b>1st in the Big Ten</b> · ${esc(msg)}</p>
+  <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>
+  <div class="empty gl rise" style="--i:1;margin-top:14px">Schedule and scores coming soon.</div>`;
+  if (!keep) window.scrollTo(0, 0);
+}
 function route(keep) {
   if (!D) return;
-  const id = location.hash.slice(1), t = D.teams.find(x => x.id === id);
+  const [id, gk, sk] = location.hash.slice(1).split('/'), t = D.teams.find(x => x.id === id);
+  if (t && t.progs && gk && sk) {
+    const g = gk === 'm' ? 'Men' : 'Women', hit = (t.progs[g] || []).find(([x]) => slug(x) === sk);
+    if (hit) return sport(t, g, hit[0], hit[1], keep);
+  }
   t ? team(t, keep) : home(keep);
 }
-addEventListener('hashchange', () => { tab = 'sched'; filt = 'up'; stm = 'div'; route(); });
+addEventListener('hashchange', () => { tab = ''; filt = 'up'; stm = 'div'; route(); });
 const revealSig = () => D ? D.teams.map(t => results(t).length).join(',') : '';
 setInterval(() => { RC.at = 0; const s = revealSig(); if (s !== sig) { sig = s; route(true); } }, 20000);
 fetch('data.json', {cache: 'no-cache'}).then(r => r.json()).then(async d => {
