@@ -89,6 +89,8 @@ body.light .cd>div{background:rgba(255,255,255,.55);border-color:rgba(255,255,25
 .seg button{flex:1;font:inherit;font-weight:780;font-size:13.5px;padding:9px 6px;border-radius:999px;border:0;background:transparent;color:var(--mut);transition:all .35s cubic-bezier(.2,.9,.3,1.2);cursor:pointer}
 .seg button.on{background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.12));color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 14px rgba(0,0,0,.25),0 0 18px color-mix(in srgb,var(--ac) 40%,transparent)}
 body.light .seg button.on{background:#fff;box-shadow:0 4px 14px rgba(20,30,50,.15)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sp{padding:14px 16px;border-radius:16px;font-weight:800;font-size:15px}
 .mon{font-size:12px;font-weight:900;letter-spacing:.2em;text-transform:uppercase;color:var(--ac);margin:22px 6px 8px;text-shadow:0 0 18px color-mix(in srgb,var(--ac) 50%,transparent)}
 .g{display:flex;align-items:center;gap:12px;padding:12px;border-radius:22px;margin-bottom:8px;background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 24px rgba(0,0,0,.18)}
 body.light .g{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.45));border-color:rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(20,30,50,.08)}
@@ -316,8 +318,8 @@ function team(t, keep) {
   const nx = nextOf(t), rec = record(t), S = t.cl ? standings(t.cl) : null, me = S && S.tm[t.code];
   const L = t.cl && CL[t.cl], div = L && L.teams[t.code] && L.teams[t.code].div;
   const divRank = me ? S.keys.filter(k => L.teams[k] && L.teams[k].div === div).indexOf(t.code) + 1 : 0;
-  const tabs = [['sched', 'Schedule'], ['res', 'Scores'], ...(S || ESPN[t.lg] || SNAP[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
-  if (!tabs.some(x => x[0] === tab)) tab = 'sched';
+  const tabs = [...(t.progs ? [['sports', 'Sports']] : []), ['sched', 'Schedule'], ['res', 'Scores'], ...(S || ESPN[t.lg] || SNAP[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
+  if (!tabs.some(x => x[0] === tab)) tab = tabs[0][0];
   let h = `<div class="top"><a class="back gl press" href="#">‹ All teams</a></div>
   <section class="hero gl rise"><i class="orb" style="background:${t.ac}"></i><div class="hrow"><div><span class="lg">${esc(t.lg)} · ${esc(t.sport)}</span>
   <h2><span>${esc(city(t))}</span>${esc(t.short)}</h2></div>${logo(t, 76)}</div>
@@ -333,6 +335,10 @@ function team(t, keep) {
 }
 function pane(t) {
   const p = $('#pane');
+  if (tab === 'sports') {
+    p.innerHTML = Object.entries(t.progs).map(([k, v]) => `<div class="mon">${k === 'Men' ? "Men's" : "Women's"} · ${v.length} sports</div><div class="sgrid">${v.map(x => `<div class="sp gl">${esc(x)}</div>`).join('')}</div>`).join('') + `<div class="foot">Every program competes in NCAA Division I.</div>`;
+    return;
+  }
   if (tab === 'sched') {
     if (!t.games.length) { p.innerHTML = `<div class="empty gl">Schedule coming soon. Colors are locked in.</div>`; return; }
     p.innerHTML = `<div class="chips">${[['up', 'Upcoming'], ['all', 'All'], ['home', 'Home'], ['away', 'Away']].map(([k, l]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="list"></div>`;
