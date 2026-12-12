@@ -316,7 +316,7 @@ function team(t, keep) {
   const nx = nextOf(t), rec = record(t), S = t.cl ? standings(t.cl) : null, me = S && S.tm[t.code];
   const L = t.cl && CL[t.cl], div = L && L.teams[t.code] && L.teams[t.code].div;
   const divRank = me ? S.keys.filter(k => L.teams[k] && L.teams[k].div === div).indexOf(t.code) + 1 : 0;
-  const tabs = [['sched', 'Schedule'], ['res', 'Scores'], ...(S || ESPN[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
+  const tabs = [['sched', 'Schedule'], ['res', 'Scores'], ...(S || ESPN[t.lg] || SNAP[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
   if (!tabs.some(x => x[0] === tab)) tab = 'sched';
   let h = `<div class="top"><a class="back gl press" href="#">‹ All teams</a></div>
   <section class="hero gl rise"><i class="orb" style="background:${t.ac}"></i><div class="hrow"><div><span class="lg">${esc(t.lg)} · ${esc(t.sport)}</span>
@@ -379,7 +379,13 @@ function list(t) {
 }
 /* ---------- pro standings: real league tables (ESPN), your team slotted in ---------- */
 const ESPN = {NHL: 'hockey/nhl', NBA: 'basketball/nba', NFL: 'football/nfl'};
-const MYCONF = {NHL: /West/, NBA: /West/, NFL: /National|NFC/};
+const MYCONF = {NHL: /West/, NBA: /West/, NFL: /National|NFC/, AHL: /Pacific/, NLL: /NLL/};
+const ah = (name, gp, w, l, o, so) => ({name, gp, w, l, o, so, pts: 2 * w + o + so});
+const nl = (name, w, l) => ({name, gp: w + l, w, l, o: 0, pts: 0});
+const SNAP = {
+  AHL: {at: Date.UTC(2026, 11, 12, 3, 30), snap: 1, confs: [{name: 'Pacific Division', rows: [ah('Tucson Roadrunners', 24, 16, 4, 4, 0), ah('Calgary Wranglers', 28, 17, 10, 1, 0), ah('Henderson Silver Knights', 24, 16, 7, 0, 1), ah('Coachella Valley Firebirds', 27, 14, 8, 4, 1), ah('Ontario Reign', 26, 14, 10, 2, 0), ah('San Diego Gulls', 26, 13, 9, 4, 0), ah('Abbotsford Canucks', 24, 11, 8, 1, 4), ah('San Jose Barracuda', 26, 12, 14, 0, 0), ah('Colorado Eagles', 25, 9, 11, 4, 1), ah('Bakersfield Condors', 24, 5, 13, 3, 3)]}]},
+  NLL: {at: Date.UTC(2026, 11, 12, 3, 40), snap: 1, confs: [{name: 'NLL', rows: [nl('Halifax Thunderbirds', 2, 0), nl('Las Vegas Desert Dogs', 1, 0), nl('San Diego Seals', 1, 0), nl('Georgia Swarm', 1, 0), nl('Oshawa FireWolves', 1, 0), nl('Vancouver Warriors', 1, 0), nl('Calgary Roughnecks', 0, 1), nl('Rochester Knighthawks', 0, 1), nl('Toronto Rock', 0, 1), nl('Buffalo Bandits', 0, 1), nl('Colorado Mammoth', 0, 1), nl('Saskatchewan Rush', 0, 2)]}]},
+};
 async function espnTable(lg) {
   const key = 'sb-espn-' + lg;
   try {
@@ -397,22 +403,22 @@ async function espnTable(lg) {
   } catch (e) { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } }
 }
 async function proStand(t) {
-  const D = await espnTable(t.lg);
+  const D = SNAP[t.lg] || await espnTable(t.lg); const AH = t.lg === 'AHL';
   if (!D) return `<div class="empty gl">Couldn't reach the ${esc(t.lg)} standings right now. Check your connection and open this tab again.</div>`;
   const rs = results(t).filter(r => !r.po && !r.x);
-  let w = 0, l = 0, o = 0; rs.forEach(r => { if (r.us > r.th) w++; else if (r.dec && t.lg === 'NHL') o++; else if (t.lg === 'NFL' && r.us === r.th) o++; else l++; });
-  const me = {name: t.name, gp: w + l + o, w, l, o, pts: 2 * w + o, me: 1};
+  let w = 0, l = 0, o = 0, so = 0; rs.forEach(r => { if (r.us > r.th) w++; else if (AH && r.dec === 'SO') so++; else if (r.dec && (t.lg === 'NHL' || AH)) o++; else if (t.lg === 'NFL' && r.us === r.th) o++; else l++; });
+  const me = {name: t.name, gp: w + l + o + so, w, l, o, so, pts: 2 * w + o + so, me: 1};
   const conf = D.confs.find(c => MYCONF[t.lg].test(c.name)) || D.confs[0];
-  const pct = x => x.gp ? (t.lg === 'NHL' ? x.pts / (2 * x.gp) : (x.w + x.o / 2) / x.gp) : 0;
-  const rows = conf.rows.concat([me]).sort((a, b) => t.lg === 'NHL' ? (b.pts - a.pts || pct(b) - pct(a) || b.w - a.w) : (pct(b) - pct(a) || b.w - a.w));
+  const pct = x => x.gp ? (t.lg === 'NHL' || AH ? x.pts / (2 * x.gp) : (x.w + x.o / 2) / x.gp) : 0;
+  const rows = conf.rows.concat([me]).sort((a, b) => AH ? (pct(b) - pct(a) || b.pts - a.pts || b.w - a.w) : t.lg === 'NHL' ? (b.pts - a.pts || pct(b) - pct(a) || b.w - a.w) : (pct(b) - pct(a) || b.w - a.w));
   const lead = rows[0], gb = x => (((lead.w - x.w) + (x.l - lead.l)) / 2);
-  const head = t.lg === 'NHL' ? '<th>GP</th><th>W</th><th>L</th><th>OTL</th><th>PTS</th><th>P%</th>' : t.lg === 'NFL' ? '<th>W</th><th>L</th><th>T</th><th>PCT</th>' : '<th>W</th><th>L</th><th>PCT</th><th>GB</th>';
-  const cell = x => t.lg === 'NHL' ? `<td>${x.gp}</td><td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td class="pt">${x.pts}</td><td>${pct(x).toFixed(3).replace(/^0/, '')}</td>`
+  const head = AH ? '<th>GP</th><th>W</th><th>L</th><th>OTL</th><th>SOL</th><th>PTS</th><th>P%</th>' : t.lg === 'NHL' ? '<th>GP</th><th>W</th><th>L</th><th>OTL</th><th>PTS</th><th>P%</th>' : t.lg === 'NFL' ? '<th>W</th><th>L</th><th>T</th><th>PCT</th>' : '<th>W</th><th>L</th><th>PCT</th><th>GB</th>';
+  const cell = x => AH ? `<td>${x.gp}</td><td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td>${x.so}</td><td class="pt">${x.pts}</td><td>${pct(x).toFixed(3).replace(/^0/, '')}</td>` : t.lg === 'NHL' ? `<td>${x.gp}</td><td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td class="pt">${x.pts}</td><td>${pct(x).toFixed(3).replace(/^0/, '')}</td>`
     : t.lg === 'NFL' ? `<td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td class="pt">${pct(x).toFixed(3).replace(/^0/, '')}</td>`
     : `<td>${x.w}</td><td>${x.l}</td><td class="pt">${pct(x).toFixed(3).replace(/^0/, '')}</td><td>${gb(x) > 0 ? gb(x).toFixed(1).replace(/\.0$/, '') : '-'}</td>`;
-  let h = `<div class="kicker">${esc(conf.name)}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Team</th>${head}</tr></thead><tbody>`;
+  let h = `<div class="kicker">${esc(t.lg === 'NLL' ? 'NLL Standings' : conf.name)}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Team</th>${head}</tr></thead><tbody>`;
   rows.forEach((x, i) => h += `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td class="tl">${x.me ? logo(t, 20) : ''}<span>${esc(x.name)}</span></td>${cell(x)}</tr>`);
-  return h + `</tbody></table></div><div class="foot">Real ${esc(t.lg)} records, with the ${esc(t.short)} slotted in. Updated ${new Date(D.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}.</div>`;
+  return h + `</tbody></table></div><div class="foot">Real ${esc(t.lg)} ${D.snap ? 'table from the league site' : 'records'}, with the ${esc(t.short)} slotted in. ${D.snap ? 'As of' : 'Updated'} ${new Date(D.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}.</div>`;
 }
 function standView(t) {
   const S = standings(t.cl), L = CL[t.cl], me = L.teams[t.code];
