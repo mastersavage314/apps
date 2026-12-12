@@ -168,7 +168,7 @@ body.light .stt td{border-top-color:rgba(11,15,20,.06)}
 const CRT = 'America/Anchorage'; // Cordilleran Time (ET-4)
 const ET = 'America/New_York';
 const LEAGUES = ['ncl', 'acl', 'eccl', 'pwcl'];
-let D = null, R = {}, CL = {}, tab = 'sched', filt = 'up', stm = 'div', tick = null, sig = '';
+let D = null, R = {}, CL = {}, tab = '', filt = 'up', stm = 'div', tick = null, sig = '';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = (ms, tz, o) => new Intl.DateTimeFormat('en-US', Object.assign({timeZone: tz}, o)).format(new Date(ms));
