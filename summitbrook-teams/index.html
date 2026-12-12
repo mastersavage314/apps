@@ -379,11 +379,12 @@ function list(t) {
 }
 /* ---------- pro standings: real league tables (ESPN), your team slotted in ---------- */
 const ESPN = {NHL: 'hockey/nhl', NBA: 'basketball/nba', NFL: 'football/nfl'};
-const MYCONF = {NHL: /West/, NBA: /West/, NFL: /National|NFC/, AHL: /Pacific/, NLL: /NLL/};
+const MYCONF = {NHL: /West/, NBA: /West/, NFL: /National|NFC/, AHL: /Pacific/, ECHL: /Mountain/, NLL: /NLL/};
 const ah = (name, gp, w, l, o, so) => ({name, gp, w, l, o, so, pts: 2 * w + o + so});
 const nl = (name, w, l) => ({name, gp: w + l, w, l, o: 0, pts: 0});
 const SNAP = {
   AHL: {at: Date.UTC(2026, 11, 12, 3, 30), snap: 1, confs: [{name: 'Pacific Division', rows: [ah('Tucson Roadrunners', 24, 16, 4, 4, 0), ah('Calgary Wranglers', 28, 17, 10, 1, 0), ah('Henderson Silver Knights', 24, 16, 7, 0, 1), ah('Coachella Valley Firebirds', 27, 14, 8, 4, 1), ah('Ontario Reign', 26, 14, 10, 2, 0), ah('San Diego Gulls', 26, 13, 9, 4, 0), ah('Abbotsford Canucks', 24, 11, 8, 1, 4), ah('San Jose Barracuda', 26, 12, 14, 0, 0), ah('Colorado Eagles', 25, 9, 11, 4, 1), ah('Bakersfield Condors', 24, 5, 13, 3, 3)]}]},
+  ECHL: {at: Date.UTC(2026, 11, 12, 12, 5), snap: 1, src: 'Elite Prospects', confs: [{name: 'Mountain Division', rows: [ah('Allen Americans', 24, 20, 4, 0, 0), ah('Rapid City Rush', 23, 14, 9, 0, 0), ah('Wichita Thunder', 23, 12, 10, 1, 0), ah('Kansas City Mavericks', 23, 12, 11, 0, 0), ah('Idaho Steelheads', 22, 10, 10, 2, 0), ah('New Mexico Goatheads', 23, 6, 12, 5, 0), ah('Tulsa Oilers', 21, 8, 13, 0, 0), ah('Tahoe Knight Monsters', 21, 5, 14, 2, 0)]}]},
   NLL: {at: Date.UTC(2026, 11, 12, 3, 40), snap: 1, confs: [{name: 'NLL', rows: [nl('Halifax Thunderbirds', 2, 0), nl('Las Vegas Desert Dogs', 1, 0), nl('San Diego Seals', 1, 0), nl('Georgia Swarm', 1, 0), nl('Oshawa FireWolves', 1, 0), nl('Vancouver Warriors', 1, 0), nl('Calgary Roughnecks', 0, 1), nl('Rochester Knighthawks', 0, 1), nl('Toronto Rock', 0, 1), nl('Buffalo Bandits', 0, 1), nl('Colorado Mammoth', 0, 1), nl('Saskatchewan Rush', 0, 2)]}]},
 };
 async function espnTable(lg) {
@@ -403,7 +404,7 @@ async function espnTable(lg) {
   } catch (e) { try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; } }
 }
 async function proStand(t) {
-  const D = SNAP[t.lg] || await espnTable(t.lg); const AH = t.lg === 'AHL';
+  const D = SNAP[t.lg] || await espnTable(t.lg); const AH = t.lg === 'AHL' || t.lg === 'ECHL';
   if (!D) return `<div class="empty gl">Couldn't reach the ${esc(t.lg)} standings right now. Check your connection and open this tab again.</div>`;
   const rs = results(t).filter(r => !r.po && !r.x);
   let w = 0, l = 0, o = 0, so = 0; rs.forEach(r => { if (r.us > r.th) w++; else if (AH && r.dec === 'SO') so++; else if (r.dec && (t.lg === 'NHL' || AH)) o++; else if (t.lg === 'NFL' && r.us === r.th) o++; else l++; });
@@ -418,7 +419,7 @@ async function proStand(t) {
     : `<td>${x.w}</td><td>${x.l}</td><td class="pt">${pct(x).toFixed(3).replace(/^0/, '')}</td><td>${gb(x) > 0 ? gb(x).toFixed(1).replace(/\.0$/, '') : '-'}</td>`;
   let h = `<div class="kicker">${esc(t.lg === 'NLL' ? 'NLL Standings' : conf.name)}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Team</th>${head}</tr></thead><tbody>`;
   rows.forEach((x, i) => h += `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}</td><td class="tl">${x.me ? logo(t, 20) : ''}<span>${esc(x.name)}</span></td>${cell(x)}</tr>`);
-  return h + `</tbody></table></div><div class="foot">Real ${esc(t.lg)} ${D.snap ? 'table from the league site' : 'records'}, with the ${esc(t.short)} slotted in. ${D.snap ? 'As of' : 'Updated'} ${new Date(D.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}.</div>`;
+  return h + `</tbody></table></div><div class="foot">Real ${esc(t.lg)} ${D.snap ? 'table from ' + (D.src || 'the league site') : 'records'}, with the ${esc(t.short)} slotted in. ${D.snap ? 'As of' : 'Updated'} ${new Date(D.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}.</div>`;
 }
 function standView(t) {
   const S = standings(t.cl), L = CL[t.cl], me = L.teams[t.code];
