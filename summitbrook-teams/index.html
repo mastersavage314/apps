@@ -273,8 +273,8 @@ function record(t) {
   if (t.cl) { const S = standings(t.cl); const x = S && S.tm[t.code]; if (x) return `${x.w}-${x.l}-${x.otl}-${x.sol}`; }
   const rs = results(t).filter(r => !r.x); if (!rs.length) return '';
   let w = 0, l = 0, o = 0, so = 0;
-  for (const r of rs) { if (r.us > r.th) w++; else if (r.dec === 'SO' && /^(AHL|ECHL)$/.test(t.lg)) so++; else if (r.dec && /^(NHL|AHL|ECHL)$/.test(t.lg)) o++; else l++; }
-  return /^(AHL|ECHL)$/.test(t.lg) ? `${w}-${l}-${o}-${so}` : t.lg === 'NHL' ? `${w}-${l}-${o}` : `${w}-${l}`;
+  for (const r of rs) { if (r.us > r.th) w++; else if (r.dec === 'SO' && /^(AHL|ECHL)$/.test(t.lg)) so++; else if (r.dec && /^(NHL|AHL|ECHL|PWHL)$/.test(t.lg)) o++; else l++; }
+  return /^(AHL|ECHL)$/.test(t.lg) ? `${w}-${l}-${o}-${so}` : /^(NHL|PWHL)$/.test(t.lg) ? `${w}-${l}-${o}` : `${w}-${l}`;
 }
 
 /* ---------- score card ---------- */
