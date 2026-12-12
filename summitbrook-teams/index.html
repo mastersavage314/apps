@@ -491,14 +491,22 @@ function spSched(t, key) {
   }
   return `<div style="margin-top:14px">${h}</div>`;
 }
-function spExtra(t, key) {
+function spExtra(t, key, part) {
   const H = t.hk || {}, P = H[key + ':poll'], R = H[key + ':roster'];
   let h = '';
-  if (P) {
-    h += `<div class="kicker" style="margin-top:18px">National poll · ${esc(P.as)}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Team</th><th>Record</th></tr></thead><tbody>`;
-    P.rows.forEach((x, i) => h += `<tr class="${x[2] ? 'me' : ''}"><td>${i + 1}</td><td class="tl">${x[2] ? logo(t, 20) : ''}<span>${esc(x[0])}</span></td><td>${esc(x[1])}</td></tr>`);
-    h += `</tbody></table></div><div class="foot">Our poll, built off the latest real USCHO poll with Naugua and Rawik slotted in.</div>`;
+  const B = H[key + ':b1g'];
+  if (B) {
+    h += `<div class="kicker" style="margin-top:18px">Big Ten standings · ${esc(B.as)}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Team</th>${B.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+    B.rows.forEach((x, i) => h += `<tr class="${x[x.length - 1] ? 'me' : ''}"><td>${i + 1}</td><td class="tl">${x[x.length - 1] ? logo(t, 20) : ''}<span>${esc(x[0])}</span></td>${x.slice(1, -1).map((c, j) => `<td${B.cols[j] === 'PTS' ? ' class="pt"' : ''}>${esc(c)}</td>`).join('')}</tr>`);
+    h += `</tbody></table></div><div class="foot">${esc(B.foot)}</div>`;
   }
+  if (P) {
+    h += `<div class="kicker" style="margin-top:18px">${esc(P.title || 'National poll')} · ${esc(P.as)}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Team</th>${P.rows[0][1] ? '<th>Record</th>' : ''}</tr></thead><tbody>`;
+    P.rows.forEach((x, i) => h += `<tr class="${x[2] ? 'me' : ''}"><td>${i + 1}</td><td class="tl">${x[2] ? logo(t, 20) : ''}<span>${esc(x[0])}</span></td>${x[1] ? `<td>${esc(x[1])}</td>` : ''}</tr>`);
+    h += `</tbody></table></div><div class="foot">${esc(P.foot || 'Our poll, built off the latest real USCHO poll with Naugua and Rawik slotted in.')}</div>`;
+  }
+  if (part === 'top') return h;
+  h = '';
   if (R) {
     const G = {F: 'Forwards', D: 'Defense', G: 'Goalies'};
     h += `<div class="kicker" style="margin-top:18px">Roster · ${R.length}</div>`;
@@ -521,7 +529,7 @@ function sport(t, g, x, st, keep) {
   <h2><span>${who}</span>${esc(x)}</h2></div>${logo(t, 76)}</div>
   <p><b>1st in the Big Ten</b> · ${esc(msg)}</p>
   <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>
-  ${spSched(t, (g === 'Men' ? 'm/' : 'w/') + slug(x))}${spExtra(t, (g === 'Men' ? 'm/' : 'w/') + slug(x))}`;
+  ${spExtra(t, (g === 'Men' ? 'm/' : 'w/') + slug(x), 'top')}${spSched(t, (g === 'Men' ? 'm/' : 'w/') + slug(x))}${spExtra(t, (g === 'Men' ? 'm/' : 'w/') + slug(x), 'roster')}`;
   if (!keep) window.scrollTo(0, 0);
 }
 function route(keep) {
