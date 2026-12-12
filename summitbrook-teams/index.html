@@ -467,6 +467,30 @@ function statsView(t) {
 }
 
 const slug = x => x.toLowerCase().replace(/[^a-z]+/g, '-');
+function spSched(t, key) {
+  const L = (t.hk || {})[key];
+  if (!L) return `<div class="empty gl rise" style="--i:1;margin-top:14px">Schedule and scores coming soon.</div>`;
+  const now = Date.now(), end = g => g[0] + (g[5] ? 2.8 : 2.5) * 3600e3;
+  const fin = L.filter(g => end(g) < now), w = fin.filter(g => g[3] > g[4]).length, l = fin.filter(g => g[3] < g[4]).length, tt = fin.length - w - l;
+  const nx = L.find(g => end(g) >= now);
+  let h = `<div class="kicker rise" style="--i:1">2026-27 · ${w}-${l}-${tt} (W-L-T)</div>`, mon = '', n = 1;
+  for (const g of L) {
+    const m = fmt(g[0], CRT, {month: 'long', year: 'numeric'});
+    if (m !== mon) { h += `<div class="mon">${m}</div>`; mon = m; }
+    const anim = n++ < 14 ? ` rise" style="--i:${n}` : '';
+    const day = `<div class="d"><small>${fmt(g[0], CRT, {weekday: 'short'})}</small><b>${fmt(g[0], CRT, {day: 'numeric'})}</b></div>`;
+    const o = `<div class="o"><i>${g[1] ? 'vs' : 'at'}</i>${esc(g[2])}</div>`;
+    if (end(g) < now) {
+      const win = g[3] > g[4], a = g[1] ? [g[2], g[4], 'Naugua', g[3]] : ['Naugua', g[3], g[2], g[4]];
+      h += `<div class="g fin${anim}">${day}<div class="m">${o}<div class="sc">${esc(a[0])} <b>${a[1]}</b>, ${esc(a[2])} <b>${a[3]}</b></div>
+        <div class="t">Final${g[5] ? '/' + g[5] : ''} · SOG ${g[1] ? g[7] + '-' + g[6] : g[6] + '-' + g[7]}</div></div><span class="wl ${win ? 'w' : 'l'}">${win ? 'W' : g[3] === g[4] ? 'T' : 'L'}</span></div>`;
+    } else {
+      h += `<div class="g${g === nx ? ' nextg' : ''}${anim}">${day}<div class="m">${o}<div class="t">${tm(g[0], CRT)} Cordilleran · ${tm(g[0], ET)} ET</div>${g[8] ? `<div class="v">${esc(g[8])}</div>` : ''}</div>
+        <span class="ha${g[1] ? ' h' : ''}">${g[1] ? 'HOME' : 'AWAY'}</span></div>`;
+    }
+  }
+  return `<div style="margin-top:14px">${h}</div>`;
+}
 function sport(t, g, x, st, keep) {
   theme(t); clearInterval(tick);
   const who = g === 'Men' ? "Men's" : "Women's";
@@ -476,7 +500,7 @@ function sport(t, g, x, st, keep) {
   <h2><span>${who}</span>${esc(x)}</h2></div>${logo(t, 76)}</div>
   <p><b>1st in the Big Ten</b> · ${esc(msg)}</p>
   <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>
-  <div class="empty gl rise" style="--i:1;margin-top:14px">Schedule and scores coming soon.</div>`;
+  ${spSched(t, (g === 'Men' ? 'm/' : 'w/') + slug(x))}`;
   if (!keep) window.scrollTo(0, 0);
 }
 function route(keep) {
