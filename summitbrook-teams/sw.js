@@ -1,5 +1,5 @@
 /* Summitbrook Teams: offline support. Network first, cache as fallback. */
-const CACHE = 'sb-teams-cb71e1516d';
+const CACHE = 'sb-teams-b4e70579cb';
 const CORE = ["./", "./index.html", "./data.json", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/apple-touch-icon.png", "./static/ncl/fin.txt", "./static/ncl/base.txt", "./static/ncl/teams.json", "./static/ncl/logos.json", "./static/acl/fin.txt", "./static/acl/base.txt", "./static/acl/teams.json", "./static/acl/logos.json", "./static/eccl/fin.txt", "./static/eccl/base.txt", "./static/eccl/teams.json", "./static/eccl/logos.json", "./static/pwcl/fin.txt", "./static/pwcl/base.txt", "./static/pwcl/teams.json", "./static/pwcl/logos.json", "./logos/blizzard.png", "./logos/pallor-wraith.png", "./logos/phantom-wraiths.png", "./logos/silent-wraith.png"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sb-teams-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
