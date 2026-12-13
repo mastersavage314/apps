@@ -65,6 +65,8 @@ body.light .grain{background:radial-gradient(ellipse at top,rgba(255,255,255,.5)
 .next .who{font-size:22px;font-weight:880;letter-spacing:-.02em}
 .next .when{color:var(--mut);font-weight:650;font-size:13.5px;margin-top:4px}
 .live{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:var(--ac);margin-bottom:8px}
+.lvb{font-style:normal;background:#E5383B;color:#fff;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:900;letter-spacing:.1em}
+.lvc.big{display:block;width:auto;margin-top:8px}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ac);animation:pulse 1.8s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 70%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 .cd{display:flex;gap:8px;margin-top:14px}
@@ -184,7 +186,8 @@ const getT = u => fetch(u, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new
 async function loadCL(lg) {
   const [fin, base, teams, logos] = await Promise.all([getT(`static/${lg}/fin.txt`).then(unb64), getT(`static/${lg}/base.txt`).then(unb64),
     getT(`static/${lg}/teams.json`).then(JSON.parse), getT(`static/${lg}/logos.json`).then(JSON.parse).catch(() => ({}))]);
-  CL[lg] = {fin, base, teams, logos};
+  const lv = await getT(`static/${lg}/live.txt`).then(unb64).catch(() => []);
+  CL[lg] = {fin, base, teams, logos, lv};
 }
 
 /* ---------- results: shown only once each game's own clock says it is final ---------- */
@@ -215,6 +218,96 @@ function results(t) {
   out.sort((a, b) => a.ms - b.ms);
   return RC.map[t.id] = out;
 }
+/* ---------- live: every game plays out on the app's own clock (cleek from the Live apps' own events, others from the locked final) ---------- */
+const KIND = {NHL: 'hockey', AHL: 'hockey', ECHL: 'hockey', PWHL: 'hockey', NBA: 'hoops', 'G League': 'hoops', NLL: 'box', NFL: 'football'};
+const PLEN = {hockey: [20, 5], hoops: [12, 5], box: [15, 15], football: [15, 10]};
+const PNAME = {'1': '1st', '2': '2nd', '3': '3rd', '4': '4th', OT: 'OT', SO: 'Shootout'};
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function rng(seed) { let a = 2166136261; for (const c of seed) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
+  return () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+// football points as TDs and field goals
+function fbChunks(n) { const c = [7, 3, 6, 8, 2], best = [[]]; for (let i = 1; i <= n; i++) { let b = null;
+  for (const x of c) if (i >= x && best[i - x] && (!b || best[i - x].length + 1 < b.length)) b = [...best[i - x], x]; best[i] = b; } return best[n] || [n]; }
+const LVC = {};
+function simPlan(t, k) {
+  const key = t.id + ':' + k; if (LVC[key]) return LVC[key];
+  const [u, th, dec, su, st, end] = R[t.id][k], g = t.games[+k], kind = KIND[t.lg];
+  if (!kind || !g || !g.ms) return LVC[key] = null;
+  const r = rng(key), d0 = g.ms + 480000, span = (end - d0) / 60000;
+  const tmpl = {hockey: [36, 18, 18], hoops: [30, 3, 15], box: [30, 3, 15], football: [42, 3, 20]}[kind];
+  const ot = dec === 'OT' || dec === 'SO', extra = !ot ? 0 : kind === 'hockey' ? (dec === 'SO' ? 3 + 8 + 3 + 6 : 3 + 9) : 18;
+  const n = kind === 'hockey' ? 3 : 4, raw = n * tmpl[0] + (n - 2) * tmpl[1] + tmpl[2], f = Math.max(.5, (span - extra) / raw);
+  const seg = []; let m = 0;
+  for (let p = 1; p <= n; p++) { seg.push([String(p), m, m += tmpl[0] * f]);
+    if (p < n) { const half = kind === 'hockey' ? false : p === 2; seg.push([half ? 'HALF' : 'INT', m, m += (half ? tmpl[2] : tmpl[1]) * f]); } }
+  if (ot) { seg.push(['INT', m, m += 3]); if (kind === 'hockey') { seg.push(['OT', m, m += dec === 'SO' ? 8 : 9]); if (dec === 'SO') { seg.push(['INT', m, m += 3]); seg.push(['SO', m, m += 6]); } } else seg.push(['OT', m, m += 15]); }
+  const play = seg.filter(x => /^\d$/.test(x[0])), pT = play.reduce((a, x) => a + x[2] - x[1], 0);
+  const atPlay = q => { let left = q * pT; for (const x of play) { const L = x[2] - x[1]; if (left <= L) return x[1] + left; left -= L; } return play[play.length - 1][2]; };
+  const W = u > th ? 0 : 1, lo = Math.min(u, th);
+  // regulation scores, then what's left goes in OT (or the shootout winner's +1)
+  let ru = u, rt = th, otPts = 0;
+  if (ot) { const tie = kind === 'hoops' ? lo - 4 - Math.floor(r() * 7) : lo; otPts = (W ? th : u) - tie; if (kind === 'hockey' && dec === 'SO') otPts = 0; ru = rt = tie; }
+  const ev = [];  // [minute, side 0 us 1 them, pts]
+  const drop = (side, pts, chunks) => { for (const c of chunks) ev.push([atPlay(r() * .99), side, c]); };
+  const chunk = (side, total) => kind === 'football' ? drop(side, 0, fbChunks(total)) : kind === 'hoops' ? (() => { let left = total; const cs = []; while (left > 0) { const c = Math.min(left, r() < .36 ? 3 : r() < .1 ? 1 : 2); cs.push(c); left -= c; } drop(side, 0, cs); })() : drop(side, 0, Array(total).fill(1));
+  chunk(0, ru); chunk(1, rt);
+  const otSeg = seg.find(x => x[0] === 'OT');
+  if (ot && otSeg) { const side = W, oe = otSeg[1] + (otSeg[2] - otSeg[1]) * (kind === 'hockey' && dec !== 'SO' ? .4 + r() * .5 : 1);
+    if (kind === 'hockey' || kind === 'box') { if (dec !== 'SO') ev.push([oe - .01, side, otPts]); }
+    else { const lose = W ? u : th, a = lose - ru; const cs = kind === 'football' ? fbChunks(otPts) : null;
+      const spread = (sd, tot) => { let left = tot; while (left > 0) { const c = Math.min(left, r() < .4 ? 3 : 2); ev.push([otSeg[1] + r() * (otSeg[2] - otSeg[1] - .5), sd, c]); left -= c; } };
+      if (cs) ev.push([otSeg[1] + (otSeg[2] - otSeg[1]) * (.3 + r() * .6), side, otPts]); else { spread(side, otPts); spread(1 - side, a); } }
+    if (kind === 'hockey' && dec === 'SO') { const so = seg.find(x => x[0] === 'SO'); ev.push([so[2] - .3, side, 1]); }
+  }
+  ev.sort((a, b) => a[0] - b[0]);
+  const fin = ot && (kind === 'hockey' || kind === 'box' || kind === 'football') ? ev[ev.length - 1][0] + .02 : 1e9;
+  return LVC[key] = {d0, end, seg, ev, su, st, kind, pT, atPlay, play, otMin: PLEN[kind][1], fin, dec};
+}
+function playFrac(P, el) { let done = 0; for (const x of P.play) { if (el >= x[2]) done += x[2] - x[1]; else if (el > x[1]) done += el - x[1]; } return done / P.pT; }
+// one place that says what's on the board right now for game index i of team t (null when not live)
+function liveState(t, i, now = Date.now()) {
+  const g = t.games[i]; if (!g || !g.ms) return null;
+  if (t.cl && CL[t.cl] && CL[t.cl].lv) { const x = CL[t.cl].lv.find(v => Math.abs(g.ms + 480000 - v.d) < 4 * 3600e3); return x ? clLive(t, x, now) : null; }
+  if (!R[t.id] || !R[t.id][i]) return null;
+  const P = simPlan(t, i); if (!P || now < P.d0 || now >= P.end) return null;
+  const el = (now - P.d0) / 60000, sg = P.seg.find(v => el >= v[1] && el < v[2]);
+  let us = 0, th = 0; for (const e of P.ev) { if (e[0] > el) break; if (e[1]) th += e[2]; else us += e[2]; }
+  let lbl;
+  if (!sg || el >= P.fin) lbl = 'Final' + (P.dec ? '/' + P.dec : '');
+  else if (sg[0] === 'HALF') lbl = 'Halftime';
+  else if (sg[0] === 'INT') lbl = P.kind === 'hockey' || el > P.play[P.play.length - 1][2] ? 'Intermission' : 'End of ' + ord(+P.seg[P.seg.indexOf(sg) - 1][0]).replace('1st', '1st Q').replace('3rd', '3rd Q');
+  else if (sg[0] === 'SO') lbl = 'Shootout';
+  else { const L = (sg[0] === 'OT' ? P.otMin : PLEN[P.kind][0]) * 60, q = (el - sg[1]) / (sg[2] - sg[1]); lbl = `${PNAME[sg[0]] || sg[0]} · ${mmss(Math.max(0, L * (1 - q)))}`; }
+  let su = 0, st = 0;
+  if (P.su) { const q = Math.min(1, playFrac(P, el)); su = Math.max(us, Math.round(P.su * q)); st = Math.max(th, Math.round(P.st * q)); }
+  const home = g.home !== 0;
+  return {i, g, home: g.home, opp: g.opp, ac: home ? g.opp : city(t), hc: home ? city(t) : g.opp, as: home ? th : us, hs: home ? us : th, sa: P.su ? (home ? st : su) : 0, sh: P.su ? (home ? su : st) : 0, lbl, shotLbl: 'SOG', end: P.end};
+}
+function clLive(t, x, now = Date.now()) {
+  const L = CL[t.cl], el = (now - x.d) / 60000; if (el < 0 || el >= x.n) return null;
+  const sg = x.s.find(v => el >= v[1] && el < v[2]) || x.s[x.s.length - 1];
+  let as = 0, hs = 0, sa = 0, sh = 0; for (const e of x.e) { if (e[0] > el) break; if (e[1]) { hs += e[2]; sh += e[3]; } else { as += e[2]; sa += e[3]; } }
+  let lbl = sg[0] === 'HALF' ? 'Halftime' : /^INT/.test(sg[0]) ? 'Intermission' : PNAME[sg[0]] || sg[0];
+  const bp = x.b[sg[0]]; if (bp) { let c = null; for (const b of bp) { if (b[0] > el) break; c = b; } if (c) lbl += ' · ' + mmss(Math.max(0, c[2] ? c[1] - (el - c[0]) * 60 : c[1])); }
+  const home = x.h === t.code, oc = home ? x.a : x.h, ot = L.teams[oc] || {city: oc, name: oc};
+  const i = t.games.findIndex(g => g.ms && Math.abs(g.ms + 480000 - x.d) < 4 * 3600e3);
+  return {i, key: 'c' + x.d, g: t.games[i], home: home ? 1 : 0, opp: ot.name, oc, lg: t.cl, ac: home ? ot.city : city(t), hc: home ? city(t) : ot.city, as, hs, sa, sh, lbl, shotLbl: 'Shots', end: x.d + x.n * 60000};
+}
+const liveOf = t => {
+  if (t.cl) { const L = CL[t.cl], now = Date.now(); if (!L || !L.lv) return null; const x = L.lv.find(v => now >= v.d && now < v.d + v.n * 60000); return x ? clLive(t, x, now) : null; }
+ for (let i = 0; i < t.games.length; i++) { const g = t.games[i]; if (g.ms && Math.abs(g.ms - Date.now()) < 6 * 3600e3) { const s = liveState(t, i); if (s) return s; } } return null; };
+function liveCard(t, s, big) {
+  const awayMe = s.home === 0;
+  const ln = (nm, sc, me, code) => `<div class="sl${me ? ' me' : ''}">${me ? logo(t, 22) : code ? oppLogo(s.lg, code) : ''}<span class="n">${esc(nm)}</span><b>${sc}</b></div>`;
+  return `<a class="fcard gl press lvc${big ? ' big' : ''}" href="#${t.id}" data-lv="${t.id}:${s.key || s.i}:${big ? 1 : 0}">
+    <div class="fh">${logo(t, 22)}<span>${esc(t.short)}</span><em class="lvb">LIVE</em></div>
+    ${ln(s.ac, s.as, awayMe, awayMe ? '' : s.oc)}${ln(s.hc, s.hs, !awayMe, awayMe ? s.oc : '')}
+    <div class="ff"><span class="live" style="margin:0">${esc(s.lbl)}</span>${s.sa || s.sh ? ` · ${s.shotLbl} ${s.sa}-${s.sh}` : ''}</div></a>`;
+}
+setInterval(() => { let ended = false;
+  $$('[data-lv]').forEach(el => { const [id, i, big] = el.dataset.lv.split(':'), t = D.teams.find(x => x.id === id), x = t && i[0] === 'c' && CL[t.cl] ? CL[t.cl].lv.find(v => 'c' + v.d === i) : null, s = !t ? null : x ? clLive(t, x) : liveState(t, +i);
+    if (!s) { ended = true; return; } const w = document.createElement('div'); w.innerHTML = liveCard(t, s, big === '1'); el.replaceWith(w.firstElementChild); });
+  if (ended) { RC.at = 0; sig = revealSig(); route(true); } }, 5000);
 const resByGame = t => { const m = {}; results(t).forEach(r => { if (r.i >= 0) m[r.i] = r; }); return m; };
 
 /* ---------- standings (cleek leagues), same math as the Live apps ---------- */
@@ -264,7 +357,7 @@ function countdown(el, ms) {
     el.innerHTML = (d ? u(d, 'days') : '') + u(h, 'hrs') + u(String(m).padStart(2, '0'), 'min') + u(String(s).padStart(2, '0'), 'sec'); };
   draw(); tick = setInterval(draw, 1000);
 }
-const upcoming = t => t.games.filter(g => !g.bye && gms(g) + 3 * 3600e3 > Date.now() && !resByGame(t)[t.games.indexOf(g)]);
+const upcoming = t => { const lv = liveOf(t); return t.games.filter(g => !g.bye && gms(g) + 3 * 3600e3 > Date.now() && !resByGame(t)[t.games.indexOf(g)] && !(lv && lv.g === g)); };
 const nextOf = t => upcoming(t)[0] || null;
 const when = g => g.ms && !g.tbd
   ? `${fmt(g.ms, CRT, {weekday: 'short', month: 'short', day: 'numeric'})} · ${tm(g.ms, CRT)} Cordilleran Time · ${tm(g.ms, ET)} ET`
@@ -295,6 +388,8 @@ function home(keep) {
   const n = all[0];
   const lat = D.teams.flatMap(t => results(t).slice(-3).map(r => ({t, r}))).sort((a, b) => b.r.end - a.r.end).slice(0, 10);
   let i = 0, h = `<header class="top rise"><div><small>Summitbrook · Aspenwood · Summitcrest</small><h1>Summitbrook Teams</h1></div></header>`;
+  const lvs = D.teams.map(t => [t, liveOf(t)]).filter(x => x[1]);
+  if (lvs.length) h += `<div class="kicker rise" style="--i:${i++}">Live now</div><div class="scroller rise" style="--i:${i++}">${lvs.map(([t, s]) => liveCard(t, s)).join('')}</div>`;
   if (n) h += `<div class="kicker rise" style="--i:${i++}">Next up</div><a class="next gl press rise" style="--i:${i++};--ac:${n.t.light ? n.t.a2 : n.t.ac}" href="#${n.t.id}">
     <div class="live">${esc(n.t.lg)} · ${esc(n.t.sport)}</div><div class="nxrow">${logo(n.t, 46)}<div><div class="who">${esc(n.t.short)} ${vs(n.g)} ${esc(n.g.opp)}</div><div class="when">${esc(when(n.g))}</div></div></div><div class="cd" id="cd"></div></a>`;
   if (lat.length) h += `<div class="kicker rise" style="--i:${i++}">Latest finals</div><div class="scroller rise" style="--i:${i++}">${lat.map(x => scoreCard(x.t, x.r)).join('')}</div>`;
@@ -307,7 +402,7 @@ function home(keep) {
       <div class="nx"><span>${rec ? `<b class="rec">${rec}</b> · ` : ''}${nx ? `${vs(nx)} ${esc(nx.opp.split(' ').slice(-1)[0])} ${nx.ms && !nx.tbd ? fmt(nx.ms, CRT, {month: 'short', day: 'numeric'}) : 'TBD'}` : t.games.length ? 'Season complete' : 'Schedule coming'}</span>
       <span class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</span></div></a>`;
   }
-  h += `</div><div class="foot">Times in Cordilleran Time and ET. Scores show up once a game is final.</div>`;
+  h += `</div><div class="foot">Times in Cordilleran Time and ET. Games play out live right here, and every final sticks once it's over.</div>`;
   $('#app').innerHTML = h;
   if (n) countdown($('#cd'), n.g.ms);
   if (!keep) window.scrollTo(0, 0);
@@ -326,10 +421,12 @@ function team(t, keep) {
   <h2><span>${esc(city(t))}</span>${esc(t.short)}</h2></div>${logo(t, 76)}</div>
   <p>${me ? `<b>${rec}</b> · ${me.pts} PTS · ${ord(divRank)} in ${esc(div)} · ` : rec ? `<b>${rec}</b> on file · ` : ''}${t.arena ? esc(t.arena) + ' · ' : ''}${t.games.filter(g => !g.bye).length} games</p>
   <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>`;
-  if (nx) h += `<a class="next gl rise" style="--i:1;margin-top:14px"><div class="live">Next game${nx.tags?.length ? ' · ' + esc(nx.tags[0]) : ''}</div><div class="who">${vs(nx)} ${esc(nx.opp)}</div><div class="when">${esc(when(nx))}</div>${nx.venue ? `<div class="when">${esc(nx.venue)}</div>` : ''}${nx.ms && !nx.tbd ? '<div class="cd" id="cd"></div>' : ''}</a>`;
+  const lvNow = liveOf(t);
+  if (lvNow) h += `<div class="kicker rise" style="--i:1">Live now</div>${liveCard(t, lvNow, true)}`;
+  else if (nx) h += `<a class="next gl rise" style="--i:1;margin-top:14px"><div class="live">Next game${nx.tags?.length ? ' · ' + esc(nx.tags[0]) : ''}</div><div class="who">${vs(nx)} ${esc(nx.opp)}</div><div class="when">${esc(when(nx))}</div>${nx.venue ? `<div class="when">${esc(nx.venue)}</div>` : ''}${nx.ms && !nx.tbd ? '<div class="cd" id="cd"></div>' : ''}</a>`;
   h += `<div class="seg gl rise" style="--i:2;margin-top:18px">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="pane"></div>`;
   $('#app').innerHTML = h;
-  if (nx && nx.ms && !nx.tbd) countdown($('#cd'), nx.ms);
+  if (!lvNow && nx && nx.ms && !nx.tbd) countdown($('#cd'), nx.ms);
   $$('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; $$('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); pane(t); });
   pane(t);
   if (!keep) window.scrollTo(0, 0);
@@ -376,6 +473,10 @@ function list(t) {
         <span class="wl ${win ? 'w' : 'l'}">${win ? 'W' : r.dec ? r.dec + 'L' : 'L'}</span></div>`;
       continue;
     }
+    const ls = g.ms && Math.abs(g.ms - now) < 6 * 3600e3 ? liveState(t, i, now) : null;
+    if (ls) { h += `<div class="g nextg${anim}">${day}<div class="m"><div class="o"><i>${vs(g)}</i>${esc(g.opp)}${tags}</div>
+        <div class="sc">${esc(ls.ac)} <b>${ls.as}</b>, ${esc(ls.hc)} <b>${ls.hs}</b></div><div class="t"><span class="live" style="margin:0">${esc(ls.lbl)}</span>${ls.sa || ls.sh ? ` · ${ls.shotLbl} ${ls.sa}-${ls.sh}` : ''}</div></div>
+        <span class="wl lvb">LIVE</span></div>`; continue; }
     const t1 = g.ms && !g.tbd ? `${tm(g.ms, CRT)} Cordilleran · ${tm(g.ms, ET)} ET` : 'Time TBD';
     h += `<div class="g${past ? ' past' : ''}${g === nx ? ' nextg' : ''}${anim}">${day}<div class="m">
       <div class="o"><i>${vs(g)}</i>${esc(g.opp)}${tags}</div>
@@ -563,7 +664,7 @@ function route(keep) {
   t ? team(t, keep) : home(keep);
 }
 addEventListener('hashchange', () => { tab = ''; filt = 'up'; stm = 'div'; route(); });
-const revealSig = () => D ? D.teams.map(t => results(t).length).join(',') : '';
+const revealSig = () => D ? D.teams.map(t => results(t).length + (liveOf(t) ? 'L' : '')).join(',') : '';
 setInterval(() => { RC.at = 0; const s = revealSig(); if (s !== sig) { sig = s; route(true); } }, 20000);
 fetch('data.json', {cache: 'no-cache'}).then(r => r.json()).then(async d => {
   D = d; R = d.x ? await unb64(d.x) : {};
