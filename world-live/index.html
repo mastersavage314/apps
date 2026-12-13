@@ -593,7 +593,7 @@ function table(clubs, docId, zoneFn, opts){
     var f = r.form.split("").map(function(x){ x = x.toUpperCase(); return '<i class="' + (/[WLOT]/.test(x) ? x : "") + '">' + esc(x) + '</i>'; }).join("");
     if (!f) f = '<span style="color:var(--muted)">–</span>';
     h += '<tr class="' + (z.cls || "") + (z.line ? " line-after" : "") + '"><td class="pos">' + (i + 1) + '</td>' +
-      '<td class="l club"><a href="#/club/' + esc(c.id) + '">' + crest(c, 26) + '<span class="nm">' + esc(c.name) + (c.new ? ' <span class="chip plain" style="padding:1px 6px;font-size:10px">New 27-28</span>' : '') + '</span><span class="cd">' + esc(c.code) + '</span></a></td>' +
+      '<td class="l club"><a href="#/club/' + esc(c.id) + '">' + crest(c, 26) + '<span class="nm">' + (FAV_LOCKED.indexOf(c.id) >= 0 ? '<span class="fstar" aria-label="Favorite club">★</span> ' : '') + esc(c.name) + (c.new ? ' <span class="chip plain" style="padding:1px 6px;font-size:10px">New 27-28</span>' : '') + '</span><span class="cd">' + esc(c.code) + '</span></a></td>' +
       '<td>' + r.gp + '</td><td>' + r.w + '</td><td>' + r.l + '</td><td class="hide-s">' + r.otl + '</td><td class="hide-s">' + r.sol + '</td><td>' + r.tie + '</td>' +
       '<td class="hide-s">' + r.pf + '</td><td class="hide-s">' + r.pa + '</td><td>' + (r.diff > 0 ? "+" : "") + r.diff + '</td><td class="pts">' + r.pts + '</td><td class="l hide-s"><span class="form">' + f + '</span></td></tr>';
   });
