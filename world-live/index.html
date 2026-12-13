@@ -633,6 +633,9 @@ function seg(items, cur, base, label){
 
 // ---------- games: fixtures from the schedule, live and finals from the feed ----------
 function allGames(){
+  return allGames0().map(function(g){ g.day = dayOf(g); return g; });
+}
+function allGames0(){
   if (S.ssnGames) return S.ssnGames.filter(function(x){ return byId[x.away] && byId[x.home]; });
   var map = {}, out = [];
   function key(g){ return (g.date || "") + "|" + g.away + "|" + g.home; }
@@ -674,8 +677,24 @@ function formatInTz(date, opts){
   o.timeZone = zone;
   return (o.month || o.day || o.year) ? when.toLocaleString(undefined, o) : when.toLocaleTimeString(undefined, o);
 }
-function today(){
-  var d = new Date();
+// Venue time zones (locked Dec 13): each club's league sets its home venue's clock.
+var VZ = { ntl:[990,"Fātahi time"], tua:[990,"Fātahi time"], eis:[60,"Kaldria Time"], gel:[60,"Aurenza Time"], ijs:[60,"Zeelmark Time"], val:[-60,"Valmora Time"], giv:[240,"Montgivre Time"], cos:[-120,"Costavela Time"], ver:[-480,"Verdessa Time"], qas:[180,"Qasrah Time"] };
+function venueLocal(g){
+  var h = byId[g.home], z = h && VZ[h.lg], t = g.at ? new Date(g.at) : null;
+  if (!z || !t || isNaN(t)) return "";
+  var w = new Date(t.getTime() + z[0] * 60000);
+  return "Local " + w.toLocaleString(undefined, { timeZone:"UTC", weekday:"short", month:"short", day:"numeric" }) + ", " + w.toLocaleTimeString(undefined, { timeZone:"UTC", hour:"numeric", minute:"2-digit" }) + " " + z[1];
+}
+var DAYC = { tz:null, m:{} };
+function dayOf(g){ // the viewer's calendar day for this game's real start instant
+  if (!g.at) return g.date;
+  if (DAYC.tz !== tz){ DAYC.tz = tz; DAYC.m = {}; }
+  var k = g.at; if (DAYC.m[k]) return DAYC.m[k];
+  var d = new Date(g.at); if (isNaN(d)) return g.date;
+  return (DAYC.m[k] = today(d));
+}
+function today(at){
+  var d = at || new Date();
   if (!tz || tz === "local") return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   if (String(tz).indexOf("apo:") === 0){
     var s = new Date(d.getTime() + (parseInt(String(tz).slice(4), 10) || 0) * 60000);
@@ -712,7 +731,8 @@ function matchRow(x){
     var sc = x.state === "pre" ? "" : '<span class="sc' + (lose ? " dim" : "") + '">' + score + "</span>";
     return '<a class="row' + (lose ? " lose" : "") + '" href="#/club/' + esc(c.id) + '"><span class="who">' + star(c) + crest(c, 36) + '<span class="tn">' + esc(c.name) + "<small>" + esc(c.code) + sog + "</small></span></span>" + sc + "</a>";
   }
-  var meta = [];
+  var meta = [], vl = venueLocal(x);
+  if (vl) meta.push(vl);
   if (x.arena) meta.push(x.arena);
   var rd = rdBits(x); if (rd) meta.push(rd);
   return '<div class="match card' + (x.state === "live" ? " is-live" : "") + (isFav(x.away) || isFav(x.home) ? " is-fav" : "") + '"><div class="st">' + st + "<span>" + esc(meta.join(" · ")) + "</span></div>" +
@@ -728,7 +748,7 @@ function matchList(games, groupBy){
     }).join("");
   }
   var byDay = {};
-  games.forEach(function(g){ (byDay[g.date] = byDay[g.date] || []).push(g); });
+  games.forEach(function(g){ var k = g.day || dayOf(g); (byDay[k] = byDay[k] || []).push(g); });
   return Object.keys(byDay).sort().map(function(d){ return '<div class="mgroup"><div class="mhead"><span>' + esc(dayLabel(d, true)) + '</span></div>' + sortGames(byDay[d]).map(matchRow).join("") + '</div>'; }).join("");
 }
 function sortGames(list){ var rank = { live:0, pre:1, final:2 }, fv = function(g){ return isFav(g.away) || isFav(g.home) ? 0 : 1; }; return list.slice().sort(function(a,b){ return (fv(a) - fv(b)) || (rank[a.state] - rank[b.state]) || String(a.at || "").localeCompare(String(b.at || "")); }); }
@@ -823,7 +843,8 @@ function featuredHtml(games){
   var leadH = g.sa != null && g.sh != null && Number(g.sh) > Number(g.sa);
   var bits = [lgName(lgOf(g))];
   if (g.arena) bits.push(g.arena);
-  if (g.date) bits.push(dayLabel(g.date, true));
+  if (g.date) bits.push(dayLabel(g.day || dayOf(g), true));
+  var vl = venueLocal(g); if (vl) bits.push(vl);
   if (g.rd) bits.push(g.rd);
   var status = live ? ('<span class="lb">Live</span> ' + (st === "Live" ? "" : esc(st))) : esc(st);
   return '<section class="jumbo' + (live ? " live" : "") + '"><div class="sweep" aria-hidden="true"></div><div class="jtop"><span class="jk">Featured</span><span class="jst' + (live ? " live" : "") + '">' + status + '</span></div><div class="jmatch">' +
@@ -837,7 +858,7 @@ function viewMatches(lgArg, dayArg){
   setTab("matches");
   if (lgArg) { matchLg = lgArg; ls.set("twl-matchlg", matchLg); }
   var gs = allGames().filter(function(g){ return matchLg === "all" || lgOf(g) === matchLg; });
-  var days = Object.keys(gs.reduce(function(o, g){ o[g.date] = 1; return o; }, {})).sort();
+  var days = Object.keys(gs.reduce(function(o, g){ o[g.day] = 1; return o; }, {})).sort();
   var t = today(), day = dayArg || matchDay;
   if (!day || days.indexOf(day) < 0) day = days.filter(function(d){ return d >= t; })[0] || days[days.length - 1];
   matchDay = day;
@@ -845,7 +866,7 @@ function viewMatches(lgArg, dayArg){
   if (!days.length) h += noGames(matchLg === "tua" ? NO_TUA : SCHED_READY ? "No matches for this league yet." : NO_SCHED);
   else {
     h += '<div class="days" role="group" aria-label="Pick a day">' + days.map(function(d){ return '<a href="#/matches/' + matchLg + '/' + d + '"' + (d === day ? ' aria-current="page"' : '') + '>' + esc(dayLabel(d)) + '</a>'; }).join("") + '</div>';
-    var dayGames = gs.filter(function(g){ return g.date === day; });
+    var dayGames = gs.filter(function(g){ return g.day === day; });
     h += featuredHtml(dayGames);
     h += matchList(dayGames, "league");
   }
@@ -921,9 +942,9 @@ function viewClub(id){
   V.innerHTML = h;
 }
 function trimGames(gs, past, ahead){
-  var t = today(), days = Object.keys(gs.reduce(function(o, g){ o[g.date] = 1; return o; }, {})).sort();
+  var t = today(), days = Object.keys(gs.reduce(function(o, g){ o[g.day] = 1; return o; }, {})).sort();
   var keep = days.filter(function(d){ return d < t; }).slice(-past).concat(days.filter(function(d){ return d >= t; }).slice(0, ahead));
-  return gs.filter(function(g){ return keep.indexOf(g.date) >= 0; });
+  return gs.filter(function(g){ return keep.indexOf(g.day) >= 0; });
 }
 function clubGames(id){
   var gs = allGames().filter(function(g){ return g.away === id || g.home === id; });
@@ -1164,8 +1185,8 @@ function favStrip(){
     var live = mine.filter(function(g){ return g.state === "live"; })[0], last = mine.filter(function(g){ return g.state === "final"; }).slice(-1)[0], next = mine.filter(function(g){ return g.state === "pre"; })[0], line;
     function opp(g){ var o = byId[g.away === id ? g.home : g.away]; return (g.away === id ? "at " : "vs ") + o.code; }
     if (live) line = '<b class="live">' + esc(opp(live)) + ' · ' + live[live.away === id ? "as" : "hs"] + '-' + live[live.away === id ? "hs" : "as"] + '</b>';
-    else if (last && (!next || last.date >= now)) line = esc(opp(last)) + ' · ' + (last[last.away === id ? "as" : "hs"] > last[last.away === id ? "hs" : "as"] ? "W " : last.res === "TIE" ? "T " : "L ") + last[last.away === id ? "as" : "hs"] + '-' + last[last.away === id ? "hs" : "as"];
-    else if (next) line = esc(opp(next)) + ' · ' + esc(dayLabel(next.date));
+    else if (last && (!next || dayOf(last) >= now)) line = esc(opp(last)) + ' · ' + (last[last.away === id ? "as" : "hs"] > last[last.away === id ? "hs" : "as"] ? "W " : last.res === "TIE" ? "T " : "L ") + last[last.away === id ? "as" : "hs"] + '-' + last[last.away === id ? "hs" : "as"];
+    else if (next) line = esc(opp(next)) + ' · ' + esc(dayLabel(next.day || dayOf(next)));
     else line = "";
     return '<a class="favtile" href="#/club/' + esc(id) + '" style="--c1:' + c.c1 + '">' + crest(c, 34) + '<span><b>' + esc(c.name) + '</b><small>' + line + '</small></span></a>';
   }).join("") + '</div></section>';
