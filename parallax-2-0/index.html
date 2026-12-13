@@ -1169,7 +1169,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
         <button type="button" data-scope="all" aria-pressed="true">Everyone</button>
         <button type="button" data-scope="cord" aria-pressed="false">Cordilleran</button>
         <button type="button" data-scope="apo" aria-pressed="false">Apōpō</button>
-        <button type="button" data-scope="tw" aria-pressed="false">Tāhau</button>
+        <button type="button" data-scope="tw" aria-pressed="false">Overseas</button>
         <button type="button" data-scope="earth" aria-pressed="false">Rest of Earth</button>
       </div>
       <div class="row2">
@@ -1361,7 +1361,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
           <button type="button" data-gscope="all" aria-pressed="true">Everyone</button>
           <button type="button" data-gscope="cord" aria-pressed="false">Cordilleran</button>
           <button type="button" data-gscope="apo" aria-pressed="false">Apōpō</button>
-          <button type="button" data-gscope="tw" aria-pressed="false">Tāhau</button>
+          <button type="button" data-gscope="tw" aria-pressed="false">Overseas</button>
           <button type="button" data-gscope="rest" aria-pressed="false">Rest of Gaia</button>
         </div>
         <div class="row2">
@@ -1560,7 +1560,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
       where: 'Home of the Ligue Givre. Valcœur (capital), Portbrise, Sainte-Roche', zone: 'custom:montgivre', std: 240, zc: true }
   ];
 
-  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', high: 'South America and Asia', apo: 'Apōpō', tw: 'Tāhau World' };
+  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', high: 'South America and Asia', apo: 'Apōpō', tw: 'Verdessa, Costavela, Valmora, Kaldria, Aurenza, Zeelmark, Qasrah and Montgivre' };
   var GROUP_ORDER = ['home', 'mine', 'cord', 'high', 'apo', 'tw'];
   var MIN_STD = -720, MAX_STD = 1440, MAX_OWN_ZONES = 200, MAX_OWN_PLACES = 1500;
 
@@ -2211,7 +2211,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     setG('gS', String(ALL.length), 'live', CLOCKS.length + ' built in' + (own ? ', ' + own + ' of your own' : '') + '. Every one ticks on the board below.', '', false);
     // 4. Custom zones
     var ownZ = store.zones.length;
-    setG('gZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran, seven for Apōpō and eight for the Tāhau World countries' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
+    setG('gZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran, seven for Apōpō and one each for Verdessa, Costavela, Valmora, Kaldria, Aurenza, Zeelmark, Qasrah and Montgivre' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
     // 5. Custom locations
     var places = ALL.filter(function (z) { return !z.zc; });
     var onCustom = places.filter(function (z) { return z.glow; }).length;
@@ -2595,7 +2595,8 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
       GROUP_ORDER.forEach(function (g) {
         var list = rows.filter(function (z) { return z.group === g; });
         if (!list.length) { return; }
-        html += bandHead(g === 'cord' || g === 'apo' || g === 'tw' ? 'glow' : '', GROUPS[g], list.length);
+        if (g === 'tw') { list.forEach(function (z) { html += bandHead('glow', z.name, 1); html += rowHTML(z); }); return; }
+        html += bandHead(g === 'cord' || g === 'apo' ? 'glow' : '', GROUPS[g], list.length);
         list.forEach(function (z) { html += rowHTML(z); });
       });
     } else {
@@ -3361,7 +3362,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     { id: 'qasrah', group: 'tw', name: 'Qasrah', where: 'Home of the Qasrah Pro League. Qasrah City (capital), Ras Barid, Marsa Zujaj', zone: 'custom:qasrah', zc: true },
     { id: 'montgivre', group: 'tw', name: 'Montgivre', where: 'Home of the Ligue Givre. Valcœur (capital), Portbrise, Sainte-Roche', zone: 'custom:montgivre', zc: true }
   ];
-  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', world: 'Around Gaia', high: 'South America and Asia', apo: 'Apōpō', tw: 'Tāhau World' };
+  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', world: 'Around Gaia', high: 'South America and Asia', apo: 'Apōpō', tw: 'Verdessa, Costavela, Valmora, Kaldria, Aurenza, Zeelmark, Qasrah and Montgivre' };
   var GROUP_ORDER = ['home', 'mine', 'cord', 'world', 'high', 'apo', 'tw'];
   var MIN_STD = -240, BASE_MAX = 2400, MAX_STD = 3000, MAX_OWN_ZONES = 200, MAX_OWN_PLACES = 1500;
   var PHASES = [
@@ -3764,7 +3765,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
       else if (/^Etc\/ZTC[+-]/.test(hid)) { htext = 'A fixed zone named for its offset. The sign is flipped, like Earth’s Etc zones, so this one is four hours behind ZTC.'; }
       else if (hid === 'America/Summitbrook') { htext = 'The city clock at the zero line, and the one zone for all of Tayanoa. It prints as ' + ab + ' right now.'; }
       else if (/^Pacific\/(Toara|Aratoa|Utaroa|Fatahi|Rainui|Arahiti|Hitira)$/.test(hid)) { htext = 'One of Apōpō’s clocks, written in plain letters like every ID. It prints as ' + ab + '.'; }
-      else if (/^(Pacific\/Planaltao|Atlantic\/Lisport|Atlantic\/Altavera|Arctic\/Kaldvik|Europe\/Valdora|Europe\/Zeelstad|Asia\/Qasrah_City|Indian\/Valcoeur)$/.test(hid)) { htext = 'The clock of one of the Tāhau World countries, written in plain letters like every ID. It prints as ' + ab + '.'; }
+      else if (/^(Pacific\/Planaltao|Atlantic\/Lisport|Atlantic\/Altavera|Arctic\/Kaldvik|Europe\/Valdora|Europe\/Zeelstad|Asia\/Qasrah_City|Indian\/Valcoeur)$/.test(hid)) { htext = 'The clock of ' + ({ 'Pacific/Planaltao': 'Verdessa', 'Atlantic/Lisport': 'Costavela', 'Atlantic/Altavera': 'Valmora', 'Arctic/Kaldvik': 'Kaldria', 'Europe/Valdora': 'Aurenza', 'Europe/Zeelstad': 'Zeelmark', 'Asia/Qasrah_City': 'Qasrah', 'Indian/Valcoeur': 'Montgivre' })[hid] + ', written in plain letters like every ID. It prints as ' + ab + '.'; }
       else if (hid === 'America/Johnston') { htext = 'The city clock for Coastal-Cordilleran Time, one zone for the whole west coast. It prints as ' + ab + ' right now.'; }
       else if (hid === 'America/Ashenix') { htext = 'The one zone for Zubieta, which never changes its clocks. It prints as ' + ab + ' all year.'; }
       else if (hid === 'America/Saskwatoon') { htext = 'The one zone for Grandval, which never changes its clocks. It prints as ' + ab + ' all year.'; }
@@ -3797,7 +3798,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     setG('ggS', String(ALL.length), 'live', CLOCKS.length + ' built in' + (own ? ', ' + own + ' of your own' : '') + '. Every one ticks on the board below.', '', false);
     // 4. Custom zones
     var ownZ = store.zones.length;
-    setG('ggZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran, seven for Apōpō and eight for the Tāhau World countries' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
+    setG('ggZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran, seven for Apōpō and one each for Verdessa, Costavela, Valmora, Kaldria, Aurenza, Zeelmark, Qasrah and Montgivre' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
     // 5. Custom locations
     var places = ALL.filter(function (z) { return !z.zc; });
     var onCustom = places.filter(function (z) { return z.isGlow; }).length;
@@ -3951,7 +3952,8 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
       GROUP_ORDER.forEach(function (g) {
         var list = rows.filter(function (z) { return z.group === g; });
         if (!list.length) { return; }
-        html += '<div class="g-band ' + (g === 'cord' || g === 'apo' || g === 'tw' ? 'rd-2' : 'rd-0') + '"><h2>' + esc(GROUPS[g]) + '</h2><span>' + plural(list.length, 'clock', 'clocks') + '</span></div>';
+        if (g === 'tw') { list.forEach(function (z) { html += '<div class="g-band rd-2"><h2>' + esc(z.name) + '</h2><span>1 clock</span></div>' + rowHTML(z, now); }); return; }
+        html += '<div class="g-band ' + (g === 'cord' || g === 'apo' ? 'rd-2' : 'rd-0') + '"><h2>' + esc(GROUPS[g]) + '</h2><span>' + plural(list.length, 'clock', 'clocks') + '</span></div>';
         list.forEach(function (z) { html += rowHTML(z, now); });
       });
     } else {
