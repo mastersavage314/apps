@@ -213,7 +213,7 @@
   .seg { display: inline-flex; background: var(--track); border-radius: 999px; padding: 3px; }
   .seg button { border: 0; background: transparent; padding: .42rem .7rem; border-radius: 999px; font-weight: 600; font-size: .92rem; cursor: pointer; color: var(--muted); white-space: nowrap; min-height: 2.3rem; }
   .seg button[aria-pressed="true"] { background: linear-gradient(135deg, var(--cl-a), var(--cl-b)); color: #fff; box-shadow: 0 2px 10px rgba(100, 60, 240, .35); }
-  .seg.scope { display: grid; grid-template-columns: repeat(4, auto); }
+  .seg.scope { display: grid; grid-template-columns: repeat(5, auto); }
   .seg.scope button { padding-left: .3rem; padding-right: .3rem; }
   .controls .row2 { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; align-items: center; }
   #q {
@@ -1169,6 +1169,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
         <button type="button" data-scope="all" aria-pressed="true">Everyone</button>
         <button type="button" data-scope="cord" aria-pressed="false">Cordilleran</button>
         <button type="button" data-scope="apo" aria-pressed="false">Apōpō</button>
+        <button type="button" data-scope="tw" aria-pressed="false">Tāhau</button>
         <button type="button" data-scope="earth" aria-pressed="false">Rest of Earth</button>
       </div>
       <div class="row2">
@@ -1360,6 +1361,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
           <button type="button" data-gscope="all" aria-pressed="true">Everyone</button>
           <button type="button" data-gscope="cord" aria-pressed="false">Cordilleran</button>
           <button type="button" data-gscope="apo" aria-pressed="false">Apōpō</button>
+          <button type="button" data-gscope="tw" aria-pressed="false">Tāhau</button>
           <button type="button" data-gscope="rest" aria-pressed="false">Rest of Gaia</button>
         </div>
         <div class="row2">
@@ -1428,7 +1430,15 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     { id: 'fatahi', name: 'Fātahi', std: 990, rule: 'none' },
     { id: 'rainui', name: 'Raʻinui', std: 1020, rule: 'none' },
     { id: 'arahiti', name: 'Arahiti', std: 1050, rule: 'none' },
-    { id: 'hitira', name: 'Hitirā', std: 1080, rule: 'none' }
+    { id: 'hitira', name: 'Hitirā', std: 1080, rule: 'none' },
+    { id: 'verdessa', name: 'Verdessa Time', std: -480, rule: 'none' },
+    { id: 'costavela', name: 'Costavela Time', std: -120, rule: 'none' },
+    { id: 'valmora', name: 'Valmora Time', std: -60, rule: 'none' },
+    { id: 'kaldria', name: 'Kaldria Time', std: 60, rule: 'none' },
+    { id: 'aurenza', name: 'Aurenza Time', std: 60, rule: 'none' },
+    { id: 'zeelmark', name: 'Zeelmark Time', std: 60, rule: 'none' },
+    { id: 'qasrah', name: 'Qasrah Time', std: 180, rule: 'none' },
+    { id: 'montgivre', name: 'Montgivre Time', std: 240, rule: 'none' }
   ];
   var RULE_TEXT = { none: 'no clock changes', on: 'summer time all year', us: 'US daylight saving', eu: 'European summer time' };
 
@@ -1531,11 +1541,27 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     { id: 'half1730', group: 'apo', name: 'Arahiti',
       where: 'The sunrise road, between Raʻinui and Hitirā', zone: 'custom:arahiti', std: 1050, zc: true },
     { id: 'hitira', group: 'apo', name: 'Hitirā',
-      where: 'The east rim: Avanui, Paeraʻi, Vairere', zone: 'custom:hitira', std: 1080, zc: true }
+      where: 'The east rim: Avanui, Paeraʻi, Vairere', zone: 'custom:hitira', std: 1080, zc: true },
+    { id: 'verdessa', group: 'tw', name: 'Verdessa',
+      where: 'Home of the Série Verdessa. Planaltão (capital), Porto Celeste, Vale Dourado', zone: 'custom:verdessa', std: -480, zc: true },
+    { id: 'costavela', group: 'tw', name: 'Costavela',
+      where: 'Home of the Liga Costavela. Lisport (capital), Portamar, Monteverde', zone: 'custom:costavela', std: -120, zc: true },
+    { id: 'valmora', group: 'tw', name: 'Valmora',
+      where: 'Home of the Primera Valmora. Altavera (capital), Puertalba, Valdeluz', zone: 'custom:valmora', std: -60, zc: true },
+    { id: 'kaldria', group: 'tw', name: 'Kaldria',
+      where: 'Home of the Eisliga. Kaldvik (capital), Eldhavn, Varnfjord', zone: 'custom:kaldria', std: 60, zc: true },
+    { id: 'aurenza', group: 'tw', name: 'Aurenza',
+      where: 'Home of the Serie Gelo. Valdora (capital), Brivenza, Marevento', zone: 'custom:aurenza', std: 60, zc: true },
+    { id: 'zeelmark', group: 'tw', name: 'Zeelmark',
+      where: 'Home of the IJsdivisie. Zeelstad (capital), Lumenhoven, Havenmond', zone: 'custom:zeelmark', std: 60, zc: true },
+    { id: 'qasrah', group: 'tw', name: 'Qasrah',
+      where: 'Home of the Qasrah Pro League. Qasrah City (capital), Ras Barid, Marsa Zujaj', zone: 'custom:qasrah', std: 180, zc: true },
+    { id: 'montgivre', group: 'tw', name: 'Montgivre',
+      where: 'Home of the Ligue Givre. Valcœur (capital), Portbrise, Sainte-Roche', zone: 'custom:montgivre', std: 240, zc: true }
   ];
 
-  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', high: 'South America and Asia', apo: 'Apōpō' };
-  var GROUP_ORDER = ['home', 'mine', 'cord', 'high', 'apo'];
+  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', high: 'South America and Asia', apo: 'Apōpō', tw: 'Tāhau World' };
+  var GROUP_ORDER = ['home', 'mine', 'cord', 'high', 'apo', 'tw'];
   var MIN_STD = -720, MAX_STD = 1440, MAX_OWN_ZONES = 200, MAX_OWN_PLACES = 1500;
 
   var state = { scope: 'all', q: '', sort: 'region', h24: false };
@@ -1822,6 +1848,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     return ALL.filter(function (z) {
       if (state.scope === 'cord' && z.group !== 'cord') { return false; }
       if (state.scope === 'apo' && z.group !== 'apo') { return false; }
+      if (state.scope === 'tw' && z.group !== 'tw') { return false; }
       if (state.scope === 'earth' && z.glow) { return false; }
       if (state.q && z.search.indexOf(state.q) === -1) { return false; }
       return true;
@@ -2184,7 +2211,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     setG('gS', String(ALL.length), 'live', CLOCKS.length + ' built in' + (own ? ', ' + own + ' of your own' : '') + '. Every one ticks on the board below.', '', false);
     // 4. Custom zones
     var ownZ = store.zones.length;
-    setG('gZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran and seven for Apōpō' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
+    setG('gZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran, seven for Apōpō and eight for the Tāhau World countries' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
     // 5. Custom locations
     var places = ALL.filter(function (z) { return !z.zc; });
     var onCustom = places.filter(function (z) { return z.glow; }).length;
@@ -2568,7 +2595,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
       GROUP_ORDER.forEach(function (g) {
         var list = rows.filter(function (z) { return z.group === g; });
         if (!list.length) { return; }
-        html += bandHead(g === 'cord' || g === 'apo' ? 'glow' : '', GROUPS[g], list.length);
+        html += bandHead(g === 'cord' || g === 'apo' || g === 'tw' ? 'glow' : '', GROUPS[g], list.length);
         list.forEach(function (z) { html += rowHTML(z); });
       });
     } else {
@@ -3186,7 +3213,15 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     { id: 'fatahi', name: 'Fātahi', std: 2310, rule: 'none' },
     { id: 'rainui', name: 'Raʻinui', std: 2340, rule: 'none' },
     { id: 'arahiti', name: 'Arahiti', std: 2370, rule: 'none' },
-    { id: 'hitira', name: 'Hitirā', std: 2400, rule: 'none' }
+    { id: 'hitira', name: 'Hitirā', std: 2400, rule: 'none' },
+    { id: 'verdessa', name: 'Verdessa Time', std: 120, rule: 'none' },
+    { id: 'costavela', name: 'Costavela Time', std: 600, rule: 'none' },
+    { id: 'valmora', name: 'Valmora Time', std: 720, rule: 'none' },
+    { id: 'kaldria', name: 'Kaldria Time', std: 900, rule: 'none' },
+    { id: 'aurenza', name: 'Aurenza Time', std: 900, rule: 'none' },
+    { id: 'zeelmark', name: 'Zeelmark Time', std: 900, rule: 'none' },
+    { id: 'qasrah', name: 'Qasrah Time', std: 1080, rule: 'none' },
+    { id: 'montgivre', name: 'Montgivre Time', std: 1200, rule: 'none' }
   ];
   var RULE_TEXT = { none: 'no clock changes', on: 'summer time all year', us: 'US daylight saving', eu: 'European summer time', au: 'Australian daylight saving', nz: 'New Zealand daylight saving', cl: 'Chilean summer time' };
 
@@ -3200,20 +3235,20 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
      One zone per set of clock rules: every other Tayanoa town is an alias that points to America/Summitbrook. */
   var HANA_RELEASE = '2026a';
   var HANA_CUSTOM = { cordilleran: 'America/Summitbrook', coastal: 'America/Johnston', toara: 'Pacific/Toara', aratoa: 'Pacific/Aratoa', utaroa: 'Pacific/Utaroa',
-    fatahi: 'Pacific/Fatahi', rainui: 'Pacific/Rainui', arahiti: 'Pacific/Arahiti', hitira: 'Pacific/Hitira' };
+    fatahi: 'Pacific/Fatahi', rainui: 'Pacific/Rainui', arahiti: 'Pacific/Arahiti', hitira: 'Pacific/Hitira', verdessa: 'Pacific/Planaltao', costavela: 'Atlantic/Lisport', valmora: 'Atlantic/Altavera', kaldria: 'Arctic/Kaldvik', aurenza: 'Europe/Valdora', zeelmark: 'Europe/Zeelstad', qasrah: 'Asia/Qasrah_City', montgivre: 'Indian/Valcoeur' };
   // Typed or picked by ID: [ID, zone reference, label]
   var HANA_TYPED = [['Etc/ZTC', 'ztc:0', 'Etc/ZTC'], ['Etc/ZTC+4', 'real:-240:none', 'Etc/ZTC+4'], ['America/Summitbrook', CORD, 'America/Summitbrook'],
     ['America/Johnston', 'custom:coastal', 'America/Johnston'], ['America/Ashenix', 'ztc:0', 'America/Ashenix'], ['America/Portkane', 'ztc:0', 'America/Portkane'], ['America/Saskwatoon', 'ztc:0', 'America/Saskwatoon'], ['America/Northgate', 'ztc:60', 'America/Northgate'], ['America/Glacierpoint', 'ztc:-60', 'America/Glacierpoint'],
     ['Pacific/Toara', 'custom:toara', 'Pacific/Toara'], ['Pacific/Aratoa', 'custom:aratoa', 'Pacific/Aratoa'], ['Pacific/Utaroa', 'custom:utaroa', 'Pacific/Utaroa'],
     ['Pacific/Fatahi', 'custom:fatahi', 'Pacific/Fatahi'], ['Pacific/Rainui', 'custom:rainui', 'Pacific/Rainui'], ['Pacific/Arahiti', 'custom:arahiti', 'Pacific/Arahiti'],
-    ['Pacific/Hitira', 'custom:hitira', 'Pacific/Hitira']];
+    ['Pacific/Hitira', 'custom:hitira', 'Pacific/Hitira'], ['Pacific/Planaltao', 'custom:verdessa', 'Pacific/Planaltao'], ['Atlantic/Lisport', 'custom:costavela', 'Atlantic/Lisport'], ['Atlantic/Altavera', 'custom:valmora', 'Atlantic/Altavera'], ['Arctic/Kaldvik', 'custom:kaldria', 'Arctic/Kaldvik'], ['Europe/Valdora', 'custom:aurenza', 'Europe/Valdora'], ['Europe/Zeelstad', 'custom:zeelmark', 'Europe/Zeelstad'], ['Asia/Qasrah_City', 'custom:qasrah', 'Asia/Qasrah_City'], ['Indian/Valcoeur', 'custom:montgivre', 'Indian/Valcoeur']];
   var HANA_ONLY = {};
   HANA_TYPED.forEach(function (t) { HANA_ONLY[t[0]] = true; });
   var HANA_BY_ID = { burnthills: 'America/New_York', summitbrook: 'America/Summitbrook', cord: 'America/Summitbrook', coast: 'America/Johnston', aridona: 'America/Ashenix',
     bc: 'America/Portkane', saskatchelwyn: 'America/Saskwatoon', yukonaeast: 'America/Northgate', yukonawest: 'America/Glacierpoint', baker: 'Etc/ZTC+4', denver: 'America/Denver', nyc: 'America/New_York', london: 'Europe/London', mumbai: 'Asia/Kolkata',
     kathmandu: 'Asia/Kathmandu', tokyo: 'Asia/Tokyo', kiritimati: 'Pacific/Kiritimati', parinacota: 'America/Santiago', santabarbara: 'America/La_Paz',
     pirquitas: 'America/Argentina/Jujuy', toara: 'Pacific/Toara', aratoa: 'Pacific/Aratoa', utaroa: 'Pacific/Utaroa', fatahi: 'Pacific/Fatahi', rainui: 'Pacific/Rainui',
-    arahiti: 'Pacific/Arahiti', hitira: 'Pacific/Hitira' };
+    arahiti: 'Pacific/Arahiti', hitira: 'Pacific/Hitira', verdessa: 'Pacific/Planaltao', costavela: 'Atlantic/Lisport', valmora: 'Atlantic/Altavera', kaldria: 'Arctic/Kaldvik', aurenza: 'Europe/Valdora', zeelmark: 'Europe/Zeelstad', qasrah: 'Asia/Qasrah_City', montgivre: 'Indian/Valcoeur' };
   var HANA_ALIAS = {};
   (function () {
     var put = function (id, list, alias) { list.forEach(function (k) { HANA_BY_ID[k] = id; if (alias) { HANA_ALIAS[k] = true; } }); };
@@ -3316,10 +3351,18 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     { id: 'fatahi', group: 'apo', name: 'Fātahi', where: 'The capital, on its own half-hour clock', zone: 'custom:fatahi', zc: true },
     { id: 'rainui', group: 'apo', name: 'Raʻinui', where: 'Āteanui, Vaiahi, Hautea', zone: 'custom:rainui', zc: true },
     { id: 'arahiti', group: 'apo', name: 'Arahiti', where: 'The sunrise road, between Raʻinui and Hitirā', zone: 'custom:arahiti', zc: true },
-    { id: 'hitira', group: 'apo', name: 'Hitirā', where: 'The east rim, the first place on Gaia to see each day', zone: 'custom:hitira', zc: true }
+    { id: 'hitira', group: 'apo', name: 'Hitirā', where: 'The east rim, the first place on Gaia to see each day', zone: 'custom:hitira', zc: true },
+    { id: 'verdessa', group: 'tw', name: 'Verdessa', where: 'Home of the Série Verdessa. Planaltão (capital), Porto Celeste, Vale Dourado', zone: 'custom:verdessa', zc: true },
+    { id: 'costavela', group: 'tw', name: 'Costavela', where: 'Home of the Liga Costavela. Lisport (capital), Portamar, Monteverde', zone: 'custom:costavela', zc: true },
+    { id: 'valmora', group: 'tw', name: 'Valmora', where: 'Home of the Primera Valmora. Altavera (capital), Puertalba, Valdeluz', zone: 'custom:valmora', zc: true },
+    { id: 'kaldria', group: 'tw', name: 'Kaldria', where: 'Home of the Eisliga. Kaldvik (capital), Eldhavn, Varnfjord', zone: 'custom:kaldria', zc: true },
+    { id: 'aurenza', group: 'tw', name: 'Aurenza', where: 'Home of the Serie Gelo. Valdora (capital), Brivenza, Marevento', zone: 'custom:aurenza', zc: true },
+    { id: 'zeelmark', group: 'tw', name: 'Zeelmark', where: 'Home of the IJsdivisie. Zeelstad (capital), Lumenhoven, Havenmond', zone: 'custom:zeelmark', zc: true },
+    { id: 'qasrah', group: 'tw', name: 'Qasrah', where: 'Home of the Qasrah Pro League. Qasrah City (capital), Ras Barid, Marsa Zujaj', zone: 'custom:qasrah', zc: true },
+    { id: 'montgivre', group: 'tw', name: 'Montgivre', where: 'Home of the Ligue Givre. Valcœur (capital), Portbrise, Sainte-Roche', zone: 'custom:montgivre', zc: true }
   ];
-  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', world: 'Around Gaia', high: 'South America and Asia', apo: 'Apōpō' };
-  var GROUP_ORDER = ['home', 'mine', 'cord', 'world', 'high', 'apo'];
+  var GROUPS = { home: 'Home', mine: 'Your clocks', cord: 'Cordilleran Region', world: 'Around Gaia', high: 'South America and Asia', apo: 'Apōpō', tw: 'Tāhau World' };
+  var GROUP_ORDER = ['home', 'mine', 'cord', 'world', 'high', 'apo', 'tw'];
   var MIN_STD = -240, BASE_MAX = 2400, MAX_STD = 3000, MAX_OWN_ZONES = 200, MAX_OWN_PLACES = 1500;
   var PHASES = [
     [0, 'Small hours', 'Deep night there. Almost everyone is asleep and the streets are empty.'],
@@ -3481,6 +3524,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     return ALL.filter(function (z) {
       if (state.scope === 'cord' && z.group !== 'cord') { return false; }
       if (state.scope === 'apo' && z.group !== 'apo') { return false; }
+      if (state.scope === 'tw' && z.group !== 'tw') { return false; }
       if (state.scope === 'rest' && z.isGlow) { return false; }
       if (state.q && z.search.indexOf(state.q) === -1) { return false; }
       return true;
@@ -3720,6 +3764,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
       else if (/^Etc\/ZTC[+-]/.test(hid)) { htext = 'A fixed zone named for its offset. The sign is flipped, like Earth’s Etc zones, so this one is four hours behind ZTC.'; }
       else if (hid === 'America/Summitbrook') { htext = 'The city clock at the zero line, and the one zone for all of Tayanoa. It prints as ' + ab + ' right now.'; }
       else if (/^Pacific\/(Toara|Aratoa|Utaroa|Fatahi|Rainui|Arahiti|Hitira)$/.test(hid)) { htext = 'One of Apōpō’s clocks, written in plain letters like every ID. It prints as ' + ab + '.'; }
+      else if (/^(Pacific\/Planaltao|Atlantic\/Lisport|Atlantic\/Altavera|Arctic\/Kaldvik|Europe\/Valdora|Europe\/Zeelstad|Asia\/Qasrah_City|Indian\/Valcoeur)$/.test(hid)) { htext = 'The clock of one of the Tāhau World countries, written in plain letters like every ID. It prints as ' + ab + '.'; }
       else if (hid === 'America/Johnston') { htext = 'The city clock for Coastal-Cordilleran Time, one zone for the whole west coast. It prints as ' + ab + ' right now.'; }
       else if (hid === 'America/Ashenix') { htext = 'The one zone for Zubieta, which never changes its clocks. It prints as ' + ab + ' all year.'; }
       else if (hid === 'America/Saskwatoon') { htext = 'The one zone for Grandval, which never changes its clocks. It prints as ' + ab + ' all year.'; }
@@ -3752,7 +3797,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
     setG('ggS', String(ALL.length), 'live', CLOCKS.length + ' built in' + (own ? ', ' + own + ' of your own' : '') + '. Every one ticks on the board below.', '', false);
     // 4. Custom zones
     var ownZ = store.zones.length;
-    setG('ggZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran and seven for Apōpō' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
+    setG('ggZ', String(RULESETS.length + ownZ), 'rule sets', 'Cordilleran, Coastal-Cordilleran, seven for Apōpō and eight for the Tāhau World countries' + (ownZ ? ', plus ' + ownZ + ' of your own.' : '.'), '', false);
     // 5. Custom locations
     var places = ALL.filter(function (z) { return !z.zc; });
     var onCustom = places.filter(function (z) { return z.isGlow; }).length;
@@ -3906,7 +3951,7 @@ body.is-gaia .spine .now { box-shadow: 0 0 0 3px rgba(255, 92, 203, .55), 0 0 24
       GROUP_ORDER.forEach(function (g) {
         var list = rows.filter(function (z) { return z.group === g; });
         if (!list.length) { return; }
-        html += '<div class="g-band ' + (g === 'cord' || g === 'apo' ? 'rd-2' : 'rd-0') + '"><h2>' + esc(GROUPS[g]) + '</h2><span>' + plural(list.length, 'clock', 'clocks') + '</span></div>';
+        html += '<div class="g-band ' + (g === 'cord' || g === 'apo' || g === 'tw' ? 'rd-2' : 'rd-0') + '"><h2>' + esc(GROUPS[g]) + '</h2><span>' + plural(list.length, 'clock', 'clocks') + '</span></div>';
         list.forEach(function (z) { html += rowHTML(z, now); });
       });
     } else {
