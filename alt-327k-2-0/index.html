@@ -5145,7 +5145,16 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
   'use strict';
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () { /* the page still works online */ });
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        // Look for a newer version every time the app comes back to the front.
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+      }).catch(function () { /* the page still works online */ });
+    });
+    // When a newer version takes over, reload once so the new numbers show right away.
+    var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || reloaded) { hadController = true; return; }
+      reloaded = true; location.reload();
     });
   }
   // The bar takes the color of whatever sits at the top edge of the page: the sky, a card, or the page itself.
