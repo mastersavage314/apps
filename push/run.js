@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import webpush from 'web-push'
-import { bookFromResponse, failureText, saveBody } from './lib/book.js'
+import { bookFromResponse, failureText, saveBody, worthSaving } from './lib/book.js'
 import { describe, describeMlh, describeWorld } from './lib/copy.js'
 import { roster } from './lib/names.js'
 import { diffResults, kickoffsDue, parseMlh } from './lib/mlh.js'
@@ -427,6 +427,8 @@ async function main() {
   try { body = await worker('/book') }
   catch (err) { console.log(`book: read failed, nothing sent this run (${failureText(err).split('\n')[0]})`); return }
   const book = bookFromResponse(body)
+  // The book as read, to tell later whether this run changed anything worth a KV write.
+  const before = JSON.parse(JSON.stringify({ cursor: book.cursor, world: book.world, kickChecked: book.kickChecked }))
   const subs = book.subs
   for (const meta of FEEDS) await processFeed(meta, book, subs)
   const world = await processWorld(book, subs)
@@ -441,7 +443,9 @@ async function main() {
   }
   await processMlh(book, subs)
   const out = saveBody(pending)
-  if (out) {
+  if (out && !worthSaving(pending, before, Date.now())) {
+    console.log('book: nothing new this run, no write')
+  } else if (out) {
     try { await worker('/book', { method: 'PUT', body: out }) }
     catch (err) {
       console.log(`book: write failed, nothing sent this run (${failureText(err).split('\n')[0]}). Cloudflare KV may be at its daily write limit.`)

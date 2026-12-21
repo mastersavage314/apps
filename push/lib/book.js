@@ -64,3 +64,49 @@ export function failureText(err, env = process.env) {
   const stack = err && err.stack ? err.stack : (err && err.message ? err.message : String(err))
   return redact(stack, env)
 }
+
+/*
+ * Cloudflare's free KV allows 1,000 writes a day for the whole account, shared with the Live
+ * Activity server. Every run used to save the book even when nothing had changed (the board
+ * timestamps and kickChecked move every run), about 290 writes a day. A save is worth a write only
+ * when it records an alert, drops a phone, moves a feed, or a board's games changed. Otherwise the
+ * timestamps are refreshed at most every REFRESH_MS, well inside the 3-hour STALE_MS re-baseline.
+ */
+export const REFRESH_MS = 90 * 60 * 1000
+
+function boardOf(raw) {
+  let b = raw
+  if (typeof raw === 'string') {
+    try { b = JSON.parse(raw) } catch { return null }
+  }
+  if (!b || typeof b !== 'object' || Array.isArray(b) || !(Number(b.at) > 0)) return null
+  return { at: Number(b.at), live: b.live && typeof b.live === 'object' ? b.live : {} }
+}
+
+function boardWorthSaving(before, next, now) {
+  const a = boardOf(before)
+  const b = boardOf(next)
+  if (!a || !b) return true
+  if (JSON.stringify(a.live) !== JSON.stringify(b.live)) return true
+  return now - a.at > REFRESH_MS
+}
+
+/** `before` is the book as it was read at the start of the run (cursor, world, kickChecked). */
+export function worthSaving(pending, before, now) {
+  const p = pending && typeof pending === 'object' ? pending : {}
+  if ((Array.isArray(p.sent) && p.sent.length) || (Array.isArray(p.drop) && p.drop.length)) return true
+  const prevCursor = (before && before.cursor) || {}
+  for (const [k, v] of Object.entries(p.cursor || {})) {
+    if (k.endsWith('-board')) {
+      if (boardWorthSaving(prevCursor[k], v, now)) return true
+    } else if (prevCursor[k] !== v) {
+      return true
+    }
+  }
+  if (p.world && boardWorthSaving(before && before.world, p.world, now)) return true
+  if (Number.isFinite(p.kickChecked)) {
+    const k = Number(before && before.kickChecked) || 0
+    if (!k || now - k > REFRESH_MS) return true
+  }
+  return false
+}
