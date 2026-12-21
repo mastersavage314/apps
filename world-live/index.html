@@ -461,7 +461,7 @@ header.top .theme{margin-left:8px}
       </nav>
       <div class="sidecard">
         <span class="eyebrow season-label">2026-27</span>
-        <b>200 clubs</b>
+        <b>360 clubs</b>
         <span>Every overseas league and the Apex League</span>
       </div>
     </aside>
@@ -618,7 +618,8 @@ var V = document.getElementById("view");
 function setTab(t){ document.querySelectorAll("[data-tab]").forEach(function(a){ if (a.getAttribute("data-tab") === t) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); }); }
 
 // ---------- league list (NTL, its second division, then the rest) ----------
-function lgOrder(){ var o = []; D.leagues.forEach(function(L){ o.push(L); if (L.second) o.push(byLg.tua); }); return o; }
+function lgOrder(){ var o = []; D.leagues.forEach(function(L){ o.push(L); if (L.second && byLg[L.second.id || "tua"]) o.push(byLg[L.second.id || "tua"]); }); return o; }
+function isTier2(id){ return !!(byLg[id] && byLg[id].tier2); }
 function lgOf(g){ if (g.lg) return g.lg; var c = byId[g.away]; return c ? c.lg : ""; }
 function lgName(id){ return id === "apex" ? "Apex League" : isCup(id) ? ((cupById(id) || {}).name || "Cup") : (byLg[id] ? byLg[id].name : id); }
 // ---------- domestic cups (Dec 21 2026; Nick: "Add everything that the other soccer leagues have!") ----------
@@ -763,7 +764,7 @@ function matchList(games, groupBy){
 function sortGames(list){ var rank = { live:0, pre:1, final:2 }, fv = function(g){ return isFav(g.away) || isFav(g.home) ? 0 : 1; }; return list.slice().sort(function(a,b){ return (fv(a) - fv(b)) || (rank[a.state] - rank[b.state]) || String(a.at || "").localeCompare(String(b.at || "")); }); }
 function noGames(what){ return '<div class="empty"><h3>No matches yet</h3><p style="margin:0">' + esc(what) + '</p></div>'; }
 var NO_SCHED = "The " + "2026-27 overseas schedules aren’t out yet. Fixtures, live scores and finals land here as soon as they are.";
-var NO_TUA = "Tāhau Tuarua fixtures aren’t out yet. Fixtures, live scores and finals land here as soon as they are.";
+var NO_TUA = "The second divisions start in 2027-28. Fixtures, live scores and finals land here as soon as they are.";
 
 function fxById(id){
   if (!SSN.fx) return null;
@@ -872,7 +873,7 @@ function viewMatches(lgArg, dayArg){
   if (!day || days.indexOf(day) < 0) day = days.filter(function(d){ return d >= t; })[0] || days[days.length - 1];
   matchDay = day;
   var h = '<div class="wrap"><div class="pagehead"><h1>Matches</h1></div>' + (matchLg === "all" ? favStrip() : "") + pills(matchLg, function(id){ return "#/matches/" + id; }, { all:1, apex:1, cups:1 });
-  if (!days.length) h += noGames(matchLg === "tua" ? NO_TUA : SCHED_READY ? "No matches for this league yet." : NO_SCHED);
+  if (!days.length) h += noGames(isTier2(matchLg) ? NO_TUA : SCHED_READY ? "No matches for this league yet." : NO_SCHED);
   else {
     h += '<div class="days" role="group" aria-label="Pick a day">' + days.map(function(d){ return '<a href="#/matches/' + matchLg + '/' + d + '"' + (d === day ? ' aria-current="page"' : '') + '>' + esc(dayLabel(d)) + '</a>'; }).join("") + '</div>';
     var dayGames = gs.filter(function(g){ return g.day === day; });
@@ -893,9 +894,9 @@ function viewLeague(id, sub){
   if (!byLg[id] || id === "ncl") id = ls.get("twl-tablelg") || "ntl";
   if (!byLg[id]) id = "ntl";
   ls.set("twl-tablelg", id);
-  var L = byLg[id], isT = id === "tua", T = isT ? byLg.ntl.second : null; sub = sub || "table";
+  var L = byLg[id], isT = isTier2(id), T = isT ? L : null; sub = sub || "table";
   var h = '<div class="wrap"><div class="pagehead"><h1>Tables</h1></div>' + pills(id, function(x){ return "#/tables/" + x + "/" + sub; }) +
-    '<div class="lhead">' + leagueMark(L, 44) + '<div><h2>' + esc(L.name) + '</h2><p class="eyebrow">' + esc(isT ? "NTL second division" : L.country) + '</p></div></div>' +
+    '<div class="lhead">' + leagueMark(L, 44) + '<div><h2>' + esc(L.name) + '</h2><p class="eyebrow">' + esc(isT ? L.country + " · second division" : L.country) + '</p></div></div>' +
     seg([["table","Table"]].concat(id === "ntl" ? [["ascent","The Ascent"]] : []).concat(cupById("cup-" + id) ? [["cup","Cup"]] : []).concat([["matches","Matches"],["clubs","Clubs"]]), sub, "#/tables/" + id + "/", "League views");
   if (sub === "ascent" && id === "ntl"){
     h += viewAscent();
@@ -903,12 +904,12 @@ function viewLeague(id, sub){
     h += cupBody("cup-" + id);
   } else if (sub === "matches"){
     var gs = allGames().filter(function(g){ return lgOf(g) === id; });
-    h += '<section class="tight">' + (gs.length ? matchList(trimGames(gs, 2, 4), "day") + '<p class="note">Last two and next four matchdays. Every day is on the Matches tab.</p>' : noGames(id === "tua" ? NO_TUA : NO_SCHED)) + '</section>';
+    h += '<section class="tight">' + (gs.length ? matchList(trimGames(gs, 2, 4), "day") + '<p class="note">Last two and next four matchdays. Every day is on the Matches tab.</p>' : noGames(isT ? NO_TUA : NO_SCHED)) + '</section>';
   } else if (sub === "clubs"){
     h += '<section class="tight">' + clubGrid(L.clubs) + '</section>';
   } else if (isT){
-    h += '<section class="tight">' + table(T.clubs, "tua", function(pos){ return { cls: pos <= T.promote ? "z-up" : pos <= T.playoffTo ? "z-po" : "", line: pos === T.playoffTo }; }) +
-      legend([["background:var(--up)", "Promoted"], ["background:var(--po)", "Promotion playoff"]]) + '<p class="note">' + standingNote("tua") + '</p></section>';
+    h += '<section class="tight">' + table(T.clubs, id, function(pos){ return { cls: pos <= T.promote ? "z-up" : pos <= T.playoffTo ? "z-po" : "", line: pos === T.playoffTo }; }) +
+      legend([["background:var(--up)", "Promoted"], ["background:var(--po)", "Promotion playoff"]]) + '<p class="note">' + standingNote(id) + '</p></section>';
   } else {
     var lg = [["background:var(--jade)", "Apex League"]];
     if (L.playoff) lg.push(["", "The Ascent (top " + L.playoff + ")", 1]);
@@ -959,7 +960,7 @@ function trimGames(gs, past, ahead){
 }
 function clubGames(id){
   var gs = allGames().filter(function(g){ return g.away === id || g.home === id; });
-  return gs.length ? matchList(trimGames(gs, 5, 10), "day") : noGames(byId[id] && byId[id].lg === "tua" ? NO_TUA : NO_SCHED);
+  return gs.length ? matchList(trimGames(gs, 5, 10), "day") : noGames(byId[id] && isTier2(byId[id].lg) ? NO_TUA : NO_SCHED);
 }
 
 // ---------- Apex ----------
@@ -1251,7 +1252,13 @@ Promise.all([fetch("static/clubs.json").then(function(r){ return r.json(); }), f
   document.querySelectorAll(".season-label").forEach(function(el){ el.textContent = D.season; });
   D.leagues.forEach(function(L){
     byLg[L.id] = L; L.clubs.forEach(function(c){ c.lg = L.id; byId[c.id] = c; });
-    if (L.second){ byLg.tua = { id:"tua", shield:"pacific", name:L.second.name, short:"TUA", country:L.country, clubs:L.second.clubs }; L.second.clubs.forEach(function(c){ c.lg = "tua"; byId[c.id] = c; }); }
+    // Second divisions (Tāhau Tuarua, and from Dec 21 2026 one for every league): their own table, Promoted places
+    // and promotion playoff, first season 2027-28.
+    if (L.second){ var sid = L.second.id || "tua";
+      byLg[sid] = { id:sid, shield:L.shield, name:L.second.name, short:L.second.short || "TUA", country:L.country, clubs:L.second.clubs,
+                    tier2:L.id, promote:L.second.promote, playoffTo:L.second.playoffTo, mirror:L.second.mirror || "" };
+      if (!VZ[sid] && VZ[L.id]) VZ[sid] = VZ[L.id];
+      L.second.clubs.forEach(function(c){ c.lg = sid; byId[c.id] = c; }); }
   });
   route(false);
   connect();
