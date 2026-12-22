@@ -763,16 +763,7 @@ function vTeam(k,isMine){
   <div><h2>Up next</h2>${next.length?`<div class="list">${next.map(g=>schedRow(g,k)).join('')}</div>`:`<div class="empty">No games left.</div>`}</div></div>
   <h2>Colors</h2><div class="teams">${x.colors.map((h,i)=>`<div class="tt" style="cursor:default"><span class="sw"><i style="background:${esc(h)};width:34px;border-radius:4px"></i></span><span><b>${esc(x.colorNames[i])}</b><small>${esc(h)}</small></span></div>`).join('')}</div>
   <h2>Stat leaders</h2>${leadRows.length?leadRows.map(({tb,rs})=>leadTable(tb,rs)).join(''):`<div class="empty">No ${esc(x.city)} players in the league leader tables yet.</div>`}
-  <h2>Roster</h2>${rosterSec(k)}`;
-}
-function rosterSec(k){
-  if(!S.RO){if(!S.roReq){S.roReq=1;fetch('static/rosters.json').then(r=>r.json()).then(j=>{S.RO=j;render()}).catch(()=>{S.RO={};render()})}return '<p class="sub">Loading the roster…</p>'}
-  const R=S.RO[k];if(!R||!R.g)return '<div class="empty">No roster on file for this team.</div>';
-  const n=R.g.filter(g=>g[0]!=='Injured List').reduce((t,g)=>t+g[1].length,0);
-  return `<p class="sub">${n} players: 96 active plus the 20-man Standby Squad. Game day dresses Lines 1-6, Utility 1-2 and Wardens 1-4. C = captain, A = alternate.</p>`+R.g.map(([title,rows])=>{
-    const w=title==='Wardens';const sb=title==='Standby Squad';const il=title==='Injured List';
-    const head=['#','Player',il?'Spot':sb?'Pos':(w||title==='Utility')?'Depth':'Line',w?'Catches':sb?'Sh/C':'Shoots','Age','Ht','Wt','Hometown','Acquired'];
-    return `<div class="tbl-h">${esc(title)} (${rows.length})</div><div class="scroll"><table class="lead"><thead><tr>${head.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b>${r[9]?` <span class="tag">${esc(r[9])}</span>`:''}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td></tr>`).join('')}</tbody></table></div>`}).join('');
+  <h2>Roster</h2><div class="empty">Rosters are coming soon.</div>`;
 }
 function leadTable(tb,rs){return `<div class="tbl-h">${esc(tb.title)}</div><div class="scroll"><table class="lead"><thead><tr>${tb.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${(rs||tb.rows).map(r=>`<tr>${r.map((c,i)=>`<td>${esc(tb.cols[i]==='Team'?(DISP[c]||c):c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 function vMyTeam(){return vMyTeams();}
