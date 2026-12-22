@@ -975,8 +975,31 @@ function viewClub(id){
     '<div class="fact"><span>Points</span><b>' + me.pts + '</b></div>' +
     '<div class="fact"><span>W-L-OTL-SOL-TIE</span><b>' + [me.w, me.l, me.otl, me.sol, me.tie].join("-") + '</b></div>') +
     '<div class="fact"><span>Arena</span><b class="sm">' + esc(c.arena) + (c.cap ? '<small>' + c.cap.toLocaleString("en-US") + ' seats</small>' : '') + '</b></div>' +
-    '</div></section><section><h2 class="sec">Matches</h2>' + clubGames(id) + '</section>' + foot() + '</div>';
+    '</div></section><section><h2 class="sec">Matches</h2>' + clubGames(id) + '</section>' +
+    (isN ? '' : '<section><h2 class="sec">Roster</h2><div id="club-roster"><p class="note">Loading roster…</p></div></section>') + foot() + '</div>';
   V.innerHTML = h;
+  if (!isN) fillRoster(c);
+}
+var rosterCache = {};
+function fillRoster(c){
+  function draw(data){
+    var el = document.getElementById("club-roster"); if (!el) return;
+    var club = data && data[c.code];
+    if (!club){ el.innerHTML = '<p class="note">Roster coming soon.</p>'; return; }
+    var out = '<p class="note">48 players: six lines of 7 skaters plus six Wardens. C = captain, A = alternate.</p>';
+    club.g.forEach(function(sec){
+      out += '<h3 class="sec">' + esc(sec[0]) + '</h3><div class="tablewrap"><table class="std"><thead><tr><th class="l">#</th><th class="l">Player</th><th class="l">Line / Depth</th><th>Shoots</th><th>Age</th><th>Ht</th><th>Wt</th><th class="l">Hometown</th><th class="l">Acquired</th><th class="l">Contract</th><th>Pro GP</th></tr></thead><tbody>';
+      sec[1].forEach(function(r){
+        out += '<tr><td class="l">' + esc(r[0]) + '</td><td class="l">' + esc(r[1]) + (r[9] ? ' <b>(' + esc(r[9]) + ')</b>' : '') + '</td><td class="l">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td>' + esc(r[5]) + '</td><td>' + esc(r[6]) + '</td><td class="l">' + esc(r[7]) + '</td><td class="l">' + esc(r[8]) + '</td><td class="l">' + esc(r[10]) + '</td><td>' + esc(r[11]) + '</td></tr>';
+      });
+      out += '</tbody></table></div>';
+    });
+    el.innerHTML = out;
+  }
+  if (rosterCache[c.lg]) return draw(rosterCache[c.lg]);
+  fetch("static/rosters/" + c.lg + ".json").then(function(r){ return r.json(); })
+    .then(function(data){ rosterCache[c.lg] = data; draw(data); })
+    .catch(function(){ draw(null); });
 }
 function trimGames(gs, past, ahead){
   var t = today(), days = Object.keys(gs.reduce(function(o, g){ o[g.day] = 1; return o; }, {})).sort();
