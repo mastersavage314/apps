@@ -841,9 +841,15 @@ function vTeam(k,isMine){
   <h2>Roster</h2>${roster(k)}`;
 }
 function vMyTeam(){return vMyTeams();}
-function roster(k){const R=S.ros&&S.ros[k];if(!R)return '<div class="empty">Roster not on file.</div>';
-  const cl=v=>esc(String(v).replace(/\*\*/g,''));
-  return R.map(x=>`<h3 class="tbl-h">${cl(x.h)}</h3>`+(x.rows.length?`<div class="scroll"><table class="stand ros"><thead><tr>${x.cols.map((c,i)=>`<th${i===1?' class="t"':''}>${cl(c)}</th>`).join('')}</tr></thead><tbody>${x.rows.map(r=>`<tr>${r.map((c,i)=>`<td${i===1?' class="t"':''}>${cl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'')+(x.list?`<div class="list">${x.list.map(t=>`<div class="li"><span class="m">${cl(t)}</span></div>`).join('')}</div>`:'')).join('')}
+function roster(k){
+  if(!S.RO)S.RO=S.ros;if(!S.RO)return '<p class="sub">Loading the roster…</p>'
+  const R=S.RO[k];if(!R||!R.g)return '<div class="empty">No roster on file for this team.</div>';
+  const n=R.g.reduce((t,g)=>t+g[1].length,0);
+  return `<p class="sub">${n} players: 64 active plus the 12-woman Standby Squad. C = captain, A = alternate.</p>`+R.g.map(([title,rows])=>{
+    const w=title==='Wardens';const sb=title==='Standby Squad'||title==='Reserves';const il=title==='Injured List';
+    const head=['#','Player',il?'Spot':sb?'Pos':(w||title==='Utility')?'Depth':'Line',w?'Catches':sb?'Sh/C':'Shoots','Age','Ht','Wt','Hometown','Acquired'];
+    return `<div class="tbl-h">${esc(title)} (${rows.length})</div><div class="scroll"><table class="lead"><thead><tr>${head.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td><b>${esc(r[1])}</b>${r[9]?` <span class="tag">${esc(r[9])}</span>`:''}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td>${esc(r[6])}</td><td>${esc(r[7])}</td><td>${esc(r[8])}</td></tr>`).join('')}</tbody></table></div>`}).join('');
+}
 function waitMsg(){return S.db===null?`<div class="empty">Live data needs you signed in to Claude. The schedule still works.</div>`:S.db==='slow'?`<div class="empty">The live data is taking a while. Try reopening the page.</div>`:`<p class="sub">Loading…</p>`}
 
 /* SELF-RUNNING GAMES (Dec 4 2026): each game's locked timeline sits in plan/<date>_<away>_<home>; the page shows
