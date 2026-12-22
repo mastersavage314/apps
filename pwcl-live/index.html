@@ -775,7 +775,7 @@ function vScores(){
 }
 
 function rows(keys,st){st=st||S.stand;return keys.map(k=>Object.assign({k},(st&&st.teams[k])||{gp:0,w:0,l:0,otl:0,sol:0,pts:0,rw:0,diff:0,strk:'',lr:99}))
-  .sort((a,b)=>(b.pts-a.pts)||(b.rw-a.rw)||(b.w-a.w)||(a.gp-b.gp))}
+  .sort(PLN.byRank(keys,(st&&st.teams)||{},(st&&st.h2h)||[]))}
 function poSet(div){return new Set(rows(Object.keys(S.teams).filter(k=>S.teams[k].div===div)).slice(0,C.po).map(r=>r.k))}
 function clinchSet(div){if(!S.stand)return new Set();const keys=Object.keys(S.teams).filter(k=>S.teams[k].div===div),tot={};(S.sched0||[]).forEach(g=>{tot[g[2]]=(tot[g[2]]||0)+1;tot[g[3]]=(tot[g[3]]||0)+1});const ppg=C.lg==='PWCL'?5:4,r=rows(keys),left=x=>Math.max(0,(tot[x.k]||0)-x.gp),best=x=>x.pts+ppg*left(x);if(r.every(x=>!left(x)))return poSet(div);return new Set(r.filter(a=>a.gp&&r.filter(b=>b.k!==a.k&&best(b)>=a.pts).length<C.po).map(a=>a.k))}
 function table(list,mark){
@@ -790,7 +790,7 @@ function vStandings(){
   const all=Object.keys(S.teams),conf=c=>all.filter(k=>S.teams[k].conf===c);
   if(S.stMode!=='league')S.stMode='div';
   const body=S.stMode==='league'?table(rows(all),true):`<div class="grid2">${['Sierra','Laurel'].map(c=>`<div><div class="tbl-h">${c} Conference${c==='Sierra'?' (West)':' (East)'}</div>${table(rows(conf(c)),true)}</div>`).join('')}</div>`;
-  return `<h1>Standings</h1><p class="sub">${esc(S.stand.title)}. Ordered by points (5-4-3-2-1-0: RW 5, OTW 4, SOW 3, OTL 2, SOL 1, RL 0); ties go to regulation wins, then total wins. P% = PTS / (5×GP). <i class="po">x</i> = clinched a playoff spot: the top ${C.po} in each conference make the ${esc(C.cup)} playoffs.</p>
+  return `<h1>Standings</h1><p class="sub">${esc(S.stand.title)}. Ordered by points (5-4-3-2-1-0: RW 5, OTW 4, SOW 3, OTL 2, SOL 1, RL 0); ties go to regulation wins, regulation + OT wins, total wins, head to head, then goal difference. P% = PTS / (5×GP). <i class="po">x</i> = clinched a playoff spot: the top ${C.po} in each conference make the ${esc(C.cup)} playoffs.</p>
   <div class="bar">${[['div','Conference'],['league','League']].map(([m,l])=>`<button class="${S.stMode===m?'on':''}" data-st="${m}">${l}</button>`).join('')}</div>${body}`;
 }
 
@@ -871,17 +871,29 @@ const PLN={
    const miss=Math.max(0,ss.reduce((x,y)=>x+y[s],0)-G.filter(g=>g[2]===s).length);((B.mi||[])[s]||[]).slice(0,miss).forEach(j=>{arr[j]=(arr[j]||0)+1});return arr});
   return {k:B.k,d:B.d,a:B.a,h:B.h,at:PLN.iso(now),fin:0,dec:'',per,ps,ss,g:G,b:BR,sg,w:B.w}},
  dlong(d){const x=new Date(d+'T12:00:00Z'),o=k=>x.toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},k));return `${o({weekday:'short'})} ${o({month:'short'})} ${x.getUTCDate()}, ${x.getUTCFullYear()}`},
+ // Regulation + OT wins, worked out of the points (5-4-3-2-1-0): what's left after RW, OTL and SOL is 4 per OT win and 3 per shootout win.
+ row(t){const n=Math.max(0,t.w-t.rw),ot=t.pts-5*t.rw-2*t.otl-t.sol-3*n;return t.rw+Math.max(0,Math.min(n,ot))},
+ // PWCL order: points, regulation wins, regulation + OT wins, total wins, head to head (share of points in the games among the tied teams), goal difference.
+ byRank(keys,tm,games){
+  const Z={gp:0,w:0,otl:0,sol:0,pts:0,rw:0,diff:0},of=k=>tm[k]||Z,sig=k=>{const t=of(k);return [t.pts,t.rw,PLN.row(t),t.w].join()},grp={},h={};
+  keys.forEach(k=>{const s=sig(k);(grp[s]=grp[s]||[]).push(k)});
+  Object.values(grp).forEach(g=>{if(g.length<2)return;const m={};g.forEach(k=>{m[k]=[0,0]});
+   games.forEach(f=>{if(!m[f.away]||!m[f.home])return;const aw=f.as>f.hs,W=m[aw?f.away:f.home],L=m[aw?f.home:f.away];
+    W[0]+=f.dec==='OT'?4:f.dec==='SO'?3:5;L[0]+=f.dec==='OT'?2:f.dec==='SO'?1:0;W[1]++;L[1]++});
+   if(g.every(k=>m[k][1]))g.forEach(k=>{h[k]=m[k][0]/m[k][1]})});
+  return (x,y)=>{const i=x.k||x,j=y.k||y,a=of(i),b=of(j);
+   return (b.pts-a.pts)||(b.rw-a.rw)||(PLN.row(b)-PLN.row(a))||(b.w-a.w)||((h[j]||0)-(h[i]||0))||(b.diff-a.diff)||(a.gp-b.gp)}},
  stand(base,fins,all,ncl){ // fins: revealed finals after base.thru, oldest first; all: every planned game by date
   if(!base||!base.teams||!fins.length)return base;const tm=JSON.parse(JSON.stringify(base.teams));
   const st=(t,p)=>{const m=new RegExp('^'+p+'(\\d+)$').exec(t.strk||'');t.strk=p+(m?+m[1]+1:1)};
   const up=(k,win,dec,df)=>{const t=tm[k];if(!t)return;t.gp++;t.diff+=df;
    if(win){t.w++;t.pts+=dec==='OT'?4:dec==='SO'?3:5;if(!dec)t.rw++;st(t,'W')}else if(dec){if(dec==='OT')t.otl++;else t.sol++;t.pts+=dec==='OT'?2:1;st(t,'OT')}else{t.l++;st(t,'L')}};
   fins.forEach(f=>{const aw=f.as>f.hs;up(f.away,aw,f.dec||'',f.as-f.hs);up(f.home,!aw,f.dec||'',f.hs-f.as)});
-  const P=t=>t.gp?t.pts/(5*t.gp):0;
-  Object.keys(tm).sort((x,y)=>{const a=tm[x],b=tm[y];return ncl?(b.pts-a.pts)||(a.gp-b.gp)||(b.rw-a.rw)||(b.w-a.w):(b.pts-a.pts)||(b.rw-a.rw)||(b.w-a.w)||(a.gp-b.gp)}).forEach((k,i)=>{tm[k].lr=i+1});
+  const h2h=fins.map(f=>({away:f.away,home:f.home,as:f.as,hs:f.hs,dec:f.dec||''}));
+  Object.keys(tm).sort(PLN.byRank(Object.keys(tm),tm,h2h)).forEach((k,i)=>{tm[k].lr=i+1});
   const last=fins[fins.length-1].date,n=fins.filter(f=>f.date===last).length,tot=(all[last]||0);
   const pre=String(base.title||'Standings').split(', after')[0];
-  return Object.assign({},base,{teams:tm,title:n>=tot?`${pre}, after ${PLN.dlong(last)}`:`${pre}, through ${n} of ${tot} finals on ${PLN.dlong(last)}`})},
+  return Object.assign({},base,{teams:tm,h2h,title:n>=tot?`${pre}, after ${PLN.dlong(last)}`:`${pre}, through ${n} of ${tot} finals on ${PLN.dlong(last)}`})},
  thru(b){if(b&&b.thru)return b.thru;const m=/after \w+ (\w+) (\d+), (\d{4})/.exec((b&&b.title)||'');if(!m)return '';const d=new Date(`${m[1]} ${m[2]}, ${m[3]} 12:00 UTC`);return isNaN(d)?'':d.toISOString().slice(0,10)}
 };
 
