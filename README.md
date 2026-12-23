@@ -13,6 +13,8 @@ The two apps link to each other: every clock in Parallax 2.0 has an Altitude lin
 
 **Altitime** (`/duo/`) is both apps in one install: altitude and time in one. Each app runs in its own frame and switching just shows the other one, already loaded and at the same place, so it works the same on every phone, iPhone included, where two separate Home Screen apps cannot open each other.
 
+**3D Peaks** (in ALT 327K 2.0, so in Altitime too) shows the 14 real 8,000 m mountains and the 14 Roken 9,000 m mountains as true-scale 3D models: `alt-327k-2-0/peaks3d.js` plus one height grid per mountain and one ground photo per real mountain in `alt-327k-2-0/peaks/`. Nothing loads until 3D Peaks opens. `#peak=k2` in the address opens one directly. The 8,000 m shapes are Copernicus GLO-30 elevation data under Sentinel-2 satellite photos, with the smoothed-off summits raised to their official heights. Each Roken is its real twin's ground and photo, raised to its canon height (real height + 1,100 m). The files are built by `tools/peaks/` in the altitime repo. Credits: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; contains modified Copernicus Sentinel data 2022, 2023 and 2025.
+
 Parallax 2.0's time globe draws the Cordilleran Region from the Cordilleran Region map (`cord.json`), with pins where the picked clock and you really are. Places come from that map, the board's own list, the IANA tz `zone.tab`, and GeoNames (`coords.json`, CC BY 4.0, loaded only when a typed town needs it).
 
 The folders are named after the apps. The old `/high-noon/` and `/thin-air/` links redirect to the new ones.

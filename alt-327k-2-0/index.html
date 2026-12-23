@@ -1105,6 +1105,7 @@ button:not(:disabled):active, .cvx-tile:active, .cvx-pre button:active, .cvx-pai
         <p class="pwhere" id="pWhere"></p>
         <p class="pnote" id="pNote"></p>
         <p class="pxl" hidden><a class="xlink" id="pTime" href="../parallax-2-0/" target="_blank" rel="noopener" data-keep><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="pTimeT">Local time in Parallax</span></a></p>
+        <p class="pxl" hidden><button type="button" class="xlink" id="p3d" data-keep><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20l7-13 4 7 3-5 6 11z"/></svg><span id="p3dT">See it in 3D</span></button></p>
       </div>
       <div class="psteps">
         <button type="button" class="pstep" id="pDown"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M5 13l7 7 7-7"/></svg></i><em>Lower</em><b></b><small></small></button>
@@ -3641,7 +3642,7 @@ button:not(:disabled):active, .cvx-tile:active, .cvx-pre button:active, .cvx-pai
     deck.insertBefore(zc, deck.firstChild); deck.appendChild(zm);
     kids.forEach(function (k) { (k.classList.contains('feel') || k.classList.contains('gauges') || k.id === 'fine' || k.classList.contains('fine') ? zm : zc).appendChild(k); });
     var tools = tkEl('div', 'tk-tools'); tools.setAttribute('role', 'toolbar'); tools.setAttribute('aria-label', 'Tools');
-    [['atlas', '🗺', 'Atlas'], ['places', '📍', 'My places'], ['convert', '⇄', 'Convert'], ['bio', '🫁', 'Bio Lab'], ['sports', '🏅', 'Sports Lab'],
+    [['peaks', '🏔', '3D Peaks'], ['atlas', '🗺', 'Atlas'], ['places', '📍', 'My places'], ['convert', '⇄', 'Convert'], ['bio', '🫁', 'Bio Lab'], ['sports', '🏅', 'Sports Lab'],
       ['acc', '⛰', 'Acclimatize'], ['alti', '🛰', 'Altimeter'], ['look', '🎛', 'Look & Sound'], ['about', 'ℹ', 'About']].forEach(function (t) {
       var b = tkEl('button'); b.type = 'button'; b.setAttribute('data-tool', t[0]);
       b.innerHTML = '<i aria-hidden="true">' + t[1] + '</i>' + t[2];
@@ -3651,7 +3652,7 @@ button:not(:disabled):active, .cvx-tile:active, .cvx-pre button:active, .cvx-pai
     tools.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-tool]'); if (!b) return;
       var t = b.getAttribute('data-tool');
-      ({ atlas: openAtlas, places: openPlaces, convert: openConvert, bio: openBio, sports: openSports, acc: openAcc, alti: openAlti, look: openLook, about: openAbout })[t]();
+      ({ peaks: function () { openPeaks(); }, atlas: openAtlas, places: openPlaces, convert: openConvert, bio: openBio, sports: openSports, acc: openAcc, alti: openAlti, look: openLook, about: openAbout })[t]();
     });
     var br = tkEl('div', 'tk-browse');
     br.innerHTML = '<div class="tk-step"><b>Browse by kind</b><button type="button" id="tkKPrev" aria-label="Previous kind">&lsaquo;</button><span id="tkKName" role="status"></span><button type="button" id="tkKNext" aria-label="Next kind">&rsaquo;</button></div>';
@@ -4371,10 +4372,32 @@ button:not(:disabled):active, .cvx-tile:active, .cvx-pre button:active, .cvx-pai
   }
 
   /* ----- About ----- */
+  /* ----- 3D Peaks: the 14 real 8,000 m peaks and the 14 Roken 9,000 m peaks. Its code and mountains load only when it opens. ----- */
+  var P3_IDS = { 'mount everest': 'everest', 'k2': 'k2', 'kangchenjunga': 'kangchenjunga', 'lhotse': 'lhotse', 'makalu': 'makalu', 'cho oyu': 'cho-oyu', 'dhaulagiri': 'dhaulagiri', 'manaslu': 'manaslu',
+    'nanga parbat': 'nanga-parbat', 'annapurna': 'annapurna', 'gasherbrum i': 'gasherbrum-1', 'broad peak': 'broad-peak', 'gasherbrum ii': 'gasherbrum-2', 'shishapangma': 'shishapangma', 'mount tayanroken': 'tayanroken' };
+  var p3Load = null, p3Turn = 0, p3Want = '';
+  function openPeaks(id) {
+    p3Want = id;   // the window keeps the first function it was given, so the pick is read when it opens
+    openSheet('peaks', '3D Peaks', function (body, s) {
+      var turn = ++p3Turn;
+      s.onClose = function () { p3Turn++; if (window.PEAKS3D) window.PEAKS3D.close(); };
+      body.innerHTML = '<p class="tk-lede">Loading the mountains\u2026</p>';
+      if (!p3Load) p3Load = window.PEAKS3D ? Promise.resolve() : new Promise(function (ok, no) {
+        var t = document.createElement('script'); t.src = './peaks3d.js'; t.onload = ok; t.onerror = function () { t.remove(); p3Load = null; no(); }; document.head.appendChild(t);
+      });
+      p3Load.then(function () {
+        if (turn !== p3Turn) return;
+        body.textContent = '';
+        window.PEAKS3D.build(body, { planet: function () { return PLANET; }, stand: function (ft, name) { closeAll(); flyTo(ft, name); window.scrollTo({ top: 0, behavior: 'auto' }); } }, p3Want);
+        window.setTimeout(window.PEAKS3D.keep, 4000);
+      }).catch(function () { if (turn === p3Turn) body.innerHTML = '<p class="tk-lede">The 3D mountains are not saved on this device yet. Connect once to see them.</p>'; });
+    });
+  }
   function openAbout() {
     openSheet('about', 'About', function (body) {
       body.innerHTML = '<p class="tk-lede">ALT 327K 2.0 is an altitude sandbox for Earth and Gaia, from the deepest sea floor to 62 miles up, with every settlement on the board stacked at its height.</p>' +
         '<div class="tk-h3" style="margin-top:0">What is in the toolbar</div><dl class="tk-kv">' +
+        '<dt>3D Peaks</dt><dd>The fourteen real 8,000 m peaks and the fourteen Roken 9,000 m peaks as 3D models you can turn.</dd>' +
         '<dt>Atlas</dt><dd>Every place with its picture. Search, filter, favorite, open big, and stand there.</dd>' +
         '<dt>My places</dt><dd>Add real or made-up places with an elevation, a note and a picture. Export and import them as a file.</dd>' +
         '<dt>Convert</dt><dd>Elevations in any unit, exact conversions of huge numbers, and Earth to Gaia heights.</dd>' +
@@ -4411,7 +4434,8 @@ button:not(:disabled):active, .cvx-tile:active, .cvx-pre button:active, .cvx-pai
   }
   function lastPart(where) { var w = String(where || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); return w.length ? w[w.length - 1] : ''; }
   function paintXlink(s) {
-    var nav = $('nxSib'), a = $('pTime');
+    var nav = $('nxSib'), a = $('pTime'), p3 = $('p3d'), pk = s && !s.custom ? (P3_IDS || {})[s.n.toLowerCase()] : '';
+    if (p3) { p3.parentNode.hidden = !pk; p3.setAttribute('data-peak', pk || ''); if (pk) $('p3dT').textContent = 'See ' + s.n + ' in 3D'; }
     var real = !!s && s.kind !== 'l' && s.kind !== 'd' && !(s.custom && s.tag === 'Fictional');
     var q = real ? (s.where && lastPart(s.where) !== s.n ? s.n + ', ' + lastPart(s.where) : s.n) : '';
     if (nav) nav.href = sibHref(q);
@@ -4429,6 +4453,7 @@ button:not(:disabled):active, .cvx-tile:active, .cvx-pre button:active, .cvx-pai
   }
   function openFromHash() {
     var h = readHash();
+    if (h.peak) { openPeaks(h.peak); return; }
     if (!h.go) return;
     if ((h.planet === 'earth' || h.planet === 'gaia') && h.planet !== PLANET) setPlanet(h.planet, false);
     var name = String(h.go).slice(0, 120), tries = [name], c = name.indexOf(',');
@@ -4441,6 +4466,7 @@ button:not(:disabled):active, .cvx-tile:active, .cvx-pre button:active, .cvx-pai
     $('pFind').value = '';
     $('pMsg').textContent = 'Parallax sent \u201C' + name + '\u201D, but that place is not on this list yet.';
   }
+  $('p3d').addEventListener('click', function () { openPeaks(this.getAttribute('data-peak')); });
   openFromHash();
   window.addEventListener('hashchange', openFromHash);
 
@@ -4780,7 +4806,7 @@ var NZ = 'float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.545
     var nxAlt = $('nxAlt');
     function frame(t) {
       requestAnimationFrame(frame);
-      if (!S.vis || document.hidden) return;
+      if (!S.vis || document.hidden || (SHEETS.peaks && !SHEETS.peaks.root.hidden)) return;   // rest while 3D Peaks is open
       var dt = Math.min(.05, (t - S.last) / 1000 || .016); S.last = t; U.time.value = t / 1000;
       if (lastPlanet !== PLANET) { setPlanetLook(); builtMarks = ''; }
       if (builtMarks !== PLANET + '|' + state.unit) rebuildMarkers();
