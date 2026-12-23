@@ -1,7 +1,7 @@
 /* ULL Live: offline support. Newest copy when online, the saved copy when not. sync.py gives CACHE a new name on
    every change, so installed copies load the new version by themselves. */
-const CACHE = 'ull-live-3219d535db', FONTS = 'ull-fonts-1';
-const CORE = ['./', './index.html', './teams.json', './players.json', './games.txt', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
+const CACHE = 'ull-live-7183b7cf96', FONTS = 'ull-fonts-1';
+const CORE = ['./', './index.html', './teams.json', './players.json', './draft.json', './games.txt', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
