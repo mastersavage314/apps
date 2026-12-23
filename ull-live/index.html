@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ULL Live</title>
-<meta name="claude:search" content="League app for the United Lacrosse League, a 20-team blitz lacrosse league. Put any team's forward line, transition pair, defense pair and goaltender on a turf rink, browse team pages in team colors with each team's own crest, follow the 2026-27 season day by day, watch games live with a running clock, score and shots on goal, check every final and arena, see the standings and each team's schedule and record, search all 1,040 players, star your teams and read the rules. Liquid Glass look: clear, bright-edged glass panels and floating bars over a glowing night sky, with a green turf rink and team-colored glass, like a pro league scores app.">
+<meta name="claude:search" content="League app for the United Lacrosse League, a 20-team blitz lacrosse league. Put any team's forward line, transition pair, defense pair and goaltender on a turf rink, browse team pages in team colors with each team's own crest, follow the 2026-27 season day by day, watch games live with a running clock, score, shots on goal, power plays, penalty kills and goal scorers, see season stats for every player, check every final and arena, see the standings and each team's schedule and record, search all 1,040 players, star your teams and read the rules. Liquid Glass look: clear, bright-edged glass panels and floating bars over a glowing night sky, with a green turf rink and team-colored glass, like a pro league scores app.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--ULLWEB--><meta name="description" content="Live scores, standings, schedule, teams and rosters for the United Lacrosse League, the 20-team blitz lacrosse league.">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -154,6 +154,19 @@ th{color:var(--mut);font-weight:600;font-size:14px}
 @keyframes lv{50%{opacity:.25}}
 .hit{animation:hit 1.8s ease-out}
 @keyframes hit{0%{color:#fff;transform:scale(1.35);text-shadow:0 0 22px var(--volt)}25%{color:var(--volt)}100%{transform:none}}
+/* power plays, goal scorers, player numbers */
+.game small.pw{color:var(--volt);font-weight:700}.game small.pw.pk{color:#FF9DB0}.game small.pw:empty{display:none}
+.boxed{list-style:none;margin:8px 0 2px;padding:10px 14px;border-radius:16px;background:rgba(5,8,28,.42);font-size:15px;line-height:1.35}.boxed[hidden]{display:none}
+.boxed li{display:flex;gap:10px;justify-content:space-between;padding:3px 0}.boxed li.hd{font:800 19px/1.2 var(--fd);color:var(--volt)}.boxed span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}.boxed li.even{color:var(--mut)}
+.log{margin-top:4px}.log h4{font:700 19px/1.2 var(--fd);margin:14px 0 4px}.log ul{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.35}
+.log li{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}.log li>span:first-child{color:var(--mut)}.log li small{margin-top:1px}.log li em{font-style:normal;font-weight:700;color:var(--volt);margin-left:6px}.log li strong{font:800 19px/1.2 var(--fd);white-space:nowrap}
+.who{display:inline;background:none!important;box-shadow:none!important;border-radius:4px;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;text-align:left}.who:hover{text-decoration:underline}
+.pl small.num{color:var(--ink)}
+.ptab .w{color:var(--volt);font-weight:700}@media(max-width:560px){.dh h2{font-size:24px}}
+.ptab{overflow-x:auto;margin-top:6px}.ptab table{font-size:15px}.ptab th,.ptab td{padding:9px 6px;white-space:nowrap}.ptab td:first-child{white-space:normal;min-width:130px}.ptab th button{background:none;box-shadow:none;min-height:36px;padding:0 2px;font:inherit;border-radius:6px}.ptab th button.on{color:var(--volt)}
+.tops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}.tops section{padding:14px 16px;border-radius:22px}.tops h3{font-size:19px;color:var(--mut)}.tops ol{list-style:none;margin:6px 0 0;padding:0}.tops li{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px;line-height:1.2}.tops li b{margin-left:auto;font:900 italic 24px/1 var(--fd);color:var(--volt)}
+@media(max-width:1000px){.tops{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.tops{grid-template-columns:minmax(0,1fr)}.log li{grid-template-columns:70px minmax(0,1fr) auto}}
+.line{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:10px 6px;padding:16px 20px 0;text-align:center}.line b{display:block;font:900 italic 30px/1.05 var(--fd);color:var(--volt)}.line span{font-size:14px;color:var(--mut)}
 h2.on{margin-top:18px}.mylive{margin-top:16px}
 /* season */
 .days{display:grid;grid-template-columns:auto minmax(0,340px) auto;gap:8px;justify-content:start}
@@ -162,7 +175,7 @@ h2.on{margin-top:18px}.mylive{margin-top:16px}
 .game a{color:inherit;text-decoration:none}.game a:hover{text-decoration:underline}
 .game small,.trow small.rec{display:block;font:500 14px/1.3 var(--ft);font-variant-numeric:tabular-nums}.game small{color:var(--mut)}
 .game p{margin-top:6px}
-.sog{white-space:nowrap;margin-left:8px}.sog.up{color:var(--volt);font-weight:700}.sch small{display:block;font-size:14px;color:var(--mut);white-space:nowrap}.sch .ven{white-space:normal}
+.sog{white-space:nowrap;margin-left:8px}.sog.up{color:var(--volt);font-weight:700}.sch small{display:block;font-size:14px;color:var(--mut);white-space:nowrap}.sch .ven{white-space:normal}.sch small.pw{color:var(--volt);font-weight:700}.sch small.pw.pk{color:#FF9DB0}
 .season{padding:20px;border-radius:26px;margin-top:20px}
 .season h2{margin:0 0 10px}
 .nums{display:flex;flex-wrap:wrap;gap:8px 36px;margin-bottom:12px}.nums b{display:block;font:900 italic 38px/1.05 var(--fd);color:var(--volt);font-variant-numeric:tabular-nums}
@@ -298,7 +311,7 @@ button:active,.back:active{transform:scale(.96)}.tok:active{transform:translate(
 {
 /* Data: teams.json (20), players.json (1,040), games.json (the locked 2026-27 schedule, 840 games, all with finals; one stays hidden until its game's last horn).
    A game record: {"start":"2027-01-09T00:00:00Z","end":"2027-01-09T03:00:00Z","away":"<team id>","home":"<team id>","venue":"","as":0,"hs":0,"dec":"REG","sa":0,"sh":0}
-   dec is REG, OT or SO. sa and sh are shots on goal, away and home; they tick up while it's live. Add "po":true to a playoff game so it stays out of the standings.
+   dec is REG, OT or SO. sa and sh are shots on goal, away and home; they tick up while it's live. Names, penalties and player stats aren't in the file: sheet() works them out. Add "po":true to a playoff game so it stays out of the standings.
    Leave as/hs out until a result is set. A game with a result plays out live from its start time (see flow below) and the final counts at the last horn. */
 /* Standings points, winner then loser (Nick's league sheet, Dec 22 2026) */
 const PTS={REG:[6,1],OT:[5,3],SO:[4,2]};
@@ -309,7 +322,7 @@ const POS={F:'Forward',T:'Transition',D:'Defense',G:'Goaltender'};
 const UNIT={F:['Forward line',8],T:['Transition pair',6],D:['Defense pair',6],G:['Goaltender',4]};
 const HEAD={F:'Forwards',T:'Transition',D:'Defense',G:'Goaltenders'};
 const HAND={L:'Left',R:'Right'},CAP={C:'Captain',A:'Alternate captain'};
-let teams=[],players=[],games=[],tm={};
+let teams=[],players=[],games=[],tm={},squad={};
 let fav=ls.get('ull-my');if(!Array.isArray(fav))fav=['summitbrook-tempest'];
 let boardTeam=ls.get('ull-board'),shift={F:1,T:1,D:1,G:1};
 let f={q:'',team:'',pos:'',hand:'',sort:'team',n:60};
@@ -358,7 +371,21 @@ const opts=(a,v)=>a.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selected':'
 const teamOpts=v=>['Western','Eastern'].map(c=>`<optgroup label="${c}">${opts(conf(c).map(t=>[t.id,t.name]),v)}</optgroup>`).join('');
 const board=(id,pick)=>`<div class="board" data-board="${esc(id)}"><div><div id="turf">${rink(id)}</div><p class="cap">Seven runners and a goaltender. The rink, nets and creases are to scale. Where each player stands is only for show.</p></div><div class="ctl">${pick?`<label><span class="fl" style="display:block">Team on the turf</span><select id="boardTeam">${teamOpts(id)}</select></label>`:''}${segs()}${pick?`<a class="back" href="#team-${esc(id)}" id="boardLink">Open the full roster</a>`:''}</div></div>`;
 
-const plRow=(p,ctx)=>{const t=tm[p.team];return `<button class="pl" data-p="${players.indexOf(p)}"><i style="color:${glow(t)}">${p.num}</i><b>${esc(p.name)}${p.cap?`<u title="${CAP[p.cap]}">${esc(p.cap)}</u>`:''}<small${ctx?' class="of"':''}>${ctx?`${crest(t,22)}${esc(t.name)}, ${POS[p.pos].toLowerCase()}`:esc(p.home)}</small></b><span class="w">${ctx?esc(p.home):'From '+esc(p.path)}</span><span class="w">${HAND[p.hand]}</span><span class="w">Age ${p.age}</span><span class="w">${esc(p.ht)}</span><span class="w">${p.wt} lb</span><span class="m">${esc(p.ht)}, ${p.wt} lb<br>${HAND[p.hand]}, age ${p.age}</span></button>`};
+/* A player's season so far */
+const pts=x=>x.g+x.a,svp=x=>pct3(x.sa-x.ga,x.sa);
+const short=p=>{const x=numbers(p);return !x.gp?'':p.pos==='G'?`${svp(x)} save percentage, ${x.sa-x.ga} saves`:`${x.g} G, ${x.a} A, ${pts(x)} PTS`};
+const COLS={P:[['gp','GP','Games',x=>x.gp],['g','G','Goals',x=>x.g],['a','A','Assists',x=>x.a],['pts','PTS','Points',pts],['s','SOG','Shots on goal',x=>x.s],['sp','S%','Shooting percentage',x=>rate(x.g,x.s),x=>pct1(x.g,x.s)],['pp','PPG','Power-play goals',x=>x.pp],['sh','SHG','Short-handed goals',x=>x.sh],['pim','PIM','Penalty minutes',x=>x.pim]],
+ G:[['gp','GP','Games',x=>x.gp],['sv','SV%','Save percentage',x=>rate(x.sa-x.ga,x.sa),svp],['gaa','GAA','Goals against per 80 minutes',x=>rate(x.ga*4*PER,x.sec,100),x=>gaa(x)],['svs','SV','Saves',x=>x.sa-x.ga],['sa','SA','Shots against',x=>x.sa],['ga','GA','Goals against',x=>x.ga],['pim','PIM','Penalty minutes',x=>x.pim]]};
+const colsOf=p=>COLS[p.pos==='G'?'G':'P'],show=(c,x)=>(c[4]||c[3])(x);
+const statLine=p=>{const x=numbers(p);return x.gp?`<div class="line">${colsOf(p).map(c=>`<div><b>${show(c,x)}</b><span title="${c[2]}">${c[1]}</span></div>`).join('')}</div>`:''};
+let ptSort='pts';
+const statRow=(p,C)=>{const x=numbers(p);return `<tr><td>${whoBtn(p)}</td>${C.map(c=>`<td${c[0]===ptSort?' class="w"':''}>${show(c,x)}</td>`).join('')}</tr>`};
+const statTables=id=>{const r=roster(id);if(!stat(id).gp)return '';const s=COLS.P.find(c=>c[0]===ptSort)||COLS.P[3],a=r.filter(p=>p.pos!=='G').sort((x,y)=>s[3](numbers(y))-s[3](numbers(x))||pts(numbers(y))-pts(numbers(x))||numbers(y).g-numbers(x).g||x.num-y.num),gk=r.filter(p=>p.pos==='G'),hd=(C,b)=>`<thead><tr><th>Player</th>${C.map(c=>`<th title="${c[2]}">${b?`<button data-pt="${c[0]}" class="${c[0]===s[0]?'on':''}" aria-pressed="${c[0]===s[0]}" aria-label="Sort by ${c[2].toLowerCase()}">${c[1]}</button>`:c[1]}</th>`).join('')}</tr></thead>`,rows=v=>v.map(p=>statRow(p,COLS.P)).join('');
+ return `<h2>Player stats</h2><div class="ptab glass roster"><table>${hd(COLS.P,1)}<tbody>${rows(a.slice(0,ptAll?99:10))}</tbody></table></div><div class="acts"><button id="ptAll">${ptAll?'Show the top 10':`Show all ${a.length} runners`}</button></div><div class="ptab glass roster" style="margin-top:14px"><table>${hd(COLS.G)}<tbody>${gk.map(p=>statRow(p,COLS.G)).join('')}</tbody></table></div><p class="cap">Finished games only. Tap a heading to sort, or a name for the player's card. All 52 play every game, and the four goaltenders take a period each.</p>`};
+let ptAll=false;
+const LEADS=[['Points',pts],['Goals',x=>x.g],['Assists',x=>x.a],['Save percentage',x=>rate(x.sa-x.ga,x.sa),svp]];
+const leaders=()=>{if(!tally(1e9)||!summed.size)return '';return `<div class="tops">${LEADS.map(([n,f,s])=>{const a=players.filter(p=>(p.pos==='G')===!!s&&numbers(p).gp).sort((p,q)=>f(numbers(q))-f(numbers(p))||numbers(p).gp-numbers(q).gp||p.name.localeCompare(q.name)).slice(0,5);return `<section class="glass"><h3>${n}</h3><ol>${a.map(p=>`<li>${crest(tm[p.team],24)}${whoBtn(p)}<b>${(s||f)(numbers(p))}</b></li>`).join('')}</ol></section>`}).join('')}</div>`};
+const plRow=(p,ctx)=>{const t=tm[p.team];return `<button class="pl" data-p="${players.indexOf(p)}"><i style="color:${glow(t)}">${p.num}</i><b>${esc(p.name)}${p.cap?`<u title="${CAP[p.cap]}">${esc(p.cap)}</u>`:''}<small${ctx?' class="of"':''}>${ctx?`${crest(t,22)}${esc(t.name)}, ${POS[p.pos].toLowerCase()}`:esc(p.home)}</small>${short(p)?`<small class="num">${short(p)}</small>`:''}</b><span class="w">${ctx?esc(p.home):'From '+esc(p.path)}</span><span class="w">${HAND[p.hand]}</span><span class="w">Age ${p.age}</span><span class="w">${esc(p.ht)}</span><span class="w">${p.wt} lb</span><span class="m">${esc(p.ht)}, ${p.wt} lb<br>${HAND[p.hand]}, age ${p.age}</span></button>`};
 
 /* games */
 const ET='America/New_York',CT='America/Anchorage';
@@ -407,22 +434,87 @@ const flow=g=>{const key=[g.away,g.home,g.start,g.as,g.hs,g.dec,g.sa,g.sh].join(
    for(let tries=0;;tries++){const a=[],c=[0,0];let win=-1;for(let r=0;win<0&&r<12;r++)for(const q of [0,1]){const hit=R()<.38;a.push({side:q,hit});c[q]+=hit;const left=[q?2-r:3-r-1,2-r].map(v=>Math.max(0,v));if(r<3){if(c[0]>c[1]+left[1])win=0;else if(c[1]>c[0]+left[0])win=1}else if(q&&c[0]!==c[1])win=c[0]>c[1]?0:1;if(win>=0)break}if(win===W||tries>400){so=a;break}}
    const from=at;for(const x of so){at+=24+Math.floor(R()*10);x.at=at}segs.push({so:1,from,to:at})}}
  const out={ev,segs,so,end:at,t0:Date.parse(g.start)};flows.set(key,out);return out};
+/* The game sheet: who did what in the script above. sheet(g) never changes a goal, a shot or a second of flow(g); it only puts names and penalties on them.
+   It has its own random numbers (seed ends in |sheet) and knows players only by roster spot: 0-23 forwards, 24-35 transition, 36-47 defense, 48-51 goaltenders, in roster order.
+   Penalties are called at whistles that were already there. Lengths are cleek's, in seconds: minor 4 minutes, double minor 8, major 10, misconduct 20.
+   A goal by the other team ends a minor, or the first half of a double minor. A major runs in full. A misconduct or an even fight leaves nobody short.
+   Picked for the ULL: up to 2 assists a goal, one goaltender a period (all 52 play), no calls in overtime, at most 2 runners short, and never both teams short at once. */
+const MIN=240,CALLS={minor:['Slashing','Slashing','Tripping','Tripping','Hooking','Late hit','Late hit','Holding the stick','Hitting the goalie','Delay of game'],double:['High stick','High stick','Butt-end','Knocking down the goalie'],major:['Hit to the head','Hit from behind','Spearing','Charging','Kneeing']};
+const LINES=[1.5,1.35,1.2,1.05,.95,.85,.75,.65],PAIRS=[1.45,1.25,1.05,.9,.75,.6],LINES2=[3,2.4,1.6,1.1,.8,.6,.45,.35],PAIRS2=[2.6,1.9,1.2,.8,.5,.35];
+const spot=i=>i<24?0:i<36?1:2;
+const draw=(R,a)=>{let n=0,l=0;for(const x of a)n+=x;let x=R()*n;for(let i=0;i<a.length;i++){if(!(a[i]>0))continue;l=i;x-=a[i];if(x<0)return i}return l};
+/* How often a whistle that could be a call is one: less often when it would lead to a goal, or to goals by the team that's short */
+const CALLED=[.4,[1,.28,.1,.03,0]];
+const skills=new Map(),skill=id=>{if(!skills.has(id)){const R=rng(id+'|skill');skills.set(id,Array.from({length:48},()=>{const a=R(),b=R();return .55+a*.9+(b<.14?.55:0)}))}return skills.get(id)};
+const sheets=new Map();
+const sheet=g=>{const F=flow(g);if(sheets.has(F))return sheets.get(F);
+ const R=rng(`${g.away}|${g.home}|${dayKey(g.start)}|sheet`),gs=F.ev.filter(e=>e.goal),shots=[0,1].map(q=>F.ev.filter(e=>e.side===q).length),total=[0,1].map(q=>gs.filter(e=>e.side===q).length),pens=[],marks=new Map();
+ const inBox=(q,i,t)=>pens.some(p=>p.side===q&&p.who===i&&t>p.t&&t<=p.out);
+ /* the seven runners on the turf */
+ const unit=pp=>{const a=draw(R,pp?LINES2:LINES),b=draw(R,pp?PAIRS2:PAIRS),c=draw(R,pp?PAIRS2:PAIRS);return[a*3,a*3+1,a*3+2,24+b*2,25+b*2,36+c*2,37+c*2]};
+ const from=(q,t,u,w)=>u[draw(R,u.map(i=>inBox(q,i,t)?0:w(i)))];
+ /* short-handed time: up to two at once, always on one side */
+ let act=[],gi=0;const open=(p,t)=>{const b={from:t,full:t+(p.kind==='major'?600:MIN),to:0,hit:0};b.to=b.full;p.short.push(b);p.out=b.full},cur=p=>p.short[p.short.length-1];
+ const again=(p,t)=>{if(p.more){p.more=0;open(p,t)}else act=act.filter(x=>x!==p)};
+ const soon=a=>a.reduce((x,y)=>!x||cur(y).full<cur(x).full?y:x,null);
+ const expire=t=>{for(let p;(p=soon(act))&&cur(p).full<=t;)again(p,cur(p).full)};
+ const until=t=>{for(;gi<gs.length&&gs[gi].t<=t;gi++){const e=gs[gi];expire(e.t);if(!act.length)continue;if(act[0].side===e.side){marks.set(e,'SH');continue}marks.set(e,'PP');const p=soon(act.filter(p=>p.kind!=='major')),b=cur(p||soon(act));b.hit=b.hit||e.t;if(p){b.to=e.t;p.out=e.t;again(p,e.t)}}expire(t)};
+ const call=(t,q,kind,why,min)=>{const w=[.7,.9,1],who=from(q,t,unit(false),i=>w[spot(i)]),p={t,side:q,who,kind,why,min,more:kind==='double'?1:0,short:[],out:t+min*60};pens.push(p);return p};
+ const wh=F.segs.filter(s=>s.st&&s.p<4).flatMap(s=>s.st.filter(x=>x.why==='Whistle').map(x=>s.p*PER+x.c));
+ for(const t of wh){until(t);const k=R();
+  if(k<.018){call(t,0,'fight','Fighting',10);call(t,1,'fight','Fighting',10);continue}
+  const q=R()*(shots[0]+shots[1])<shots[1]?0:1;if(k<.026){call(t,q,'misconduct','Abuse of officials',20);continue}
+  if(act.length>1||act.length&&act[0].side!==q)continue;let hurt=-Math.floor(Math.max(0,total[q]-total[1-q])/12),hit=0;for(let i=gi;i<gs.length&&gs[i].t<=t+MIN;i++){if(gs[i].side!==q){hit=1;break}hurt++}if(R()>=(hit?CALLED[0]:1)*CALLED[1][Math.max(0,Math.min(4,hurt))])continue;
+  const r=R(),kind=r<.8?'minor':r<.92?'double':'major',c=CALLS[kind],p=call(t,q,kind,c[Math.floor(R()*c.length)],{minor:4,double:8,major:10}[kind]);act.push(p);open(p,t)}
+ until(9e9);
+ /* a name on every shot, up to two assists on a goal, and the goaltender who faced it */
+ const first=[Math.floor(R()*4),Math.floor(R()*4)],keeper=(q,p)=>48+(first[q]+Math.min(3,p))%4,sk=[skill(g.away),skill(g.home)],sw=[1,.62,.3],aw=[1,.8,.5];
+ const by=F.ev.map(e=>{const q=e.side,st=marks.get(e)||'',u=unit(st==='PP'),who=from(q,e.t,u,i=>sw[spot(i)]*sk[q][i]),x={t:e.t,side:q,goal:e.goal,who,as:[],st,g:keeper(1-q,Math.min(4,Math.floor((e.t-1)/PER)))};
+  if(e.goal){const r=R(),n=r<.12?0:r<.4?1:2;let rest=u.filter(i=>i!==who&&!inBox(q,i,e.t));for(let k=0;k<n&&rest.length;k++){const j=rest[draw(R,rest.map(i=>aw[spot(i)]*sk[q][i]))];x.as.push(j);rest=rest.filter(i=>i!==j)}}return x});
+ const last=F.segs.filter(s=>s.st&&s.p===4)[0],ot=last?last.len:0;
+ const out={by,pens,keeper,ot};sheets.set(F,out);return out};
+/* Penalties at game-clock second T: who's in the box, who's short and for how long. A clock never hints that a goal will end it early. */
+const boxAt=(g,T)=>{const a=[],n=[7,7];for(const p of sheet(g).pens){if(p.t>T)break;
+  if(!p.short.length){if(T<p.out)a.push({p,left:p.out-T,short:false});continue}
+  const i=p.short.findIndex(b=>b.from<=T&&T<b.to);if(i<0)continue;n[p.side]--;a.push({p,left:p.short[i].full-T+(p.kind==='double'&&!i?MIN:0),short:true})}
+ a.sort((x,y)=>(x.short?0:1)-(y.short?0:1)||x.left-y.left||x.p.t-y.p.t||x.p.side-y.p.side);
+ const s=n[0]!==n[1];return{box:a,n,up:s?(n[0]>n[1]?0:1):-1,left:s?a[0].left:0}};
+/* Power plays so far: [chances scored on, chances] for each side. Each half of a double minor is a chance of its own. */
+const powerAt=(g,T)=>{const S=sheet(g),o=[[0,0],[0,0]];for(const p of S.pens)for(const b of p.short){if(b.from<=T)o[1-p.side][1]++;if(b.hit&&b.hit<=T)o[1-p.side][0]++}return o};
+/* Season totals by roster spot, from finished games only */
+const ZERO=()=>({gp:0,g:0,a:0,s:0,pp:0,sh:0,pim:0,sa:0,ga:0,sec:0});
+let sums={},summed=new Set();
+const addGame=g=>{const S=sheet(g),ids=[g.away,g.home];for(const [q,id] of ids.entries()){const t=sums[id]||(sums[id]={sp:Array.from({length:52},ZERO),pp:[0,0],pk:[0,0]}),o=powerAt(g,9e9);t.sp.forEach(x=>x.gp++);t.pp[0]+=o[q][0];t.pp[1]+=o[q][1];t.pk[0]+=o[1-q][1]-o[1-q][0];t.pk[1]+=o[1-q][1];for(let p=0;p<4;p++)t.sp[S.keeper(q,p)].sec+=PER+(p===3?S.ot:0)}
+ for(const x of S.by){const m=sums[ids[x.side]].sp,k=sums[ids[1-x.side]].sp[x.g],y=m[x.who];y.s++;k.sa++;if(x.goal){y.g++;k.ga++;if(x.st==='PP')y.pp++;if(x.st==='SH')y.sh++;for(const i of x.as)m[i].a++}}
+ for(const p of S.pens)sums[ids[p.side]].sp[p.who].pim+=p.min;
+ if(Date.now()-Date.parse(g.start)>=LONG){const F=flow(g);sheets.delete(F);for(const [k,v] of flows)if(v===F)flows.delete(k)}};
+const tally=max=>{let n=0;for(const g of games)if(!g.po&&!summed.has(g)&&done(g)){if(n++>=max)return false;summed.add(g);addGame(g)}return true};
+const seat=new Map();
+const numbers=p=>{tally(1e9);const t=sums[p.team];return t?t.sp[seat.get(p)]:ZERO()};
+const power=id=>{tally(1e9);return sums[id]||{pp:[0,0],pk:[0,0]}};
+/* .745, rounded with whole numbers so every device agrees */
+const rate=(a,b,k=1000)=>b?Math.floor((2*k*a+b)/(2*b)):0;
+const pct3=(a,b)=>{const n=rate(a,b);return n>=1000?'1.000':'.'+String(n).padStart(3,'0')};
+const pct1=(a,b)=>{const n=rate(a,b);return `${Math.floor(n/10)}.${n%10}%`};
+const gaa=x=>{const n=rate(x.ga*4*PER,x.sec,100);return `${Math.floor(n/100)}.${String(n%100).padStart(2,'0')}`};
 const faceoff=g=>Date.parse(g.start)+DROP*1000,LONG=5*36e5;
 const over=g=>{const t=Date.now()-Date.parse(g.start);return t>=0&&(t>=LONG||t>=flow(g).end*1000)};
 const live=g=>scored(g)&&Date.now()>=faceoff(g)&&!over(g);
 const nick=t=>t.name.replace(/^((?:Las|San|New) \w+|\w+) /,'');
 const NTH=['1st','2nd','3rd','4th','OT'],mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const ENDOF=['1st intermission','Halftime','3rd intermission','End of 4th','End of OT'],NEXT=['2nd period','3rd period','4th period','Overtime','Shootout'];
+const man=(g,q,i)=>squad[q?g.home:g.away][i],surname=(g,q,i)=>last(man(g,q,i).name),NONE={box:[],n:[7,7],up:-1,left:0};
+const penNote=(g,a)=>a[0].kind==='fight'?`Fight, ${a.map(p=>`${surname(g,p.side,p.who)} (${nick(tm[p.side?g.home:g.away])})`).join(' and ')}, 10 min each`:`Penalty, ${nick(tm[a[0].side?g.home:g.away])}: ${surname(g,a[0].side,a[0].who)}, ${a[0].why.toLowerCase()}, ${a[0].min} min`;
 /* What a live game shows at this moment, and nothing past it */
 const now=g=>{const F=flow(g),e=(Date.now()-F.t0)/1000,s=F.segs.find(x=>e<x.to)||F.segs[F.segs.length-1],who=q=>nick(tm[q?g.home:g.away]);
  let T,per='',clk='',note='',stop=true;
  if(s.brk!=null){T=(s.brk+1)*PER;if(s.brk===4)T=4*PER+300;per=ENDOF[s.brk];clk=mmss(Math.max(0,Math.ceil(s.to-e)));note=`${NEXT[s.brk]} next`}
  else if(s.so){T=4*PER+300;const a=F.so.filter(x=>x.at<=e),c=[0,1].map(q=>a.filter(x=>x.side===q&&x.hit).length);per='Shootout';clk=`${c[0]}-${c[1]}`;const l=a[a.length-1];note=`Round ${Math.floor(a.length/2)+1}. `+(l?`${who(l.side)} ${l.hit?'scored':'stopped'}`:'3 shooters each')}
  else{let c=e-s.from,h=null;for(const x of s.st){if(e<x.at)break;if(e<x.at+x.dur){c=x.c;h=x;break}c-=x.dur}
-  c=Math.max(0,Math.min(s.len,Math.floor(c+1e-6)));T=s.p*PER+c;stop=!!h;per=NTH[s.p];clk=mmss((s.p===4?300:PER)-c);if(h&&h.why!=='goal')note=h.why}
+  c=Math.max(0,Math.min(s.len,Math.floor(c+1e-6)));T=s.p*PER+c;stop=!!h;per=NTH[s.p];clk=mmss((s.p===4?300:PER)-c);if(h&&h.why!=='goal'){note=h.why;const a=h.why==='Whistle'?sheet(g).pens.filter(p=>p.t===T):[];if(a.length)note=penNote(g,a)}}
  const o={as:0,hs:0,sa:0,sh:0};let last=null;for(const x of F.ev)if(x.t<=T){o[x.side?'sh':'sa']++;if(x.goal){o[x.side?'hs':'as']++;last=x}}
- if(!note&&last){const p=Math.min(4,Math.floor((last.t-1)/PER));note=`${stop?'Goal':'Last goal'}, ${who(last.side)}, ${mmss((p===4?300:PER)-(last.t-p*PER))} ${NTH[p]}`}
- return{...o,per,clk,note:note||'Faceoff',stop}};
+ if(!note&&last){const p=Math.min(4,Math.floor((last.t-1)/PER));note=`${stop?'Goal':'Last goal'}, ${who(last.side)}: ${surname(g,last.side,sheet(g).by[F.ev.indexOf(last)].who)}, ${mmss((p===4?300:PER)-(last.t-p*PER))} ${NTH[p]}`}
+ const pw=s.so||s.brk===4?NONE:boxAt(g,T);return{...o,per,clk,note:note||'Faceoff',stop,T,pw}};
 const done=g=>scored(g)&&over(g);
 const FINAL={REG:'Final',OT:'Final/OT',SO:'Final/SO'};
 /* What a game says under the names when it isn't live. With no result set, a started game says so and never shows a score. */
@@ -446,17 +538,33 @@ const fullName=t=>{const m=t.name.match(/^((?:Las|San|New) \w+|\w+) (.+)$/);retu
 const table=(rs,cuts)=>{const top=rs[0];return `<div class="stand glass"><table><thead><tr><th>#</th><th class="t">Team</th>${['GP',...REC,'PTS','P%','GB','DIFF','STRK'].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rs.map((x,i)=>{const gb=Math.max(0,(wins(top)-wins(x)+losses(x)-losses(top))/2);return `<tr class="${i===0&&x.gp?'ldr':fav.includes(x.t.id)?'me':''}${cuts&&i===1?' bye':cuts&&i===5?' cut':''}" style="--r:${glow(x.t)};--ra:${alpha(glow(x.t),.17)};--rs:${mix(glow(x.t),'#141838',.17)}"><td>${i+1}</td><td class="t"><a href="#team-${esc(x.t.id)}" aria-label="${esc(x.t.name)}">${crest(x.t,26)}${fullName(x.t)}<span class="ab">${ABBR[x.t.id]||initials(x.t)}</span></a></td><td>${x.gp}</td>${REC.map(k=>`<td${k==='RW'?' class="pos"':''}>${x[k]}</td>`).join('')}<td class="pts">${x.pts}</td><td>${x.gp?(x.pts/(6*x.gp)).toFixed(3).replace(/^0/,''):'.000'}</td><td>${i?gb.toFixed(1):'--'}</td><td class="${x.diff>0?'pos':x.diff<0?'neg':''}">${x.diff>0?'+':''}${x.diff}</td><td class="${x.last==='W'?'pos':x.last?'neg':''}">${x.last?x.last+x.run:'--'}</td></tr>`}).join('')}</tbody></table></div>`};
 let stMode='conf';
 const byStart=a=>[...a].sort((x,y)=>Date.parse(x.start)-Date.parse(y.start));
+/* Who's on the power play, who's killing it, and who's in the box */
+const pwText=(x,q)=>x.pw.up<0?'':`${x.pw.up===q?'Power play':'Penalty kill'}, ${mmss(x.pw.left)}`;
+const boxList=(g,x)=>{const w=x.pw;if(!w.box.length)return '';const t=q=>tm[q?g.home:g.away];return `${w.up>=0?`<li class="hd"><span>${esc(nick(t(w.up)))} power play</span><span>${w.n[w.up]} on ${w.n[1-w.up]}</span></li>`:''}${w.box.map(b=>{const p=man(g,b.p.side,b.p.who);return `<li${b.short?'':' class="even"'}><span>${whoBtn(p)} (${esc(nick(t(b.p.side)))}), ${b.p.why.toLowerCase()}</span><span>${mmss(b.left)}</span></li>`}).join('')}`};
+const whoBtn=(p,n)=>`<button class="who" data-p="${players.indexOf(p)}">${esc(n||p.name)}</button>`;
+/* Everything so far in one game: goals with scorers and assists, penalties, power plays and goaltenders */
+const atClock=t=>{const p=Math.min(4,Math.max(0,Math.floor((t-1)/PER)));return `${mmss((p===4?300:PER)-(t-p*PER))} ${NTH[p]}`};
+const logOf=g=>{const d=done(g);if(!d&&!live(g))return '';const T=d?9e9:now(g).T,S=sheet(g),ids=[g.away,g.home],c=[0,0],pp=powerAt(g,T),gl=[],k=[{},{}],nm=(q,i)=>whoBtn(man(g,q,i));
+ for(const x of S.by){if(x.t>T)break;const z=k[1-x.side][x.g]||(k[1-x.side][x.g]=[0,0]);z[0]++;if(!x.goal)continue;z[1]++;c[x.side]++;gl.push(`<li><span>${atClock(x.t)}</span><span>${nm(x.side,x.who)}${x.st?`<em title="${x.st==='PP'?'Power-play goal':'Short-handed goal'}">${x.st}</em>`:''}<small>${esc(nick(tm[ids[x.side]]))}. ${x.as.length?'Assists: '+x.as.map(i=>nm(x.side,i)).join(', '):'Unassisted'}</small></span><strong>${c[0]}-${c[1]}</strong></li>`)}
+ const pn=S.pens.filter(p=>p.t<=T).reverse().map(p=>`<li><span>${atClock(p.t)}</span><span>${nm(p.side,p.who)}<small>${esc(nick(tm[ids[p.side]]))}. ${p.why}</small></span><strong>${p.min} min</strong></li>`).join('');
+ return `<h4>Power plays</h4><ul>${ids.map((id,q)=>`<li><span>${ABBR[id]||''}</span><span>${esc(nick(tm[id]))}</span><strong>${pp[q][0]} for ${pp[q][1]}</strong></li>`).join('')}</ul><h4>Penalties</h4>${pn?`<ul>${pn}</ul>`:'<p class="mut">None so far.</p>'}<h4>Goaltenders</h4><ul>${ids.map((id,q)=>Object.keys(k[q]).map(i=>`<li><span>${ABBR[id]||''}</span><span>${nm(q,+i)}</span><strong>${k[q][i][0]-k[q][i][1]} saves on ${k[q][i][0]}</strong></li>`).join('')).join('')}</ul><h4>Goals</h4>${gl.length?`<ul>${gl.reverse().join('')}</ul>`:'<p class="mut">None yet.</p>'}${d&&g.dec==='SO'?`<p class="cap">The shootout adds 1 to the winner's score. It isn't a goal or a shot for any player.</p>`:''}`};
+const logBox=g=>`<details class="log" data-log="${games.indexOf(g)}"><summary>Goals and penalties</summary><section></section></details>`;
+const fillLog=d=>{const g=games[d.dataset.log],n=live(g)?now(g).T:-1;if(d.dataset.at===String(n))return;d.dataset.at=n;d.querySelector('section').innerHTML=logOf(g)};
 const LV='<span class="lv"><i aria-hidden="true"></i>Live</span>';
-const liveCard=g=>{const x=now(g),side=(id,s,n,m)=>`<div>${crest(tm[id],44)}<span><a href="#team-${esc(id)}">${esc(tm[id].name)}</a><small>${recOf(id)} <span class="sog${x[n]>x[m]?' up':''}" data-up="${n}">SOG <span data-k="${n}">${x[n]}</span></span></small></span><b data-k="${s}">${x[s]}</b></div>`;
- return `<article class="game live" data-live="${games.indexOf(g)}"><header>${LV}<strong${x.stop?' class="stop"':''}><span data-k="per">${x.per}</span> <span data-k="clk">${x.clk}</span></strong></header>${side(g.away,'as','sa','sh')}${side(g.home,'hs','sh','sa')}<p class="mut"><span data-k="note">${esc(x.note)}</span>${g.venue?`<br>${esc(g.venue)}`:''}</p></article>`};
+const liveCard=g=>{const x=now(g),side=(id,s,n,m)=>`<div>${crest(tm[id],44)}<span><a href="#team-${esc(id)}">${esc(tm[id].name)}</a><small>${recOf(id)} <span class="sog${x[n]>x[m]?' up':''}" data-up="${n}">SOG <span data-k="${n}">${x[n]}</span></span></small><small class="pw${x.pw.up===(s==='as'?1:0)?' pk':''}" data-pw="${s==='as'?0:1}">${pwText(x,s==='as'?0:1)}</small></span><b data-k="${s}">${x[s]}</b></div>`;
+ return `<article class="game live" data-live="${games.indexOf(g)}"><header>${LV}<strong${x.stop?' class="stop"':''}><span data-k="per">${x.per}</span> <span data-k="clk">${x.clk}</span></strong></header>${side(g.away,'as','sa','sh')}${side(g.home,'hs','sh','sa')}<ul class="boxed" data-box="${boxKey(x)}"${x.pw.box.length?'':' hidden'}>${boxList(g,x)}</ul><p class="mut"><span data-k="note">${esc(x.note)}</span>${g.venue?`<br>${esc(g.venue)}`:''}</p>${logBox(g)}</article>`};
+const boxKey=x=>x.pw.box.map(b=>[b.p.side,b.p.who,b.left].join('.')).join('_');
 const mine=g=>fav.includes(g.home)||fav.includes(g.away);
 const liveNow=()=>{const a=byStart(games.filter(live));return [...a.filter(mine),...a.filter(g=>!mine(g))]};
 /* Once a second: only the text that changed is touched, so nothing jumps */
 const tick=()=>{for(const el of document.querySelectorAll('[data-live]')){const g=games[el.dataset.live];if(!g||!live(g))continue;const x=now(g);
  for(const c of el.querySelectorAll('[data-k]')){const v=String(x[c.dataset.k]);if(c.textContent!==v){c.textContent=v;if(c.tagName==='B'){c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}}}
  for(const c of el.querySelectorAll('[data-up]'))c.classList.toggle('up',c.dataset.up==='sa'?x.sa>x.sh:x.sh>x.sa);
- const c=el.querySelector('strong');if(c)c.classList.toggle('stop',x.stop)}};
-const gameCard=g=>{if(live(g))return liveCard(g);const d=done(g),side=(id,s,o,n,m)=>`<div class="${d&&s<o?'lose':''}">${crest(tm[id],38)}<span><a href="#team-${esc(id)}">${esc(tm[id].name)}</a><small>${recOf(id)}${d&&n!=null?` <span class="sog${n>m?' up':''}">SOG ${Number(n)}</span>`:''}</small></span>${d?`<b>${Number(s)}</b>`:''}</div>`;return `<article class="game">${side(g.away,g.as,g.hs,g.sa,g.sh)}${side(g.home,g.hs,g.as,g.sh,g.sa)}<p class="mut">${state(g)}${g.venue?`<br>${esc(g.venue)}`:''}</p></article>`};
+ const c=el.querySelector('strong');if(c)c.classList.toggle('stop',x.stop);
+ for(const c of el.querySelectorAll('[data-pw]')){const v=pwText(x,+c.dataset.pw);if(c.textContent!==v)c.textContent=v;c.classList.toggle('pk',x.pw.up===1-c.dataset.pw)}
+ const b=el.querySelector('[data-box]'),k=boxKey(x);if(b&&b.dataset.box!==k){b.dataset.box=k;b.hidden=!k;const h=document.activeElement;if(!b.contains(h)||!k)b.innerHTML=boxList(g,x);else{const n=h.dataset.p;b.innerHTML=boxList(g,x);b.querySelector(`[data-p="${n}"]`)?.focus({preventScroll:true})}}}
+ for(const d of document.querySelectorAll('.log[open]'))if(!d.contains(document.activeElement)||d.querySelector('summary')===document.activeElement)fillLog(d)};
+const gameCard=g=>{if(live(g))return liveCard(g);const d=done(g),pp=d?powerAt(g,9e9):0,side=(id,s,o,n,m)=>`<div class="${d&&s<o?'lose':''}">${crest(tm[id],38)}<span><a href="#team-${esc(id)}">${esc(tm[id].name)}</a><small>${recOf(id)}${d&&n!=null?` <span class="sog${n>m?' up':''}">SOG ${Number(n)}</span>`:''}</small>${d?`<small class="ppl">Power play ${pp[id===g.home?1:0].join(' for ')}</small>`:''}</span>${d?`<b>${Number(s)}</b>`:''}</div>`;return `<article class="game">${side(g.away,g.as,g.hs,g.sa,g.sh)}${side(g.home,g.hs,g.as,g.sh,g.sa)}<p class="mut">${state(g)}${g.venue?`<br>${esc(g.venue)}`:''}</p>${d?logBox(g):''}</article>`};
 /* One day at a time. Opens on the day of a live game, else today, or the next day with games. Until 6 AM ET, last night still counts as today, so late finals stay up. */
 let day=null;
 const gameDays=()=>[...new Map(byStart(games).map(g=>[dayKey(g.start),g]))];
@@ -467,9 +575,9 @@ const dayView=()=>{const ds=gameDays(),k=curDay(ds),i=ds.findIndex(d=>d[0]===k),
  return `<div class="days">${step(i-1,'Earlier game day','M15 5l-7 7 7 7')}<select id="daypick" aria-label="Game day">${[...m].map(([n,v])=>`<optgroup label="${n}">${opts(v,k)}</optgroup>`).join('')}</select>${step(i+1,'Later game day','M9 5l7 7-7 7')}</div><h2>${dayOf(gs[0])}</h2><div class="two">${gs.map(gameCard).join('')}</div><p class="cap">${RECSAY} They count every final so far, not games still being played. SOG is shots on goal.</p>`};
 /* A team's season: record, place, what just happened, what's next, and all its games */
 const schRow=(g,id)=>{const h=g.home===id,o=tm[h?g.away:g.home],us=h?g.hs:g.as,them=h?g.as:g.hs,d=dec(g);
- return `<tr><td>${dayShort(g).replace(/^\w+, /,'')}</td><td>${h?'vs':'at'} <a href="#team-${esc(o.id)}">${esc(o.name)}</a>${g.venue?`<small class="ven">${esc(g.venue)}</small>`:''}</td><td>${done(g)?`<span class="${us>them?'w':''}">${us>them?'W':'L'} ${us}-${them}</span>${d==='REG'?'':' '+d}${g.sa!=null?`<small>SOG ${h?g.sh:g.sa}-${h?g.sa:g.sh}</small>`:''}`:live(g)?(x=>`<span data-live="${games.indexOf(g)}"><span class="w"><span data-k="${h?'hs':'as'}">${h?x.hs:x.as}</span>-<span data-k="${h?'as':'hs'}">${h?x.as:x.hs}</span></span><small>Live, <span data-k="per">${x.per}</span> <span data-k="clk">${x.clk}</span></small></span>`)(now(g)):Date.now()<Date.parse(g.start)?`${g.home==='summitbrook-tempest'?ctTime(g)+' Cordilleran Time, ':''}${etTime(g)} ET`:scored(g)?`Faceoff at ${etTime({start:faceoff(g)})} ET`:'No final yet'}</td></tr>`};
+ return `<tr><td>${dayShort(g).replace(/^\w+, /,'')}</td><td>${h?'vs':'at'} <a href="#team-${esc(o.id)}">${esc(o.name)}</a>${g.venue?`<small class="ven">${esc(g.venue)}</small>`:''}</td><td>${done(g)?`<span class="${us>them?'w':''}">${us>them?'W':'L'} ${us}-${them}</span>${d==='REG'?'':' '+d}${g.sa!=null?`<small>SOG ${h?g.sh:g.sa}-${h?g.sa:g.sh}</small>`:''}`:live(g)?(x=>`<span data-live="${games.indexOf(g)}"><span class="w"><span data-k="${h?'hs':'as'}">${h?x.hs:x.as}</span>-<span data-k="${h?'as':'hs'}">${h?x.as:x.hs}</span></span><small>Live, <span data-k="per">${x.per}</span> <span data-k="clk">${x.clk}</span></small><small class="pw${x.pw.up===(h?0:1)?' pk':''}" data-pw="${h?1:0}">${pwText(x,h?1:0)}</small></span>`)(now(g)):Date.now()<Date.parse(g.start)?`${g.home==='summitbrook-tempest'?ctTime(g)+' Cordilleran Time, ':''}${etTime(g)} ET`:scored(g)?`Faceoff at ${etTime({start:faceoff(g)})} ET`:'No final yet'}</td></tr>`};
 const season=id=>{const a=byStart(games.filter(g=>g.home===id||g.away===id));if(!a.length)return '';const x=stat(id),fin=a.filter(done),on=a.filter(live),up=a.filter(g=>!done(g)&&!live(g)),rows=v=>v.map(g=>schRow(g,id)).join(''),m=new Map();for(const g of a){const n=monthOf(g);m.has(n)||m.set(n,[]);m.get(n).push(g)}
- return `<section class="season glass"><h2>2026-27 season</h2><div class="nums"><div><b>${recOf(id)}</b>RW-RL-OTW-SOW-OTL-SOL</div><div><b>${x.pts}</b>points</div><div><b>${placeOf(id)}</b>in the ${esc(x.t.conf)} Conference</div></div><table class="sch"><tbody>${on.length?`<tr><th colspan="3">Live now</th></tr>${rows(on)}`:''}${fin.length?`<tr><th colspan="3">Latest</th></tr>${rows(fin.slice(-3).reverse())}`:''}${up.length?`<tr><th colspan="3">Next</th></tr>${rows(up.slice(0,3))}`:''}</tbody></table><p class="cap">SOG is shots on goal, ${esc(nick(x.t))} first.</p><details><summary>All ${a.length} games</summary><table class="sch"><tbody>${[...m].map(([n,v])=>`<tr><th colspan="3">${n}</th></tr>${rows(v)}`).join('')}</tbody></table></details></section>`};
+ return `<section class="season glass"><h2>2026-27 season</h2><div class="nums"><div><b>${recOf(id)}</b>RW-RL-OTW-SOW-OTL-SOL</div><div><b>${x.pts}</b>points</div><div><b>${placeOf(id)}</b>in the ${esc(x.t.conf)} Conference</div>${x.gp?(w=>`<div><b>${pct1(...w.pp)}</b>power play, ${w.pp[0]} for ${w.pp[1]}</div><div><b>${pct1(...w.pk)}</b>penalty kill, ${w.pk[0]} of ${w.pk[1]}</div>`)(power(id)):''}</div><table class="sch"><tbody>${on.length?`<tr><th colspan="3">Live now</th></tr>${rows(on)}`:''}${fin.length?`<tr><th colspan="3">Latest</th></tr>${rows(fin.slice(-3).reverse())}`:''}${up.length?`<tr><th colspan="3">Next</th></tr>${rows(up.slice(0,3))}`:''}</tbody></table><p class="cap">SOG is shots on goal, ${esc(nick(x.t))} first.</p><details><summary>All ${a.length} games</summary><table class="sch"><tbody>${[...m].map(([n,v])=>`<tr><th colspan="3">${n}</th></tr>${rows(v)}`).join('')}</tbody></table></details></section>`};
 
 const beam=n=>`<div class="beam" aria-hidden="true"><i style="left:${n}%"></i></div>`;
 const V={
@@ -480,12 +588,14 @@ standings(){if(!games.length)return V.scores();const fin=byStart(games).filter(d
  return `<h1>Standings</h1>${beam(35)}<p class="mut">${fin.length?`Through ${dayOf(fin[fin.length-1])}. `:''}Points 6-5-4-3-2-1: RW 6, OTW 5, SOW 4, OTL 3, SOL 2, RL 1.</p><div class="bar">${[['conf','Conference'],['league','League']].map(([m,l])=>`<button class="${stMode===m?'on':''}" data-st="${m}" aria-pressed="${stMode===m}">${l}</button>`).join('')}</div>${c?`<div class="grid2">${['Western','Eastern'].map(n=>`<section><h2>${n} Conference</h2>${table(standing(n),1)}</section>`).join('')}</div><p class="cap key"><span><i class="b"></i>Top 2 get a bye</span><span><i></i>Top 6 make the playoffs</span></p>`:`<div class="stand1"><h2>All ${teams.length} teams</h2>${table(ranked(teams))}</div>`}<p class="cap">Teams level on points go by fewer games, then regulation wins, overtime wins and all wins. The full list is on the Rules page. P% is points out of 6 a game. GB is games behind, NBA-style.</p>`},
 teams(){const c=teams.filter(t=>t.cousin).length;return `<h1>Teams</h1><p class="lead">${c} blitz cousins of NLL teams and ${teams.length-c} NLL names brought back. Tap the star to follow a team.</p>${beam(42)}${confLists()}`},
 myteams(){const m=teams.filter(t=>fav.includes(t.id));return `<h1>My Teams</h1>${beam(72)}${m.length?`<p class="lead" style="margin:0 0 16px">Tap the star again to stop following. Saved on this device.</p><div>${m.map(teamRow).join('')}</div>`:'<div class="empty"><h3>No teams starred</h3><p class="mut">Star a team and it lands here.</p><div class="acts"><a class="back" href="#teams">Pick your teams</a></div></div>'}`},
-players(){return `<h1>Players</h1>${beam(57)}<div class="filters"><input id="q" type="search" placeholder="Name, number, hometown or school" aria-label="Search players" value="${esc(f.q)}" autocomplete="off"><select id="fteam" aria-label="Team"><option value="">All teams</option>${teamOpts(f.team)}</select><select id="fpos" aria-label="Position">${opts([['','All positions'],...Object.entries(HEAD)],f.pos)}</select><select id="fhand" aria-label="Hand">${opts([['','Either hand'],['L','Left-handed'],['R','Right-handed']],f.hand)}</select><select id="fsort" aria-label="Sort">${opts([['team','By team'],['name','By name'],['num','By number'],['tall','Tallest first'],['heavy','Heaviest first'],['old','Oldest first'],['young','Youngest first']],f.sort)}</select></div><div id="list">${list()}</div>`},
+players(){return `<h1>Players</h1>${beam(57)}${leaders()}<div class="filters"><input id="q" type="search" placeholder="Name, number, hometown or school" aria-label="Search players" value="${esc(f.q)}" autocomplete="off"><select id="fteam" aria-label="Team"><option value="">All teams</option>${teamOpts(f.team)}</select><select id="fpos" aria-label="Position">${opts([['','All positions'],...Object.entries(HEAD)],f.pos)}</select><select id="fhand" aria-label="Hand">${opts([['','Either hand'],['L','Left-handed'],['R','Right-handed']],f.hand)}</select><select id="fsort" aria-label="Sort">${opts([['team','By team'],['name','By name'],['num','By number'],['tall','Tallest first'],['heavy','Heaviest first'],['old','Oldest first'],['young','Youngest first'],['pts','Most points'],['g','Most goals'],['a','Most assists'],['s','Most shots on goal'],['pp','Most power-play goals'],['pim','Most penalty minutes'],['sv','Best save percentage']],f.sort)}</select></div><div id="list">${list()}</div>`},
 rules(){return `<h1>How blitz works</h1>${beam(88)}<div class="net"><svg viewBox="0 0 130 72" role="img" aria-label="ULL net, 5 feet 9 inches by 5 feet, around an NLL net, 4 feet 9 inches by 4 feet"><path d="M0 64h130v8H0z" fill="var(--turf2)"/><g fill="none"><path d="M30.5 64V4h69v60" stroke="#DDF247" stroke-width="2.6"/><path d="M36.5 64V16h57v48" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 2"/></g><text x="65" y="12" text-anchor="middle" fill="#DDF247" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="8.5">ULL 5'9" × 5'</text><text x="65" y="40" text-anchor="middle" fill="#fff" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="8">NLL 4'9" × 4'</text></svg><div><h3>The net is a foot wider and a foot taller</h3><p>That's exactly 12 inches more each way than an NLL net, with a crease of about 11 feet to match. With a 15-second shot clock, scores run high.</p></div></div>
 <h2>A 52-player roster</h2><div class="mix"><span style="flex:24;--k:#DDF247"><b>24</b>forwards, 8 lines of 3</span><span style="flex:12;--k:#F3F8EF"><b>12</b>transition, 6 pairs</span><span style="flex:12;--k:#8ED9AE"><b>12</b>defense, 6 pairs</span><span style="flex:8;--k:#FFB37A"><b>4</b>goaltenders</span></div>
 <p class="cap">All 52 dress, and all 52 play in every game.</p>
 <h2>Every game is worth points</h2><p class="mut">Win or lose, both teams come away with something.</p><div class="steps">${[[6,'Regulation win','#DDF247'],[5,'Overtime win','#C3EE63'],[4,'Shootout win','#8ED9AE'],[3,'Overtime loss','#8FD3F0'],[2,'Shootout loss','#B9B4F5'],[1,'Regulation loss','#F3B4D6']].map(([n,l,c])=>`<div style="--k:${c};min-height:${70+n*16}px"><b>${n}</b>${l}</div>`).join('')}</div>
 <div class="rules" style="margin-top:32px"><section class="glass"><h3>The game</h3><ul><li>Four periods of 20 minutes, 80 in all.</li><li>15-second shot clock. Hit the goalie or the post and it resets to a fresh 15.</li><li>Every goal is worth 1 point.</li><li>A shot on goal goes in, or would have if the goalie hadn't stopped it. Posts, misses and blocked shots don't count. Teams usually put up 120 to 200 a game.</li><li>Faceoff at center after each goal.</li><li>Penalties are the same as in cleek.</li></ul></section>
+<section class="glass"><h3>Penalties and power plays</h3><ul><li>Minor: 4 minutes. It ends early if the other team scores.</li><li>Double minor: 8 minutes. A goal ends the first 4.</li><li>Major: 10 minutes, served in full no matter how many goals go in.</li><li>Misconduct: 20 minutes, but nobody plays short.</li><li>An even fight is 10 minutes each, and nobody plays short.</li><li>The other team gets the power play, 7 runners on 6, or 7 on 5 with two in the box.</li><li>Refs only call it when it's blatant and puts a player at risk.</li></ul></section>
+<section class="glass"><h3>Player stats</h3><ul><li>G goals, A assists, PTS points, SOG shots on goal, S% goals per shot.</li><li>PPG and SHG are goals on the power play and short-handed. PIM is penalty minutes.</li><li>A goal can have up to 2 assists.</li><li>SV% is saves per shot against. GAA is goals against per 80 minutes.</li><li>A power play counts once for each minor or major, and twice for a double minor that goes past its first half.</li><li>Shootout goals don't count for players.</li></ul></section>
 <section class="glass"><h3>Overtime</h3><ul><li>5 minutes of sudden death.</li><li>Still tied? A shootout with 3 shooters each, then sudden-death rounds.</li><li>Playoffs: 20-minute sudden-death periods until someone scores. No shootouts.</li></ul></section>
 <section class="glass"><h3>Season and playoffs</h3><ul><li>84 games, the same as the NHL.</li><li>12 playoff teams, 6 from each conference.</li><li>The top 2 in each conference get a bye.</li><li>Every series is best of 9, like cleek.</li><li>First round: 3 plays 6 and 4 plays 5. Then it reseeds, so the top seed left always plays the lowest.</li><li>The higher seed hosts Games 1, 2, 3, 7 and 9.</li><li>The two conference champions play for the ULL Cup.</li></ul></section>
 <section class="glass"><h3>On the turf</h3><ul><li>Seven runners a side: 3 forwards, 2 transition players and 2 defensemen. With the goaltender it's 8 on 8.</li><li>Everyone plays both offense and defense.</li><li>Cleek-level physicality.</li><li>A 115 by 230 foot hockey rink with turf, boards and glass, the same as cleek.</li></ul></section>
@@ -500,18 +610,18 @@ team(id){const t=tm[id],r=roster(id),caps=r.filter(p=>p.cap==='C').concat(r.filt
  return `<a class="back" href="#teams">All teams</a><div class="hero tint" style="${tint(t)}"><div class="herotop">${crest(t,120)}<div><h1>${esc(t.name)}</h1><p>${esc(t.conf)}. ${esc(origin(t))}.</p></div>${starBtn(t)}</div><div class="stripe">${t.colors.map(([n,x])=>`<span style="background:${x};color:${inkOn(x)}">${esc(n)}<small>${esc(x)}</small></span>`).join('')}</div></div>${games.filter(g=>(g.home===id||g.away===id)&&live(g)).map(g=>`<div class="mylive">${liveCard(g)}</div>`).join('')}
  <p class="lead">${caps.map(p=>`${esc(p.name)}, #${p.num} (${p.cap})`).join(' · ')}</p><p class="mut">Average player: ${avg(p=>p.age).toFixed(1)} years old, ${Math.floor(h/12)}'${h%12}", ${Math.round(avg(p=>p.wt))} lb.</p>
  ${t.arena?`<p class="mut">Home arena: ${esc(t.arena)}, ${esc(t.seats)} seats.</p>`:''}
- ${season(id)}${board(id,false)}
+ ${season(id)}<div id="ptabs">${statTables(id)}</div>${board(id,false)}
  ${Object.keys(UNIT).map(q=>`<h2>${HEAD[q]}</h2><div class="glass roster">${Array.from({length:UNIT[q][1]},(_,i)=>`<div class="unit"><span>${q==='F'?'Line':q==='G'?'Goalie':'Pair'} ${i+1}</span><div>${r.filter(p=>p.pos===q&&p.line===i+1).map(p=>plRow(p)).join('')}</div></div>`).join('')}</div>`).join('')}`}
 };
 const inches=p=>{const m=p.ht.match(/(\d+)'(\d+)/);return m[1]*12+ +m[2]};
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const list=()=>{const q=plain(f.q.trim().replace(/^#/,'')),num=/^\d+$/.test(q);
  let a=players.filter(p=>(!f.team||p.team===f.team)&&(!f.pos||p.pos===f.pos)&&(!f.hand||p.hand===f.hand)&&(!q||(num?p.num===+q:plain([p.name,p.home,p.path,tm[p.team].name,p.nation||'',p.nation_name||''].join(' ')).includes(q))));
- const S={name:(x,y)=>last(x.name).localeCompare(last(y.name))||x.name.localeCompare(y.name),num:(x,y)=>x.num-y.num,tall:(x,y)=>inches(y)-inches(x),heavy:(x,y)=>y.wt-x.wt,old:(x,y)=>y.age-x.age,young:(x,y)=>x.age-y.age}[f.sort];if(S)a=[...a].sort(S);
+ const S={name:(x,y)=>last(x.name).localeCompare(last(y.name))||x.name.localeCompare(y.name),num:(x,y)=>x.num-y.num,tall:(x,y)=>inches(y)-inches(x),heavy:(x,y)=>y.wt-x.wt,old:(x,y)=>y.age-x.age,young:(x,y)=>x.age-y.age}[f.sort]||(k=>{const z=k==='sv'?LEADS[3][1]:(COLS.P.find(c=>c[0]===k)||[])[3];if(!z)return;if(k==='sv')a=a.filter(p=>p.pos==='G');return(x,y)=>z(numbers(y))-z(numbers(x))||pts(numbers(y))-pts(numbers(x))||x.name.localeCompare(y.name)})(f.sort);if(S)a=[...a].sort(S);
  return a.length?`<p class="count" role="status">${a.length.toLocaleString('en-US')} ${a.length===1?'player':'players'}</p><div class="glass roster">${a.slice(0,f.n).map(p=>plRow(p,1)).join('')}</div>${a.length>f.n?'<div class="acts"><button id="more">Show 60 more</button></div>':''}`:'<div class="empty"><h3>Nobody matches that</h3><p class="mut">Try fewer letters or clear a filter.</p><div class="acts"><button id="clear">Clear everything</button></div></div>'};
 
 const openCard=p=>{const t=tm[p.team],c=pri(t);const rows=[['Position',POS[p.pos]+(p.pos==='G'?` ${p.line}`:`, ${p.pos==='F'?'line':'pair'} ${p.line}`)],p.cap&&['Letter',CAP[p.cap]],['Shoots',HAND[p.hand]],['Age',p.age],['Height',p.ht],['Weight',p.wt+' lb'],['Hometown',p.home],['Came up through',p.path],p.nation&&['Nation',p.nation+(p.clan?`, ${p.clan} Clan`:'')],p.nation_name&&['Nation name',p.nation_name]].filter(Boolean);if(p.pos==='G')rows.find(r=>r[0]==='Shoots')[0]='Hand';
- $('card').innerHTML=`<div class="dh" style="background:${c};color:${inkOn(c)}"><i>${p.num}</i><div><h2>${esc(p.name)}</h2>${esc(t.name)}</div>${crest(t,72)}</div><dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="df"><button id="toTeam" data-to="${esc(p.team)}">Team page</button><button class="on" id="shut">Done</button></div>`;$('card').showModal()};
+ $('card').innerHTML=`<div class="dh" style="background:${c};color:${inkOn(c)}"><i>${p.num}</i><div><h2>${esc(p.name)}</h2>${esc(t.name)}</div>${crest(t,72)}</div>${statLine(p)}<dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl><div class="df"><button id="toTeam" data-to="${esc(p.team)}">Team page</button><button class="on" id="shut">Done</button></div>`;$('card').showModal()};
 
 const TABS=[['home','Home','M3 11l9-7 9 7M6 9.5V20h12V9.5'],['scores','Scores','M3 5h18v14H3zM12 5v14'],['standings','Standings','M4 20V12h4.5v8M8.5 20V5h7v15M15.5 20V9H20v11M3 20h18'],['teams','Teams','M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z'],['players','Players','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21c.6-4 3.5-6 7.5-6s6.9 2 7.5 6'],['myteams','My Teams','M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8z'],['rules','Rules','M5 4h14v16H5zM8.5 9h7M8.5 13h7']];
 const route=()=>{const h=location.hash.slice(1);if(h.startsWith('team-')&&tm[h.slice(5)])return['team',h.slice(5)];return[Object.hasOwn(V,h)&&h!=='team'?h:'home']};
@@ -526,11 +636,13 @@ document.addEventListener('click',e=>{const el=e.target,b=el.closest('button');
  if(b.dataset.shift){const s=b.dataset.shift;shift[s[0]]=+s.slice(1);for(const x of document.querySelectorAll('[data-shift]')){const on=shift[x.dataset.shift[0]]===+x.dataset.shift.slice(1);x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}$('turf').innerHTML=rink(document.querySelector('[data-board]').dataset.board);return}
  if(b.dataset.day){const l=b.getAttribute('aria-label');day=b.dataset.day;$('day').innerHTML=dayView();const n=document.querySelector(`.days [aria-label="${l}"]`);(n.disabled?$('daypick'):n).focus({preventScroll:true});return}
  if(b.dataset.st){stMode=b.dataset.st;paint();document.querySelector(`[data-st="${stMode}"]`).focus({preventScroll:true});return}
+ if(b.dataset.pt||b.id==='ptAll'){if(b.dataset.pt)ptSort=b.dataset.pt;else ptAll=!ptAll;const k=b.dataset.pt;$('ptabs').innerHTML=statTables(route()[1]);(k?document.querySelector(`[data-pt="${k}"]`):$('ptAll')).focus({preventScroll:true});return}
  if(b.id==='more'){f.n+=60;$('list').innerHTML=list()}
  if(b.id==='clear'){f={q:'',team:'',pos:'',hand:'',sort:'team',n:60};paint();$('q').focus()}
  if(b.id==='shut')$('card').close();
  if(b.id==='toTeam'){$('card').close();location.hash='team-'+b.dataset.to}
 });
+document.addEventListener('toggle',e=>{if(e.target.matches?.('.log[open]'))fillLog(e.target)},true);
 document.addEventListener('input',e=>{const k={q:'q',fteam:'team',fpos:'pos',fhand:'hand',fsort:'sort'}[e.target.id];
  if(k){f[k]=e.target.value;f.n=60;$('list').innerHTML=list()}
  if(e.target.id==='daypick'){day=e.target.value;$('day').innerHTML=dayView();$('daypick').focus({preventScroll:true})}
@@ -538,10 +650,12 @@ document.addEventListener('input',e=>{const k={q:'q',fteam:'team',fpos:'pos',fha
 });
 const load=n=>fetch('./'+n+'.json').then(r=>{if(!r.ok)throw Error(n);return r.json()});
 const start=d=>{if(d&&d.f)f={...f,...d.f};if(d&&d.shift)shift={...shift,...d.shift};if(d&&d.day)day=d.day;if(d&&d.stMode)stMode=d.stMode;
- Promise.all(['teams','players','games'].map(load)).then(([t,p,g])=>{teams=t;players=p;games=g;tm=Object.fromEntries(t.map(x=>[x.id,x]));paint()}).catch(()=>{$('view').innerHTML='<h1>ULL Live</h1><div class="empty"><h3>The teams didn\'t load</h3><p class="mut">Check your connection and reopen the page.</p></div>'})};
+ Promise.all(['teams','players','games'].map(load)).then(([t,p,g])=>{teams=t;players=p;games=g;tm=Object.fromEntries(t.map(x=>[x.id,x]));squad=Object.fromEntries(t.map(x=>[x.id,p.filter(y=>y.team===x.id)]));for(const a of Object.values(squad))a.forEach((y,i)=>seat.set(y,i));paint();warm()}).catch(()=>{$('view').innerHTML='<h1>ULL Live</h1><div class="empty"><h3>The teams didn\'t load</h3><p class="mut">Check your connection and reopen the page.</p></div>'})};
 /* Left open, the page ticks once a second, and catches up by itself when a game starts or its final horn goes. It waits while a list is being picked from. */
 const pulse=()=>[games.filter(g=>Date.now()>=Date.parse(g.start)).length,games.filter(live).length,games.filter(done).length].join('/');
-const catchUp=()=>{if(!games.length||!beat||pulse()===beat||['players','rules'].includes(route()[0])||document.activeElement?.tagName==='SELECT')return;const open=!!document.querySelector('.season details[open]');paint();const d=document.querySelector('.season details');if(d)d.open=open};
+const catchUp=()=>{if(!games.length||!beat||pulse()===beat||['players','rules'].includes(route()[0])||document.activeElement?.tagName==='SELECT')return;const open=!!document.querySelector('.season details[open]'),logs=[...document.querySelectorAll('.log[open]')].map(d=>d.dataset.log);paint();for(const d of document.querySelectorAll('.log'))if(logs.includes(d.dataset.log)){d.open=true;fillLog(d)}const d=document.querySelector('.season details');if(d)d.open=open};
+/* Adds up the finished games a few at a time after opening, so the stats are ready before anyone asks */
+const warm=()=>{if(!tally(12))setTimeout(warm,30)};
 const beatOnce=()=>{catchUp();tick()};
 setInterval(beatOnce,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)beatOnce()});
 const hot=window.claude&&window.claude.hot;
