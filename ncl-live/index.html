@@ -553,7 +553,8 @@ const RUN={'1':'1st','2':'2nd','3':'3rd','4':'4th',OT:'OT'};
 const mmss=c=>`${Math.floor(c/60)}:${String(c%60).padStart(2,'0')}`;
 const BRK={INT1:'1st intermission',HALF:'Halftime',INT3:'3rd intermission'};
 const clkNow=lv=>{const now=Date.now();if(Array.isArray(lv.sch)&&lv.sch.length){let e=lv.sch[0];for(const x of lv.sch){if(Number(x[0])<=now)e=x;else break}const run=Number(e[2])===1&&Number(e[0])<=now;let c=Number(e[1])||0;if(run)c-=(now-Number(e[0]))/1000;return{c:Math.max(0,Math.round(c)),run,why:run?'':String(e[3]||'')}}const at=Date.parse(lv.at);let c=Number(lv.clk)||0;if(lv.rate&&at)c-=Number(lv.rate)*Math.max(0,(now-at)/1000);return{c:Math.max(0,Math.round(c)),run:true,why:''}};
-const surge=lv=>{if(!RUN[lv.st])return null;const now=Date.now();let b=Array.isArray(lv.pp)?lv.pp:null;if(Array.isArray(lv.sch))for(const x of lv.sch)if(Number(x[0])<=now&&x[3]==='Breach'&&(x[4]==='a'||x[4]==='h'))b=[x[4],x[1]];if(!b)return null;const left=240-(Number(b[1])-clkNow(lv).c);return left>0?{pen:b[0],left}:null};
+const bminOf=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0}const u=h%100;return u<80?4:u<92?8:u<97?10:20};
+const surge=lv=>{if(!RUN[lv.st])return null;const b=Array.isArray(lv.pp)?lv.pp:null;if(!b)return null;const min=Number(b[2])||4;if(min>=20)return null;const left=min*60-(Number(b[1])-clkNow(lv).c);return left>0?{pen:b[0],left}:null};
 const sitTxt=(lv,side)=>{const s=surge(lv);if(!s)return '';return s.pen===side?`SIEGE KILL ${mmss(s.left)}`:`SURGE PLAY ${mmss(s.left)}`};
 const liveTxt=lv=>{if(RUN[lv.st]){const k=clkNow(lv);let why=k.why;if(why==='Breach'){const s=surge(lv);if(s)why=`Breach, ${T(s.pen==='a'?lv.away:lv.home).city}`}return `${RUN[lv.st]} ${mmss(k.c)}${why?` · ${why}`:''}`}if(BRK[lv.st]){const b=Date.parse(lv.brk);return b?`${BRK[lv.st]} ${mmss(Math.max(0,Math.round((b-Date.now())/1000)))}`:BRK[lv.st]}return PER[lv.st||lv.per]||''};
 const decTxt=g=>g.dec==='OT'?'Final/OT':g.dec==='SO'?'Final/SO':'Final';
@@ -807,7 +808,7 @@ function vBox(key){
   const tm=[B.a,B.h],LU=S.LU||{},lu=s=>(LU[tm[s]]||{sk:[],w:[]});
   const nm=(s,i)=>typeof i==='number'?((lu(s).sk[i]||[])[1]||'Unknown'):String(i||'Unknown');
   const num=(s,i)=>typeof i==='number'?((lu(s).sk[i]||[])[0]):'';
-  const per=B.per||[],ps=B.ps||[],ss=B.ss||[],G=B.g||[],BR=B.b||[];
+  const per=B.per||[],ps=B.ps||[],ss=B.ss||[],G=B.g||[],BR=(B.b||[]).map(b=>{const m=bminOf(`${d}|${a}|${h}|${b[0]}|${b[1]}|${b[3]}`);return [b[0],b[1],b[2],b[3],m>=20?b[4]+' · Misconduct':b[4],m]});
   const tot=s=>ps.reduce((t,p)=>t+(+p[s]||0),0),sh=s=>ss.reduce((t,p)=>t+(+p[s]||0),0);
   const fin=!!B.fin;
   // header
@@ -873,7 +874,7 @@ const PLN={
   if(s){const bp=(p.bp||{})[s[0]];
    if(bp&&bp.length){let ci=0;bp.forEach((x,i)=>{if(x[0]<=t)ci=i});const c=bp[ci];o.clk=Math.max(0,c[1]-(c[2]?Math.round((t-c[0])*60):0));
     o.sch=bp.slice(ci).map(x=>[p.drop+Math.round(x[0]*60000),x[1],x[2],x[3],x[4]]);
-    const br=bp.filter(x=>x[0]<=t&&x[3]==='Breach');if(br.length){const b=br[br.length-1];o.pp=[b[4],b[1]]}}
+    const br=bp.map((x,ix)=>[x,ix]).filter(([x])=>x[0]<=t&&x[3]==='Breach');if(br.length){const [b,ix]=br[br.length-1];o.pp=[b[4],b[1],bminOf(`${p.date}|${p.away}|${p.home}|${s[0]}|${ix}`)]}}
    else if(s[0]==='INT1'||s[0]==='HALF'||s[0]==='INT3')o.brk=PLN.iso(p.drop+s[2]*60000)}
   return o},
  done(p,now){return now>=p.drop+p.len*60000},

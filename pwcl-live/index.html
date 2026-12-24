@@ -552,7 +552,8 @@ const PER={P1:'End of 1st',P2:'Halftime',P3:'End of 3rd',REG:'End of regulation,
 const RUN={'1':'1st','2':'2nd','3':'3rd','4':'4th',OT:'OT'};
 const BRK={INT1:'1st intermission',HALF:'Halftime',INT3:'3rd intermission'};
 const clkNow=lv=>{const now=Date.now();if(Array.isArray(lv.sch)&&lv.sch.length){let e=lv.sch[0];for(const x of lv.sch){if(Number(x[0])<=now)e=x;else break}const run=Number(e[2])===1&&Number(e[0])<=now;let c=Number(e[1])||0;if(run)c-=(now-Number(e[0]))/1000;return{c:Math.max(0,Math.round(c)),run,why:run?'':String(e[3]||'')}}const at=Date.parse(lv.at);let c=Number(lv.clk)||0;if(lv.rate&&at)c-=Number(lv.rate)*Math.max(0,(now-at)/1000);return{c:Math.max(0,Math.round(c)),run:true,why:''}};
-const surge=lv=>{if(!RUN[lv.st])return null;const now=Date.now();let b=Array.isArray(lv.pp)?lv.pp:null;if(Array.isArray(lv.sch))for(const x of lv.sch)if(Number(x[0])<=now&&x[3]==='Breach'&&(x[4]==='a'||x[4]==='h'))b=[x[4],x[1]];if(!b)return null;const left=240-(Number(b[1])-clkNow(lv).c);return left>0?{pen:b[0],left}:null};
+const bminOf=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0}const u=h%100;return u<80?4:u<92?8:u<97?10:20};
+const surge=lv=>{if(!RUN[lv.st])return null;const b=Array.isArray(lv.pp)?lv.pp:null;if(!b)return null;const min=Number(b[2])||4;if(min>=20)return null;const left=min*60-(Number(b[1])-clkNow(lv).c);return left>0?{pen:b[0],left}:null};
 const sitTxt=(lv,side)=>{const s=surge(lv);if(!s)return '';return s.pen===side?`SIEGE KILL ${mmss(s.left)}`:`SURGE PLAY ${mmss(s.left)}`};
 const liveTxt=lv=>{if(RUN[lv.st]){const k=clkNow(lv);let why=k.why;if(why==='Breach'){const s=surge(lv);if(s)why=`Breach, ${T(s.pen==='a'?lv.away:lv.home).city}`}return `${RUN[lv.st]} ${mmss(k.c)}${why?` · ${why}`:''}`}if(BRK[lv.st]){const b=Date.parse(lv.brk);return b?`${BRK[lv.st]} ${mmss(Math.max(0,Math.round((b-Date.now())/1000)))}`:BRK[lv.st]}return PER[lv.st||lv.per]||''};
 const pct=r=>r.gp?r.pts/(5*r.gp):0;
@@ -719,11 +720,11 @@ function revealed(p,now){
     shots=[0,1].map(s=>ss.reduce((n,r)=>n+(+r[s]||0),0));
   }
   const br=[],brD=[];
-  const bmin=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0}const u=h%100;return u<84?2:u<95?4:5};
+  const bmin=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0}const u=h%100;return u<80?4:u<92?8:u<97?10:20};
   const clkAt=(per,m)=>{const rows=(p.bp||{})[per]||[];let i=-1;for(let j=0;j<rows.length;j++){if(rows[j][0]<=m)i=j;else break}if(i<0)return null;const r=rows[i],n=rows[i+1];if(r[2]&&n&&n[0]>r[0])return r[1]+(n[1]-r[1])*(m-r[0])/(n[0]-r[0]);return r[1]};
   Object.entries(p.bp||{}).forEach(([per,rows])=>{(rows||[]).forEach((r,ix)=>{if(r[3]!=='Breach'||(!done&&r[0]>t))return;if(r[4]==='a'||r[4]==='h'){const sd=r[4]==='h'?1:0;br.push(sd);brD.push({per,side:sd,at:r[0],clk:r[1],min:bmin(`${p.date}|${p.away}|${p.home}|${per}|${ix}`)})}})});
   const used=new Set(),spG=[0,0];
-  brD.slice().sort((x,y)=>x.at-y.at).forEach(b=>{const sp=1-b.side,end=Math.max(0,b.clk-b.min*60);for(let gi=0;gi<goals.length;gi++){const g=goals[gi];if(used.has(gi)||g.side!==sp||g.per!==b.per||g.pts===1||g.at<b.at)continue;const c=clkAt(g.per,g.at);if(c==null||c>b.clk||c<end)continue;used.add(gi);spG[sp]++;if(b.min<5)break}});
+  brD.slice().sort((x,y)=>x.at-y.at).forEach(b=>{if(b.min>=20)return;const sp=1-b.side,end=Math.max(0,b.clk-b.min*60);for(let gi=0;gi<goals.length;gi++){const g=goals[gi];if(used.has(gi)||g.side!==sp||g.per!==b.per||g.pts===1||g.at<b.at)continue;const c=clkAt(g.per,g.at);if(c==null||c>b.clk||c<end)continue;used.add(gi);spG[sp]++;if(b.min===4)break}});
   const pimN=[0,1].map(s=>brD.filter(x=>x.side===s).reduce((n,x)=>n+x.min,0));
   const cnt=(s,pred)=>goals.filter(g=>g.side===s&&pred(g)).length;
   const gN=[0,1].map(s=>cnt(s,()=>true)),g3=[0,1].map(s=>cnt(s,g=>g.pts===3)),g2=[0,1].map(s=>cnt(s,g=>g.pts===2)),g1=[0,1].map(s=>cnt(s,g=>g.pts===1));
@@ -863,7 +864,7 @@ const PLN={
   if(s){const bp=(p.bp||{})[s[0]];
    if(bp&&bp.length){let ci=0;bp.forEach((x,i)=>{if(x[0]<=t)ci=i});const c=bp[ci];o.clk=Math.max(0,c[1]-(c[2]?Math.round((t-c[0])*60):0));
     o.sch=bp.slice(ci).map(x=>[p.drop+Math.round(x[0]*60000),x[1],x[2],x[3],x[4]]);
-    const br=bp.filter(x=>x[0]<=t&&x[3]==='Breach');if(br.length){const b=br[br.length-1];o.pp=[b[4],b[1]]}}
+    const br=bp.map((x,ix)=>[x,ix]).filter(([x])=>x[0]<=t&&x[3]==='Breach');if(br.length){const [b,ix]=br[br.length-1];o.pp=[b[4],b[1],bminOf(`${p.date}|${p.away}|${p.home}|${s[0]}|${ix}`)]}}
    else if(s[0]==='INT1'||s[0]==='HALF'||s[0]==='INT3')o.brk=PLN.iso(p.drop+s[2]*60000)}
   return o},
  done(p,now){return now>=p.drop+p.len*60000},
