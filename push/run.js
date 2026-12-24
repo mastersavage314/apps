@@ -290,11 +290,13 @@ async function processWorld(book, subs) {
  * subscribes under `world`. PWCL codes (SUM, NYC) never match a Tāhau club id (val-alt),
  * and every PWCL key starts with pwcl_, so the two never cross. Alerts use cleek wording.
  */
+/* Knur drop after the listed time: NCL 8 minutes, ACL 5, ECCL 2, PWCL 12. The locked
+   season files were built around 8, so shift drops/ends by the difference. */
 const SEASONS = [
-  { name: 'ncl', folder: 'ncl-live', league: 'ncl', kp: '', board: 'ncl-board' },
-  { name: 'acl', folder: 'acl-live', league: 'acl', kp: '', board: 'acl-board' },
-  { name: 'eccl', folder: 'eccl-live', league: 'eccl', kp: '', board: 'eccl-board' },
-  { name: 'pwcl', folder: 'pwcl-live', league: 'world', kp: 'pwcl_', board: 'pwcl-board' }
+  { name: 'ncl', folder: 'ncl-live', league: 'ncl', kp: '', board: 'ncl-board', shift: 0 },
+  { name: 'acl', folder: 'acl-live', league: 'acl', kp: '', board: 'acl-board', shift: -180000 },
+  { name: 'eccl', folder: 'eccl-live', league: 'eccl', kp: '', board: 'eccl-board', shift: -360000 },
+  { name: 'pwcl', folder: 'pwcl-live', league: 'world', kp: 'pwcl_', board: 'pwcl-board', shift: 240000 }
 ]
 
 async function processSeason(meta, book, subs) {
@@ -304,14 +306,14 @@ async function processSeason(meta, book, subs) {
   catch { console.log(`${meta.name}: season unavailable`); return }
   const gid = (f) => `${f.date}_${f.away}_${f.home}`
   const fixtures = raw.filter((f) => f && f.date && f.away && f.home)
-    .map((f) => ({ ...f, id: gid(f), kp: meta.kp, res: String(f.dec || '') }))
+    .map((f) => ({ ...f, _d: Number(f._d) + meta.shift, _e: Number(f._e) + meta.shift, id: gid(f), kp: meta.kp, res: String(f.dec || '') }))
   if (!fixtures.length) { console.log(`${meta.name}: season file is empty`); return }
   const now = Date.now()
   const dates = new Set()
   for (const f of fixtures) if (now >= Number(f._d) && now < Number(f._e)) dates.add(f.date)
   const days = []
   for (const date of dates) {
-    try { days.push(decodeSeason(readFileSync(join(dir, `d-${date}.txt`), 'utf8')).map((p) => ({ ...p, id: gid(p) }))) }
+    try { days.push(decodeSeason(readFileSync(join(dir, `d-${date}.txt`), 'utf8')).map((p) => ({ ...p, drop: Number(p.drop) + meta.shift, id: gid(p) }))) }
     catch { console.log(`${meta.name}: no plan for ${date}`) }
   }
   const prev = parseBoard(book.cursor && book.cursor[meta.board])

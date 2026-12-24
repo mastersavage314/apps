@@ -558,7 +558,7 @@ const pct=r=>r.gp?r.pts/(4*r.gp):0;
 const pctTxt=r=>pct(r).toFixed(3).replace(/^0/,'');
 
 function status(g){
-  const start=new Date(g[1]).getTime(),drop=start+8*60000,now=Date.now();
+  const start=new Date(g[1]).getTime(),drop=start+2*60000,now=Date.now();
   if(now<drop)return {t:fTime(g[1])+' '+(tz==='local'?tzAbbr():tzI()[1]),live:0};
   if(now<drop+230*60000)return {t:'In progress',live:1};
   return {t:'Final coming',live:1};
@@ -913,11 +913,16 @@ const SSN_VIS=5;
 /* WHOLE SEASON ON BOARD (Dec 4 2026; Nick: "If they're dependent on you, that's a problem and I want you to fix it."):
    every 2026-27 game, regular season and playoffs, is locked and sits hidden in static/season/ (gzip, base64).
    The page shows each game only as its own clock reaches it: score, shots, period, final, box, standings, bracket. */
+/* Knur drop is 2 minutes after the listed time; the locked season was built around 8, so every locked drop/end shifts by -6 minutes as it loads. */
+const DROP_SHIFT=-360000;
+const shiftPlan=p=>{if(p&&typeof p.drop==='number')p.drop+=DROP_SHIFT;return p};
+const shiftFin=f=>{if(f){if(typeof f._d==='number')f._d+=DROP_SHIFT;if(typeof f._e==='number')f._e+=DROP_SHIFT}return f};
+const SIS_SHIFT=-180000; /* sister ACL finals end on that league's drop */
 const SSN={fin:[],sfin:[],meta:null,base:null,sbase:null,days:{},req:{},pk:{},ptag:{}};
 async function ssnGet(f){const r=await fetch('static/season/'+f+'.txt');if(!r.ok)throw new Error(f);const t=(await r.text()).trim(),b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));
  return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
 function ssnDay(d){if(!d||!SSN.meta||SSN.days[d]||SSN.req[d]||!SSN.meta.dates.includes(d))return;SSN.req[d]=1;
- ssnGet('d-'+d).then(a=>{const o={};a.forEach(p=>{o[`${p.date}_${p.away}_${p.home}`]=p});SSN.days[d]=o;render()}).catch(()=>{SSN.req[d]=0})}
+ ssnGet('d-'+d).then(a=>{const o={};a.forEach(p=>{o[`${p.date}_${p.away}_${p.home}`]=shiftPlan(p)});SSN.days[d]=o;render()}).catch(()=>{SSN.req[d]=0})}
 const ssnK=f=>`${f.date}_${f.away}_${f.home}`;
 const ssnClean=f=>{const o={};for(const k in f)if(k[0]!=='_')o[k]=f[k];return o};
 function ssnPlans(){return Object.assign({},...Object.values(SSN.days),S.plans)}
@@ -942,8 +947,8 @@ function vPlayoffs(){const M=SSN.meta,now=Date.now();
    const sd=x=>x?`(${esc(x)}) `:'';
    return `<div class="li"><span class="d">${esc(s.div||(s.conf==='Final'?'':s.conf)||'')}</span><span class="m">${sd(s.hs)}${logo(s.hi,20)} ${esc(T(s.hi).city)} vs ${sd(s.ls)}${logo(s.lo,20)} ${esc(T(s.lo).city)} <span class="sub">· best of ${esc(s.bo)}</span></span><span class="r"><b>${esc(txt)}</b></span></div>`}).join('')}</div>`}).join('');
  return head+`<p class="sub">${esc(po.trophy)} playoffs. Each series shows up once its teams are set; series scores count finals only.</p>`+champ+body}
-Promise.all(['sfin','sbase'].map(ssnGet)).then(([f,b])=>{SSN.sfin=f;SSN.sbase=b;render()}).catch(()=>{});
-Promise.all(['fin','meta','base'].map(ssnGet)).then(([f,m,b])=>{SSN.fin=f;SSN.meta=m;SSN.base=b;
+Promise.all(['sfin','sbase'].map(ssnGet)).then(([f,b])=>{SSN.sfin=f.map(r=>{if(Array.isArray(r)&&typeof r[6]==='number')r[6]+=SIS_SHIFT;return r});SSN.sbase=b;render()}).catch(()=>{});
+Promise.all(['fin','meta','base'].map(ssnGet)).then(([f,m,b])=>{SSN.fin=f.map(shiftFin);if(m&&Array.isArray(m.rows))m.rows.forEach(r=>{if(typeof r[5]==='number')r[5]+=DROP_SHIFT});SSN.meta=m;SSN.base=b;
  f.forEach(x=>{if(x._p){const k=ssnK(x);SSN.pk[k]=1;SSN.ptag[k]=[x._p,x._g]}});ssnDay(todayET());render()}).catch(()=>{});
 S.plans={};S.plansis={};S.dbLive={};S.dbNights={};S.dbStand=null;S.dbSister=null;S.vsig='';
 function sync(){const now=Date.now(),live=Object.assign({},S.dbLive),nights={};
@@ -1051,8 +1056,8 @@ Promise.all(['teams','schedule','sister','ncl'].map(f=>fetch('static/'+f+'.json'
   const done=()=>clearTimeout(timer);
   db.collection('nights').onSnapshot(q=>{done();S.dbNights={};q.docs.forEach(d=>{const x=d.data()||{},dt=x.date||d.id.slice(0,10),n=S.dbNights[dt]||(S.dbNights[dt]={date:dt,games:[]});(x.games||[]).forEach(g=>{if(!n.games.some(o=>o.away===g.away&&o.home===g.home))n.games.push(g)})});render()},()=>{done()});
   db.collection('live').onSnapshot(q=>{S.dbLive={};q.docs.forEach(d=>{const x=d.data()||{};if(!(x.away&&x.home&&x.date))return;const k=`${x.date}_${x.away}_${x.home}`,o=S.dbLive[k];if(!o||String(x.at||'')>=String(o.at||''))S.dbLive[k]=x});render()},()=>{});
-  db.collection('plan').onSnapshot(q=>{S.plans={};q.docs.forEach(d=>{const x=d.data()||{};if(x.away&&x.home&&x.date&&Array.isArray(x.ev)&&Array.isArray(x.seg))S.plans[`${x.date}_${x.away}_${x.home}`]=x});render()},()=>{});
-  db.collection('plansis').onSnapshot(q=>{S.plansis={};q.docs.forEach(d=>{const x=d.data()||{};if(x.date&&Array.isArray(x.g))S.plansis[x.date]=x});render()},()=>{});
+  db.collection('plan').onSnapshot(q=>{S.plans={};q.docs.forEach(d=>{const x=d.data()||{};if(x.away&&x.home&&x.date&&Array.isArray(x.ev)&&Array.isArray(x.seg))S.plans[`${x.date}_${x.away}_${x.home}`]=shiftPlan(x)});render()},()=>{});
+  db.collection('plansis').onSnapshot(q=>{S.plansis={};q.docs.forEach(d=>{const x=d.data()||{};if(x.date&&Array.isArray(x.g)){x.g.forEach(r=>{if(Array.isArray(r)&&typeof r[5]==='number')r[5]+=SIS_SHIFT});S.plansis[x.date]=x}});render()},()=>{});
   db.doc('league/standings').onSnapshot(d=>{done();S.dbStand=d.exists?d.data():null;render()},()=>{});
   db.doc('league/sister').onSnapshot(d=>{S.dbSister=d.exists?d.data():null;render()},()=>{});
 })();

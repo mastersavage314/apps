@@ -559,7 +559,7 @@ const pct=r=>r.gp?r.pts/(5*r.gp):0;
 const pctTxt=r=>pct(r).toFixed(3).replace(/^0/,'');
 
 function status(g){
-  const start=new Date(g[1]).getTime(),drop=start+8*60000,now=Date.now();
+  const start=new Date(g[1]).getTime(),drop=start+12*60000,now=Date.now();
   if(now<drop)return {t:fTime(g[1])+' '+(tz==='local'?tzAbbr():tzI()[1]),live:0};
   if(now<drop+230*60000)return {t:'In progress',live:1};
   return {t:'Final coming',live:1};
@@ -907,11 +907,15 @@ const SSN_VIS=5;
 /* WHOLE SEASON ON BOARD (Dec 4 2026; Nick: "If they're dependent on you, that's a problem and I want you to fix it."):
    every 2026-27 game, regular season and playoffs, is locked and sits hidden in static/season/ (gzip, base64).
    The page shows each game only as its own clock reaches it: score, shots, period, final, box, standings, bracket. */
+/* Knur drop is 12 minutes after the listed time; the locked season was built around 8, so every locked drop/end shifts by 4 minutes as it loads. */
+const DROP_SHIFT=240000;
+const shiftPlan=p=>{if(p&&typeof p.drop==='number')p.drop+=DROP_SHIFT;return p};
+const shiftFin=f=>{if(f){if(typeof f._d==='number')f._d+=DROP_SHIFT;if(typeof f._e==='number')f._e+=DROP_SHIFT}return f};
 const SSN={fin:[],sfin:[],meta:null,base:null,sbase:null,days:{},req:{},pk:{},ptag:{}};
 async function ssnGet(f){const r=await fetch('static/season/'+f+'.txt');if(!r.ok)throw new Error(f);const t=(await r.text()).trim(),b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));
  return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
 function ssnDay(d){if(!d||!SSN.meta||SSN.days[d]||SSN.req[d]||!SSN.meta.dates.includes(d))return;SSN.req[d]=1;
- ssnGet('d-'+d).then(a=>{const o={};a.forEach(p=>{o[`${p.date}_${p.away}_${p.home}`]=p});SSN.days[d]=o;render()}).catch(()=>{SSN.req[d]=0})}
+ ssnGet('d-'+d).then(a=>{const o={};a.forEach(p=>{o[`${p.date}_${p.away}_${p.home}`]=shiftPlan(p)});SSN.days[d]=o;render()}).catch(()=>{SSN.req[d]=0})}
 const ssnK=f=>`${f.date}_${f.away}_${f.home}`;
 const ssnClean=f=>{const o={};for(const k in f)if(k[0]!=='_')o[k]=f[k];return o};
 function ssnPlans(){return Object.assign({},...Object.values(SSN.days),S.plans)}
@@ -936,7 +940,7 @@ function vPlayoffs(){const M=SSN.meta,now=Date.now();
    const sd=x=>x?`(${esc(x)}) `:'';
    return `<div class="li"><span class="d">${esc(s.div||(s.conf==='Final'?'':s.conf)||'')}</span><span class="m">${sd(s.hs)}${logo(s.hi,20)} ${esc(T(s.hi).city)} vs ${sd(s.ls)}${logo(s.lo,20)} ${esc(T(s.lo).city)} <span class="sub">· best of ${esc(s.bo)}</span></span><span class="r"><b>${esc(txt)}</b></span></div>`}).join('')}</div>`}).join('');
  return head+`<p class="sub">${esc(po.trophy)} playoffs. Each series shows up once its teams are set; series scores count finals only.</p>`+champ+body}
-Promise.all(['fin','meta','base'].map(ssnGet)).then(([f,m,b])=>{SSN.fin=f;SSN.meta=m;SSN.base=b;
+Promise.all(['fin','meta','base'].map(ssnGet)).then(([f,m,b])=>{SSN.fin=f.map(shiftFin);if(m&&Array.isArray(m.rows))m.rows.forEach(r=>{if(typeof r[5]==='number')r[5]+=DROP_SHIFT});SSN.meta=m;SSN.base=b;
  f.forEach(x=>{if(x._p){const k=ssnK(x);SSN.pk[k]=1;SSN.ptag[k]=[x._p,x._g]}});ssnDay(todayET());render()}).catch(()=>{});
 S.plans={};S.plansis={};S.dbLive={};S.dbNights={};S.dbStand=null;S.dbSister=null;S.vsig='';
 function sync(){const now=Date.now(),live=Object.assign({},S.dbLive),nights={};
