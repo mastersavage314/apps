@@ -561,7 +561,14 @@ var SHAPES = {
   apex:    '<path d="M50 4l40 23v46L50 96 10 73V27z"/>'
 };
 function initials(c){ var a = (c.city || "").replace(/[^A-Za-zÀ-ÿĀ-ž]/g,"")[0] || "", b = (c.nick || "")[0] || ""; return (a + b).toUpperCase(); }
+var CRESTS = {}; // club id -> true once its drawn crest is in the page (static/crests.json)
+fetch("static/crests.json").then(function(r){ return r.json(); }).then(function(m){
+  var sp = document.createElement("div"); sp.setAttribute("aria-hidden", "true"); sp.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+  sp.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg">' + Object.keys(m).map(function(k){ return '<symbol id="cr-' + k + '" viewBox="0 0 120 120">' + m[k] + '</symbol>'; }).join("") + '</svg>';
+  document.body.appendChild(sp); Object.keys(m).forEach(function(k){ CRESTS[k] = true; }); if (D) route(true);
+}).catch(function(){});
 function crest(c, size, shape){
+  if (!shape && CRESTS[c.id]) return '<svg class="crest" width="' + size + '" height="' + size + '" viewBox="0 0 120 120" aria-hidden="true"><use href="#cr-' + esc(c.id) + '"/></svg>';
   var sh = SHAPES[shape || (byLg[c.lg] && byLg[c.lg].shield) || "round"];
   var fg = onColor(c.c1, c.c2), m = initials(c);
   return '<svg class="crest" width="' + size + '" height="' + size + '" viewBox="0 0 100 100" aria-hidden="true">' +
