@@ -475,7 +475,7 @@ function team(t, keep) {
   const tabs = [...(t.progs ? [['sports', 'Sports']] : []), ...(t.club ? [['roster', 'Roster']] : []), ['sched', 'Schedule'], ['res', 'Scores'], ...(S || t.ull || ESPN[t.lg] || SNAP[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
   if (!tabs.some(x => x[0] === tab)) tab = tabs[0][0];
   let h = `<div class="top"><a class="back gl press" href="#">‹ All teams</a></div>
-  <section class="hero gl rise"><i class="orb" style="background:${t.ull ? t.a2 : t.ac}"></i><div class="hrow"><div><span class="lg">${esc(t.lg)} · ${esc(t.sport)}</span>
+  <section class="hero gl rise"><i class="orb" style="background:${t.ull ? t.a2 : t.ac}${t.club ? ';opacity:.4' : ''}"></i><div class="hrow"><div><span class="lg">${esc(t.lg)} · ${esc(t.sport)}</span>
   <h2><span>${esc(city(t))}</span>${esc(t.short)}</h2></div>${logo(t, 76)}</div>
   <p>${me ? `<b>${rec}</b> · ${me.pts} PTS · ${ord(divRank)} in ${esc(div)} · ` : t.ull ? `<b>${rec}</b> · ${ULL.stat(TEMPEST).pts} PTS · ${ULL.placeOf(TEMPEST)} in the West · ` : rec ? `<b>${rec}</b> on file · ` : ''}${t.arena ? esc(t.arena) + ' · ' : ''}${t.club && !t.games.length ? t.club.roster.length + ' players' : t.games.filter(g => !g.bye).length + ' games'}</p>
   <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>`;
@@ -665,7 +665,7 @@ function clubView(t) {
   const c = t.club, R = c.roster, nat = R.filter(r => r[9]);
   const fact = (k, v, sub) => `<div class="cf gl"><span>${k}</span><b>${esc(v)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
   let h = `<div class="kicker">Club</div><div class="cfs rise">${fact('Head coach', c.coach, `${c.coachAge}, from ${c.coachFrom}`)}${fact('Home ground', t.arena, [c.seats ? c.seats.toLocaleString('en-US') + ' seats' : '', c.roof ? 'roofed' : ''].filter(Boolean).join(', '))}
-    ${fact('City', city(t))}${fact('Captain', c.captain, c.tied)}</div>
+    ${fact('City', city(t), c.tied)}${fact('Captain', c.captain)}</div>
   <div class="kicker">Starting eleven · ${esc(c.shape)}</div><div class="xi gl rise">${c.xi.map(([k, v]) => `<div><span>${esc(k)}</span><p>${v.map(x => `<em><b>${esc(x[0])}</b> ${esc(x[1])} <i>${esc(x[2])}</i></em>`).join('')}</p></div>`).join('')}</div>
   <div class="kicker">Roster · ${R.length}</div>`;
   for (const k in PLINE) {
