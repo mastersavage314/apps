@@ -445,7 +445,7 @@ function team(t, keep) {
   const tabs = [...(t.progs ? [['sports', 'Sports']] : []), ['sched', 'Schedule'], ['res', 'Scores'], ...(S || t.ull || ESPN[t.lg] || SNAP[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
   if (!tabs.some(x => x[0] === tab)) tab = tabs[0][0];
   let h = `<div class="top"><a class="back gl press" href="#">‹ All teams</a></div>
-  <section class="hero gl rise"><i class="orb" style="background:${t.ac}"></i><div class="hrow"><div><span class="lg">${esc(t.lg)} · ${esc(t.sport)}</span>
+  <section class="hero gl rise"><i class="orb" style="background:${t.ull ? t.a2 : t.ac}"></i><div class="hrow"><div><span class="lg">${esc(t.lg)} · ${esc(t.sport)}</span>
   <h2><span>${esc(city(t))}</span>${esc(t.short)}</h2></div>${logo(t, 76)}</div>
   <p>${me ? `<b>${rec}</b> · ${me.pts} PTS · ${ord(divRank)} in ${esc(div)} · ` : t.ull ? `<b>${rec}</b> · ${ULL.stat(TEMPEST).pts} PTS · ${ULL.placeOf(TEMPEST)} in the West · ` : rec ? `<b>${rec}</b> on file · ` : ''}${t.arena ? esc(t.arena) + ' · ' : ''}${t.games.filter(g => !g.bye).length} games</p>
   <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>`;
