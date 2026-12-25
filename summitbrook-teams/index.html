@@ -161,6 +161,20 @@ body.light .stt td{border-top-color:rgba(11,15,20,.06)}
 .stc span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-top:6px}
 .stc.big{grid-column:1/-1}.stc.big b{font-size:40px}
 .seg{position:sticky}
+.cfs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.cf{border-radius:22px;padding:14px;min-width:0}
+.cf span,.xi span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.cf b{display:block;font-size:17px;font-weight:880;letter-spacing:-.02em;line-height:1.15;margin-top:5px;overflow-wrap:break-word}
+.cf small{display:block;font-size:12.5px;font-weight:650;color:var(--mut);margin-top:4px}
+.xi{border-radius:24px;padding:4px 16px}
+.xi>div{display:flex;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.xi>div:first-child{border-top:0}body.light .xi>div{border-top-color:rgba(11,15,20,.08)}body.light .xi>div:first-child{border-top:0}
+.xi span{flex:0 0 62px;padding-top:3px}
+.xi p{margin:0;flex:1;display:flex;flex-wrap:wrap;gap:4px 16px}
+.xi em{font-style:normal;font-weight:720;font-size:14.5px}
+.xi em b{color:var(--ac);font-weight:900;font-variant-numeric:tabular-nums}
+.xi em i{font-style:normal;font-size:11.5px;font-weight:750;color:var(--mut)}
+.stt .tx{text-align:left}
 </style>
 </head>
 <body>
@@ -215,6 +229,11 @@ async function loadULL() {
 function ullSides(g) { const a = ULL.team(g.u.away), h = ULL.team(g.u.home), o = g.home ? a : h;
   return {g, home: g.home, opp: g.opp, oc: ULL.ABBR[o.id], lg: 'ull', ac: uc(a), hc: uc(h), shotLbl: 'SOG'}; }
 
+/* ---------- the ten soccer clubs: their own file (clubs.json, built by app/clubs.py), NOT data.json, because the native SMBK app downloads data.json ---------- */
+async function loadClubs() {
+  const {teams} = JSON.parse(await getT('clubs.json'));
+  for (const c of teams) { if (D.teams.some(x => x.id === c.id)) continue; const i = D.teams.findIndex(x => x.id === c.after); D.teams.splice(i < 0 ? D.teams.length : i + 1, 0, c); }
+}
 /* ---------- results: shown only once each game's own clock says it is final ---------- */
 let RC = {at: 0, map: {}};
 function results(t) {
@@ -453,12 +472,12 @@ function team(t, keep) {
   const nx = nextOf(t), rec = record(t), S = t.cl ? standings(t.cl) : null, me = S && S.tm[t.code];
   const L = t.cl && CL[t.cl], div = L && L.teams[t.code] && L.teams[t.code].div;
   const divRank = me ? S.keys.filter(k => L.teams[k] && L.teams[k].div === div).indexOf(t.code) + 1 : 0;
-  const tabs = [...(t.progs ? [['sports', 'Sports']] : []), ['sched', 'Schedule'], ['res', 'Scores'], ...(S || t.ull || ESPN[t.lg] || SNAP[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
+  const tabs = [...(t.progs ? [['sports', 'Sports']] : []), ...(t.club ? [['roster', 'Roster']] : []), ['sched', 'Schedule'], ['res', 'Scores'], ...(S || t.ull || ESPN[t.lg] || SNAP[t.lg] ? [['stand', 'Standings']] : []), ['stats', 'Stats']];
   if (!tabs.some(x => x[0] === tab)) tab = tabs[0][0];
   let h = `<div class="top"><a class="back gl press" href="#">‹ All teams</a></div>
   <section class="hero gl rise"><i class="orb" style="background:${t.ull ? t.a2 : t.ac}"></i><div class="hrow"><div><span class="lg">${esc(t.lg)} · ${esc(t.sport)}</span>
   <h2><span>${esc(city(t))}</span>${esc(t.short)}</h2></div>${logo(t, 76)}</div>
-  <p>${me ? `<b>${rec}</b> · ${me.pts} PTS · ${ord(divRank)} in ${esc(div)} · ` : t.ull ? `<b>${rec}</b> · ${ULL.stat(TEMPEST).pts} PTS · ${ULL.placeOf(TEMPEST)} in the West · ` : rec ? `<b>${rec}</b> on file · ` : ''}${t.arena ? esc(t.arena) + ' · ' : ''}${t.games.filter(g => !g.bye).length} games</p>
+  <p>${me ? `<b>${rec}</b> · ${me.pts} PTS · ${ord(divRank)} in ${esc(div)} · ` : t.ull ? `<b>${rec}</b> · ${ULL.stat(TEMPEST).pts} PTS · ${ULL.placeOf(TEMPEST)} in the West · ` : rec ? `<b>${rec}</b> on file · ` : ''}${t.arena ? esc(t.arena) + ' · ' : ''}${t.club && !t.games.length ? t.club.roster.length + ' players' : t.games.filter(g => !g.bye).length + ' games'}</p>
   <div class="dots">${t.colors.map(c => `<i style="background:${c.h}"></i>`).join('')}</div></section>`;
   const lvNow = liveOf(t);
   if (lvNow) h += `<div class="kicker rise" style="--i:1">Live now</div>${liveCard(t, lvNow, true)}`;
@@ -476,8 +495,9 @@ function pane(t) {
     p.innerHTML = Object.entries(t.progs).map(([k, v]) => `<div class="mon">${k === 'Men' ? "Men's" : "Women's"} · ${v.length} sports</div><div class="sgrid">${v.map(([x, st]) => `<a class="sp gl press" href="#${t.id}/${k === 'Men' ? 'm' : 'w'}/${slug(x)}">${esc(x)}<small>${esc(st)}</small></a>`).join('')}</div>`).join('') + `<div class="foot">Every program is #1 in the Big Ten. Fall sports show their 2026 title, winter sports where they stand now, spring sports their preseason pick.</div>`;
     return;
   }
+  if (tab === 'roster') { p.innerHTML = clubView(t); return; }
   if (tab === 'sched') {
-    if (!t.games.length) { p.innerHTML = `<div class="empty gl">Schedule coming soon. Colors are locked in.</div>`; return; }
+    if (!t.games.length) { p.innerHTML = `<div class="empty gl">Schedule coming soon.${t.club ? '' : ' Colors are locked in.'}</div>`; return; }
     p.innerHTML = `<div class="chips">${[['up', 'Upcoming'], ['all', 'All'], ['home', 'Home'], ['away', 'Away']].map(([k, l]) => `<button data-f="${k}" class="${filt === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="list"></div>`;
     $$('[data-f]').forEach(b => b.onclick = () => { filt = b.dataset.f; $$('[data-f]').forEach(x => x.classList.toggle('on', x === b)); list(t); });
     list(t);
@@ -639,6 +659,24 @@ function statsView(t) {
   return h;
 }
 
+/* ---------- soccer clubs: coach, ground, starting eleven and roster ---------- */
+const PLINE = {G: ['Goalkeepers', 'GK'], D: ['Defenders', 'RB LB CB RWB LWB'], M: ['Midfielders', 'DM CM AM RM LM'], F: ['Forwards', 'RW LW ST FW']};
+function clubView(t) {
+  const c = t.club, R = c.roster, nat = R.filter(r => r[9]);
+  const fact = (k, v, sub) => `<div class="cf gl"><span>${k}</span><b>${esc(v)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+  let h = `<div class="kicker">Club</div><div class="cfs rise">${fact('Head coach', c.coach, `${c.coachAge}, from ${c.coachFrom}`)}${fact('Home ground', t.arena, [c.seats ? c.seats.toLocaleString('en-US') + ' seats' : '', c.roof ? 'roofed' : ''].filter(Boolean).join(', '))}
+    ${fact('City', city(t))}${fact('Captain', c.captain, c.tied)}</div>
+  <div class="kicker">Starting eleven · ${esc(c.shape)}</div><div class="xi gl rise">${c.xi.map(([k, v]) => `<div><span>${esc(k)}</span><p>${v.map(x => `<em><b>${esc(x[0])}</b> ${esc(x[1])} <i>${esc(x[2])}</i></em>`).join('')}</p></div>`).join('')}</div>
+  <div class="kicker">Roster · ${R.length}</div>`;
+  for (const k in PLINE) {
+    const L = R.filter(r => PLINE[k][1].split(' ').includes(r[2])); if (!L.length) continue;
+    h += `<div class="mon">${PLINE[k][0]}</div><div class="stt gl rise"><table><thead><tr><th>#</th><th class="tl">Player</th><th>Pos</th><th>Age</th><th>Ht</th><th>Foot</th><th class="tl">From</th><th class="tl">${esc(c.last)}</th></tr></thead><tbody>`;
+    L.forEach(r => h += `<tr><td>${esc(r[0])}</td><td class="tl"><span>${esc(r[1])}${r[8] ? ` (${r[8]})` : ''}${r[9] ? ' 🪶' : ''}</span></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td class="tx">${esc(r[6])}</td><td class="tx">${esc(r[7])}</td></tr>`);
+    h += `</tbody></table></div>`;
+  }
+  return h + `<div class="foot">(C) captain · (VC) vice captain${R.some(r => / INT$/.test(r[7])) ? ' · INT international player' : ''}${nat.map(r => ` · 🪶 ${esc(r[1])}: ${esc(r[9])}`).join('')}<br>Ages as of ${esc(c.asOf)}. #29 is open on this team.</div>`;
+}
+
 const slug = x => x.toLowerCase().replace(/[^a-z]+/g, '-');
 function spSched(t, key) {
   const L = (t.hk || {})[key];
@@ -720,6 +758,7 @@ setInterval(() => { RC.at = 0; const s = revealSig(); if (s !== sig) { sig = s; 
 fetch('data.json', {cache: 'no-cache'}).then(r => r.json()).then(async d => {
   D = d; R = d.x ? await unb64(d.x) : {};
   await Promise.all([...LEAGUES.map(lg => loadCL(lg).catch(() => {})), loadULL().catch(() => {})]);
+  await loadClubs().catch(() => {});
   sig = revealSig(); route();
 }).catch(() => { $('#app').innerHTML = '<div class="empty gl">Couldn\'t load your teams. Check your connection and reopen the app.</div>'; });
 if ('serviceWorker' in navigator) {
