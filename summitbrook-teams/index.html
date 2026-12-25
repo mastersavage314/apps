@@ -161,6 +161,8 @@ body.light .stt td{border-top-color:rgba(11,15,20,.06)}
 .stc span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-top:6px}
 .stc.big{grid-column:1/-1}.stc.big b{font-size:40px}
 .seg{position:sticky}
+body.club:not(.light) .fx{opacity:.6}
+body.club .hero .lg{color:var(--ink);background:rgba(0,0,0,.3);border-color:rgba(255,255,255,.3)}body.club.light .hero .lg{background:rgba(255,255,255,.65);border-color:rgba(11,15,20,.14)}
 .cfs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .cf{border-radius:22px;padding:14px;min-width:0}
 .cf span,.xi span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
@@ -395,9 +397,9 @@ function theme(t) {
   const r = document.documentElement.style, b = document.body;
   const c = t ? [t.ac, t.a2, (t.colors[2] || t.colors[0]).h, (t.colors[3] || t.colors[1]).h] : HOMEFX;
   c.forEach((x, i) => r.setProperty('--c' + (i + 1), x));
-  if (!t) { r.removeProperty('--bg'); r.removeProperty('--ac'); r.removeProperty('--a2'); b.classList.remove('light'); $('meta[name=theme-color]').content = '#070B16'; return; }
+  if (!t) { r.removeProperty('--bg'); r.removeProperty('--ac'); r.removeProperty('--a2'); b.classList.remove('light', 'club'); $('meta[name=theme-color]').content = '#070B16'; return; }
   r.setProperty('--bg', t.bg); r.setProperty('--ac', t.ac); r.setProperty('--a2', t.a2);
-  b.classList.toggle('light', !!t.light); $('meta[name=theme-color]').content = t.bg;
+  b.classList.toggle('light', !!t.light); b.classList.toggle('club', !!t.club); $('meta[name=theme-color]').content = t.bg;
 }
 function countdown(el, ms) {
   clearInterval(tick);
