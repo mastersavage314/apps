@@ -389,13 +389,18 @@ const nextOf = t => upcoming(t)[0] || null;
 const when = g => g.ms && !g.tbd
   ? `${fmt(g.ms, CRT, {weekday: 'short', month: 'short', day: 'numeric'})} · ${tm(g.ms, CRT)} Cordilleran Time · ${tm(g.ms, ET)} ET`
   : `${g.date ? fmt(Date.parse(g.date + 'T18:00:00Z'), 'UTC', {weekday: 'short', month: 'short', day: 'numeric'}) + ' · ' : ''}Time TBD`;
+// PWHL records read W-OTW-OTL-L (Nick, Dec 25 2026). Shootouts count with overtime, like the league's own table.
+const pwhlRec = rs => { let w = 0, ow = 0, ol = 0, l = 0;
+  for (const r of rs) { if (r.us > r.th) r.dec ? ow++ : w++; else r.dec ? ol++ : l++; }
+  return `${w}-${ow}-${ol}-${l}`; };
 function record(t) {
   if (t.ull) return ULL.recOf(TEMPEST);
   if (t.cl) { const S = standings(t.cl); const x = S && S.tm[t.code]; if (x) return `${x.w}-${x.l}-${x.otl}-${x.sol}`; }
   const rs = results(t).filter(r => !r.x); if (!rs.length) return '';
+  if (t.lg === 'PWHL') return pwhlRec(rs);
   let w = 0, l = 0, o = 0, so = 0;
-  for (const r of rs) { if (r.us > r.th) w++; else if (r.dec === 'SO' && /^(AHL|ECHL)$/.test(t.lg)) so++; else if (r.dec && /^(NHL|AHL|ECHL|PWHL)$/.test(t.lg)) o++; else l++; }
-  return /^(AHL|ECHL)$/.test(t.lg) ? `${w}-${l}-${o}-${so}` : /^(NHL|PWHL)$/.test(t.lg) ? `${w}-${l}-${o}` : `${w}-${l}`;
+  for (const r of rs) { if (r.us > r.th) w++; else if (r.dec === 'SO' && /^(AHL|ECHL)$/.test(t.lg)) so++; else if (r.dec && /^(NHL|AHL|ECHL)$/.test(t.lg)) o++; else l++; }
+  return /^(AHL|ECHL)$/.test(t.lg) ? `${w}-${l}-${o}-${so}` : t.lg === 'NHL' ? `${w}-${l}-${o}` : `${w}-${l}`;
 }
 
 /* ---------- score card ---------- */
@@ -620,7 +625,7 @@ function statsView(t) {
     let ws = 0, best = 0; rs.forEach(r => { ws = r.us > r.th ? ws + 1 : 0; best = Math.max(best, ws); });
     const sh = rs.filter(r => r.sa || r.sh), su = sh.length ? (sh.reduce((s, r) => s + (r.home === 0 ? r.sa : r.sh), 0) / sh.length).toFixed(1) : '', sa = sh.length ? (sh.reduce((s, r) => s + (r.home === 0 ? r.sh : r.sa), 0) / sh.length).toFixed(1) : '';
     h += `<div class="kicker">Season so far</div><div class="stg">
-      ${me || t.ull ? '' : box(`${w}-${n - w}`, 'Won-lost', 1)}${box(avg('us'), 'Scored / game')}${box(avg('th'), 'Allowed / game')}${box(((rs.reduce((s, r) => s + r.us - r.th, 0)) / n).toFixed(1), 'Margin / game')}
+      ${me || t.ull ? '' : t.lg === 'PWHL' ? box(pwhlRec(rs), 'W-OTW-OTL-L', 1) : box(`${w}-${n - w}`, 'Won-lost', 1)}${box(avg('us'), 'Scored / game')}${box(avg('th'), 'Allowed / game')}${box(((rs.reduce((s, r) => s + r.us - r.th, 0)) / n).toFixed(1), 'Margin / game')}
       ${box(wl(hm), 'Home')}${box(wl(aw), 'Away')}${box(wl(l10), 'Last ' + l10.length)}${box(best, 'Best win streak')}
       ${su ? box(su, rs[0].shotLbl + ' for / game') + box(sa, rs[0].shotLbl + ' against / game') : ''}
       ${big ? box(`${big.us}-${big.th}`, 'Biggest win · ' + esc(big.opp.split(' ').slice(-1)[0])) : ''}</div>`;
