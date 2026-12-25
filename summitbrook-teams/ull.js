@@ -72,7 +72,7 @@ const nth=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th');
 const placeOf=id=>{const x=stat(id),r=standing(x.t.conf),n=r.findIndex(y=>y.pts===x.pts)+1;return (r.filter(y=>y.pts===x.pts).length>1?'Tied for ':'')+nth(n)};
 const ABBR={'summitbrook-tempest':'SUM','colorado-mastodons':'COL','calgary-rigdrillers':'CGY','las-vegas-dune-jackals':'LV','san-diego-walruses':'SD','saskatchewan-dash':'SAS','vancouver-gladiators':'VAN','edmonton-rush':'EDM','san-jose-stealth':'SJ','portland-lumberjax':'POR','buffalo-marauders':'BUF','georgia-hive':'GA','halifax-stormrocs':'HFX','oshawa-infernowargs':'OSH','rochester-shadowfalcons':'ROC','toronto-bedrock':'TOR','ottawa-black-bears':'OTT','montreal-express':'MTL','philadelphia-wings':'PHI','new-york-riptide':'NY'};
 const byStart=a=>[...a].sort((x,y)=>Date.parse(x.start)-Date.parse(y.start));
-return {LOGO: "", ABBR, REC, flow, now, live, done, dec, nick, nth, stat, recOf, wins, ranked, standing, placeOf, byStart, dayKey,
+return {LOGO: "logos/tempest.png", ABBR, REC, flow, now, live, done, dec, nick, nth, stat, recOf, wins, ranked, standing, placeOf, byStart, dayKey,
   get teams() { return teams; }, get games() { return games; }, team: id => tm[id],
   set(t, g) { teams = t; games = g; tm = Object.fromEntries(t.map(x => [x.id, x])); statsAt = -1; flows.clear(); }};
 })();
