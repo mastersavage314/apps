@@ -184,10 +184,16 @@ const city = t => t.name.slice(0, t.name.length - t.short.length).trim();
 async function unb64(txt) { const b = Uint8Array.from(atob(txt.trim()), c => c.charCodeAt(0));
   return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); }
 const getT = u => fetch(u, {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(u); return r.text(); });
+/* How long after the listed time play really starts, same as the native SMBK Sports app (SeasonEngine.startDelay; Nick + Lex, Dec 23-24 2026):
+   NHL/NCL 8 min, AHL/ACL 5, ECHL/ECCL 2, PWHL/PWCL 12, NBA 12, everything else 8.
+   The season files under static/ are built around 8 and MUST stay that way: the native app downloads them and does this same shift itself. */
+const startDelay = lg => ({NBA: 12, PWHL: 12, PWCL: 12, AHL: 5, ACL: 5, ECHL: 2, ECCL: 2}[String(lg).toUpperCase()] || 8) * 60000;
 async function loadCL(lg) {
   const [fin, base, teams, logos] = await Promise.all([getT(`static/${lg}/fin.txt`).then(unb64), getT(`static/${lg}/base.txt`).then(unb64),
     getT(`static/${lg}/teams.json`).then(JSON.parse), getT(`static/${lg}/logos.json`).then(JSON.parse).catch(() => ({}))]);
   const lv = await getT(`static/${lg}/live.txt`).then(unb64).catch(() => []);
+  const sh = startDelay(lg) - 480000;
+  if (sh) { fin.forEach(f => { f._d += sh; f._e += sh; }); lv.forEach(x => { x.d += sh; }); }
   CL[lg] = {fin, base, teams, logos, lv};
 }
 /* ---------- the Tempest: ULL Live's own files and engine (ull.js), so both apps always say the same thing ---------- */
@@ -221,7 +227,7 @@ function results(t) {
     for (const f of L.fin) {
       if (now < f._e || (f.away !== us && f.home !== us)) continue;
       const home = f.home === us, oc = home ? f.away : f.home, ot = L.teams[oc] || {city: oc, name: oc};
-      const i = t.games.findIndex(g => g.ms && Math.abs(g.ms + 480000 - f._d) < 4 * 3600e3);
+      const i = t.games.findIndex(g => g.ms && Math.abs(g.ms + startDelay(t.cl) - f._d) < 4 * 3600e3);
       out.push({i, g: t.games[i], ms: f._d, end: f._e, home: home ? 1 : 0, opp: ot.name, oc, ac: home ? ot.city : city(t), hc: home ? city(t) : ot.city,
         as: f.as, hs: f.hs, us: home ? f.hs : f.as, th: home ? f.as : f.hs, dec: f.dec || '', sa: f.sa, sh: f.sh, po: f._p ? 1 : 0, shotLbl: 'Shots', lg: t.cl});
     }
@@ -256,7 +262,7 @@ function simPlan(t, k) {
   const key = t.id + ':' + k; if (LVC[key]) return LVC[key];
   const [u, th, dec, su, st, end] = R[t.id][k], g = t.games[+k], kind = KIND[t.lg];
   if (!kind || !g || !g.ms) return LVC[key] = null;
-  const r = rng(key), d0 = g.ms + 480000, span = (end - d0) / 60000;
+  const r = rng(key), d0 = g.ms + startDelay(t.lg), span = (end - d0) / 60000;
   const tmpl = {hockey: [36, 18, 18], hoops: [30, 3, 15], box: [30, 3, 15], football: [42, 3, 20]}[kind];
   const ot = dec === 'OT' || dec === 'SO', extra = !ot ? 0 : kind === 'hockey' ? (dec === 'SO' ? 3 + 8 + 3 + 6 : 3 + 9) : 18;
   const n = kind === 'hockey' ? 3 : 4, raw = n * tmpl[0] + (n - 2) * tmpl[1] + tmpl[2], f = Math.max(.5, (span - extra) / raw);
@@ -290,7 +296,7 @@ function playFrac(P, el) { let done = 0; for (const x of P.play) { if (el >= x[2
 // one place that says what's on the board right now for game index i of team t (null when not live)
 function liveState(t, i, now = Date.now()) {
   const g = t.games[i]; if (!g || !g.ms) return null;
-  if (t.cl && CL[t.cl] && CL[t.cl].lv) { const x = CL[t.cl].lv.find(v => Math.abs(g.ms + 480000 - v.d) < 4 * 3600e3); return x ? clLive(t, x, now) : null; }
+  if (t.cl && CL[t.cl] && CL[t.cl].lv) { const x = CL[t.cl].lv.find(v => Math.abs(g.ms + startDelay(t.cl) - v.d) < 4 * 3600e3); return x ? clLive(t, x, now) : null; }
   if (t.ull) { if (!ULL.live(g.u)) return null; const x = ULL.now(g.u);
     return {...ullSides(g), i, as: x.as, hs: x.hs, sa: x.sa, sh: x.sh, lbl: x.per + ' · ' + x.clk, end: g.ms + ULL.flow(g.u).end * 1000}; }
   if (!R[t.id] || !R[t.id][i]) return null;
@@ -315,7 +321,7 @@ function clLive(t, x, now = Date.now()) {
   let lbl = sg[0] === 'HALF' ? 'Halftime' : /^INT/.test(sg[0]) ? 'Intermission' : PNAME[sg[0]] || sg[0];
   const bp = x.b[sg[0]]; if (bp) { let c = null; for (const b of bp) { if (b[0] > el) break; c = b; } if (c) lbl += ' · ' + mmss(Math.max(0, c[2] ? c[1] - (el - c[0]) * 60 : c[1])); }
   const home = x.h === t.code, oc = home ? x.a : x.h, ot = L.teams[oc] || {city: oc, name: oc};
-  const i = t.games.findIndex(g => g.ms && Math.abs(g.ms + 480000 - x.d) < 4 * 3600e3);
+  const i = t.games.findIndex(g => g.ms && Math.abs(g.ms + startDelay(t.cl) - x.d) < 4 * 3600e3);
   return {i, key: 'c' + x.d, g: t.games[i], home: home ? 1 : 0, opp: ot.name, oc, lg: t.cl, ac: home ? ot.city : city(t), hc: home ? city(t) : ot.city, as, hs, sa, sh, lbl, shotLbl: 'Shots', end: x.d + x.n * 60000};
 }
 const liveOf = t => {
