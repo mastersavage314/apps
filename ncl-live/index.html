@@ -783,7 +783,13 @@ function waitMsg(){return S.db===null?`<div class="empty">Live data needs you si
 
 const PL_={'1':'1st','2':'2nd','3':'3rd','4':'4th','OT':'OT','SO':'SO'};
 const PLONG={'1':'1st Period','2':'2nd Period','3':'3rd Period','4':'4th Period','OT':'Overtime','SO':'Shootout'};
+/* WHO DRESSED (Dec 25 2026): static/lineups.json has one lineup per club plus "sw", dated swaps for injuries, suspensions
+   and trades. luDay(date) points S.LU at the lineup for that date; the box score calls it for its own game date first. */
+function luDay(d){const L=S.LU&&(S.LU._base||S.LU);if(!L)return;const o=Object.assign({},L,{_base:L});
+  (L.sw||[]).forEach(([t,i,out,n,name,from,to])=>{const c=L[t],p=c&&(c.sk||[])[i];if(!p||p[1]!==out||d<from||(to&&d>to))return;
+    if(o[t]===c)o[t]=Object.assign({},c,{sk:c.sk.slice()});o[t].sk[i]=[n,name,p[2],p[3],'']});S.LU=o}
 function boxSub(key){
+  luDay(key.slice(0,10));
   if(S.boxKey===key||!S.db||typeof S.db!=='object')return;
   if(S.boxUnsub)try{S.boxUnsub()}catch(e){}
   S.boxKey=key;S.boxDoc=null;S.boxErr=false;S.boxSeen=false;
@@ -878,7 +884,7 @@ const PLN={
    else if(s[0]==='INT1'||s[0]==='HALF'||s[0]==='INT3')o.brk=PLN.iso(p.drop+s[2]*60000)}
   return o},
  done(p,now){return now>=p.drop+p.len*60000},
- box(p,now){const B=p.box;if(!B)return null;const t=(now-p.drop)/60000;if(t<0)return null;
+ box(p,now){const B=p.box;if(!B)return null;luDay(p.date);const t=(now-p.drop)/60000;if(t<0)return null;
   if(t>=p.len)return Object.assign({},B,{len:(p.fin||{}).len});
   const per=[],ps=[],ss=[];p.seg.filter(s=>['1','2','3','4','OT'].includes(s[0])).forEach(s=>{if(t<s[1])return;const pi=per.length;per.push(s[0]);ps.push([0,0]);ss.push([0,0]);
    for(const e of p.ev)if(e[0]>=s[1]&&e[0]<=s[2]&&e[0]<=t&&(e[0]<s[2]||s[0]==='OT')){ps[pi][e[1]]+=e[2];ss[pi][e[1]]+=e[3]}});
