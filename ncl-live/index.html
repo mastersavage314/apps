@@ -571,7 +571,7 @@ function card(g){
   const pre=!under;const od=pre?ml(a,h):[null,null];
   const teamRow=(k,s,win,done,sog,lead,side,odd)=>`<div class="row ${done&&!win?'l':''}">${isFav(k)?'<span class="fstar" aria-label="My team">★</span>':''}${logo(k,34)}<span class="tn" data-team="${esc(k)}">${tnm(k,under)}<small>${esc(rec(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}${lv?` <span class="sit" data-k="${esc(key)}" data-side="${side}">${esc(sitTxt(lv,side))}</span>`:''}</small></span><span class="sc">${done?esc(s):''}</span>${odd?`<span class="ml" title="Moneyline (for fun, from the standings)">${esc(odd)}</span>`:''}</div>`;
   let st,ft='';
-  const bx=`<button class="bxl" data-box="${esc(key)}">Box score ›</button>`;
+  const bx=r&&r.nb?'':`<button class="bxl" data-box="${esc(key)}">Box score ›</button>`;
   if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>Game stats so far</span>${bx}`}
   else if(r){st=`<b>${esc(decTxt(r))}</b>`;ft=`<span>${r.len?`Length ${esc(r.len)}`:''}</span>${bx}`}
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
@@ -687,7 +687,7 @@ function jumbo(compact){
   const st=live?`<span class="lb">LIVE</span> <span class="lclk" data-k="${esc(d+'_'+a+'_'+h)}">${esc(liveTxt(lv))}</span>`:fin?esc(decTxt(r)):(row?(stLive.live?esc(stLive.t):('Knur drop '+esc(fTime(row[1]))+' '+esc(tzAbbr()))):'');
   const side=(k,sc,lose,sog,lead)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(NICK(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
   const drop=(!show&&row&&!stLive.live)?`<div class="jdrop"><span class="led words">Knur drop</span><b>${esc(fTime(row[1]))} ${esc(tzAbbr())}</b></div>`:'';
-  const cta=`<button class="pri" data-box="${esc(d+'_'+a+'_'+h)}">Box score</button><button data-date="${esc(d)}">This night</button>`;
+  const cta=`${r&&r.nb?'':`<button class="pri" data-box="${esc(d+'_'+a+'_'+h)}">Box score</button>`}<button data-date="${esc(d)}">This night</button>`;
   return `<section class="jumbo${live?' live':''}${compact?' compact':''}${isFav(a)||isFav(h)?' fav':''}"><div class="jtop"><span class="jk">Featured · ${esc(fDate(d))}</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA,sa,sa!=null&&sh!=null&&sa>sh)}<div class="jvs">at</div>${side(h,hs,loseH,sh,sa!=null&&sh!=null&&sh>sa)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
 }
 
@@ -734,7 +734,7 @@ function vSchedule(){
   const t=S.schTeam;const list=S.sched.filter(g=>g[0].startsWith(S.schMonth)&&(!t||g[2]===t||g[3]===t));
   const by={};list.forEach(g=>(by[g[0]]=by[g[0]]||[]).push(g));
   const opts=Object.keys(S.teams).sort((x,y)=>T(x).name.localeCompare(T(y).name)).map(k=>`<option value="${esc(k)}" ${k===t?'selected':''}>${esc(T(k).name)}</option>`).join('');
-  return `<h1>Schedule</h1><p class="sub">162 games, Sept 10, 2026 to Apr 18, 2027. Times in ${esc(tzName())}${tzAbbr()?' ('+esc(tzAbbr())+')':''}. "Played" games before Nov 25 have no score on file.</p>
+  return `<h1>Schedule</h1><p class="sub">162 games, Sept 10, 2026 to Apr 18, 2027. Times in ${esc(tzName())}${tzAbbr()?' ('+esc(tzAbbr())+')':''}.</p>
   <div class="bar"><select id="schTeam" aria-label="Team"><option value="">All 32 teams</option>${opts}</select>
   <button data-mo="-1" aria-label="Previous month">‹</button><span class="dlabel">${esc(new Date(S.schMonth+'-15T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'long',year:'numeric'}))}</span><button data-mo="1" aria-label="Next month">›</button></div>
   ${list.length?`<div class="list">${Object.keys(by).map(d=>(t?'':`<div class="dh">${esc(fDate(d,{weekday:'long'}))}</div>`)+by[d].map(g=>schedRow(g,t)).join('')).join('')}</div>`:`<div class="empty">No games this month.</div>`}`;
