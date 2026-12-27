@@ -744,7 +744,9 @@ function today(at){
 function dayLabel(iso, long){
   var d = new Date(iso + "T12:00:00"); if (isNaN(d)) return iso;
   if (iso === today()) return "Today";
-  return d.toLocaleDateString(undefined, long ? { weekday:"long", month:"long", day:"numeric" } : { weekday:"short", day:"numeric", month:"short" });
+  var o = long ? { weekday:"long", month:"long", day:"numeric" } : { weekday:"short", day:"numeric", month:"short" };
+  if (d - Date.now() > 300 * 864e5) o.year = "numeric"; // next season's games say their year
+  return d.toLocaleDateString(undefined, o);
 }
 function rdBits(x){
   if (!x.rd) return "";
@@ -1212,11 +1214,21 @@ V.addEventListener("click", function(e){ var b = e.target.closest && e.target.cl
 // ---------- WHOLE SEASON ON BOARD (Dec 4 2026; Nick: "If they're dependent on you, that's a problem and I want you to fix it.") ----------
 // Every 2026-27 overseas game (nine leagues, The Ascent, the Apex League and its knockouts) is locked and sits hidden in
 // static/season/ (gzip, base64). The app shows each game only as its own clock reaches it, and builds the tables itself.
-var FAV_LOCKED = ["val-alt","eis-eld","gel-mar","giv-val","cos-por","ijs-hav","ver-pla","qas-rab","ntl-fmi"];
+var FAV_LOCKED = ["val-alt","eis-eld","gel-mar","giv-val","cos-por","ijs-hav","ver-pla","qas-rab","ntl-fmi",
+  // Second divisions (Nick, Dec 27 2026, "Lock all eight"), with his Avalanche
+  "eis2-trd","val2-pic","gel2-gel","giv2-mto","cos2-roo","ijs2-ijz","ver2-mes","qas2-mab","tua-nga"];
+(function(){ // a list saved before Dec 27 2026 gets the new nine once; after that it is his to change
+  try {
+    if (ls.get("twl-favs27")) return;
+    var v = JSON.parse(ls.get("twl-favs") || "null");
+    if (Array.isArray(v)){ FAV_LOCKED.slice(9).forEach(function(id){ if (v.indexOf(id) < 0) v.push(id); }); ls.set("twl-favs", JSON.stringify(v)); }
+    ls.set("twl-favs27", "1");
+  } catch(e){}
+})();
 function favs(){ try { var v = JSON.parse(ls.get("twl-favs") || "null"); if (Array.isArray(v)) return v; } catch(e){} return FAV_LOCKED.slice(); }
 function isFav(id){ return favs().indexOf(id) >= 0; }
 function toggleFav(id){ var f = favs(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); ls.set("twl-favs", JSON.stringify(f)); route(true); }
-var SSN = { fx:null, meta:null, days:{}, req:{}, sig:"", byId:{} };
+var SSN = { fx:null, meta:null, up:[], days:{}, req:{}, sig:"", byId:{} };
 function ssnGet(f){
   return fetch("static/season/" + f + ".txt").then(function(r){ if (!r.ok) throw new Error(f); return r.text(); }).then(function(t){
     var b = Uint8Array.from(atob(t.trim()), function(c){ return c.charCodeAt(0); });
@@ -1259,6 +1271,11 @@ function ssnGames(now){
     else g.state = "pre";
     out.push(g);
   });
+  // Second divisions' 2027-28 fixtures (static/season/up.txt): schedule only, no results yet, so always upcoming.
+  if (SSN.up.length){
+    var have = {}; SSN.fx.forEach(function(f){ have[f.id] = 1; });
+    SSN.up.forEach(function(g){ if (have[g.id]) return; if (!g.arena) g.arena = (byId[g.home] || {}).arena; out.push(g); });
+  }
   return out;
 }
 function ssnTables(now){
@@ -1363,6 +1380,10 @@ function favStrip(){
     return '<a class="favtile" href="#/club/' + esc(id) + '" style="--c1:' + c.c1 + '">' + crest(c, 34) + '<span><b>' + esc(c.name) + '</b><small>' + line + '</small></span></a>';
   }).join("") + '</div></section>';
 }
+ssnGet("up").then(function(a){
+  SSN.up = a.map(function(x){ return { id:x[0], lg:x[0].split("-")[0], date:x[1], at:x[2], away:x[3], home:x[4], state:"pre" }; });
+  redraw();
+}, function(){});
 Promise.all(["fx", "meta"].map(ssnGet)).then(function(r){
   SSN.fx = r[0]; SSN.meta = r[1];
   var now = Date.now(); SSN.fx.forEach(function(f){ if (now >= f._d && now < f._e) ssnDay(f.date); });
