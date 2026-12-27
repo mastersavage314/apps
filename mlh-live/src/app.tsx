@@ -1429,7 +1429,7 @@ function FieldSVG() {
   ];
   const label: CSSProperties = { fontWeight: 800, letterSpacing: "0.12em" };
   return (
-    <svg width="100%" viewBox="0 0 1320 710" role="img" aria-label="Harrow field: 180 yards long, 80 yards wide, 15-yard end zones, midfield at the 75, padded dome walls and rebound nets">
+    <svg width="100%" viewBox="0 0 1320 710" role="img" aria-label="Field diagram for harrow: 180 yards long, 80 yards wide, 15-yard end zones, midfield at the 75, padded dome walls and rebound nets">
       <defs>
         <pattern id="fnet" width="14" height="14" patternUnits="userSpaceOnUse">
           <path d="M0 0 L14 14 M14 0 L0 14" stroke="rgba(110,231,249,0.45)" strokeWidth="1" />
@@ -2795,7 +2795,7 @@ export default function App() {
             <div style={{ fontSize: "clamp(20px, 4vw, 34px)", fontWeight: 760, letterSpacing: "-0.015em", color: "#fff", margin: "6px 0" }}>
               {nameOf(calcA, "Team A")} {totalA} – {totalB} {nameOf(calcB, "Team B")}
             </div>
-            <div style={{ fontWeight: 700, color: tied ? AMB : GRN }}>{tied ? "Tied. Harrow has no ties, so overtime decides the winner." : `${winner} lead`}</div>
+            <div style={{ fontWeight: 700, color: tied ? AMB : GRN }}>{tied ? "Tied. There are no ties in harrow, so overtime decides the winner." : `${winner} lead`}</div>
             <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700, color: DIM }}>A what-if calculator only. Canon scores come from the league sim, and none are filled in before a game is played. Touchdown 14. The conversion is mandatory after every touchdown, snapped from the 3, and scores 4. It cannot exceed touchdowns. Field goal 6. A safety scores 4. A safety on a conversion try scores 3. A defensive return of a conversion to the other end zone scores 4.</div>
           </div>
         </div>
@@ -2944,7 +2944,7 @@ export default function App() {
             <div className="mlh-prose" style={{ marginTop: 14 }}>
               <p>He grew up in Ambridge, a steel town on the Ohio River outside Pittsburgh. His father worked at the mill. He was a guard at Pitt from 1909 through 1911, then coached high school football in western Pennsylvania from 1912 through 1932.</p>
               <p>He thought the sport was going soft. In the late 1920s he wrote the rules for a rougher, higher-scoring game in his basement. That rulebook became harrow. The first organized harrow games were played around Pittsburgh in 1930.</p>
-              <p>He was the founding commissioner in 1935 and held the office until he died of a heart attack in 1951, at 61. The league named the championship trophy for him the next season. Harrow’s roots in Pittsburgh, and the Pittsburgh Bessemers, run through him.</p>
+              <p>He was the founding commissioner in 1935 and held the office until he died of a heart attack in 1951, at 61. The league named the championship trophy for him the next season. The roots of harrow in Pittsburgh, and the Pittsburgh Bessemers, run through him.</p>
             </div>
           </div>
 
@@ -3045,7 +3045,7 @@ export default function App() {
           <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Overtime</h3>
           <p>There are no ties. The same overtime is used in the regular season and the playoffs. It follows the NCAA Division I FBS procedure, measured on the harrow field.</p>
           <p>A coin toss opens overtime. Each team receives one possession in an overtime period. Each possession starts at the opponent’s 38-yard line. There is no game clock.</p>
-          <p>In the first and second overtime periods, a touchdown must be followed by the 4-point conversion. Harrow has no point after touchdown.</p>
+          <p>In the first and second overtime periods, a touchdown must be followed by the 4-point conversion. There is no point after touchdown in harrow.</p>
           <p>Beginning with the third overtime period, the teams do not run drives. They alternate 4-point conversion tries from the 3-yard line until one team scores and the other does not.</p>
           <p>Each team has one timeout per overtime period. The team that goes first alternates each overtime period.</p>
         </section>
