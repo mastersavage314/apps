@@ -2889,6 +2889,7 @@ export default function App() {
           <div className="mlh-prose" style={{ ...panel, marginBottom: 18 }}>
             <p>Harrow is an Indigenous sport, just like hockey and lacrosse. It began with the Tehnawari, who played it as rezgrid, with no pads, for centuries before there was a league. The raw version lives on as rezgrid on the rez.</p>
             <p>Major League Harrow was founded in 1935. The National Football League was founded in 1920, so the MLH is fifteen years younger. The first MLH season was 1935. The 2027 season is the 93rd.</p>
+            <p>Football players play harrow too. The MLH regular season runs from March to August, when football isn’t in season, so a player can play both.</p>
             <p>The championship game is the Giga Bowl. The winner receives the Kowalczyk Trophy. The trophy was first awarded in 1952. The championship game took the name Giga Bowl in 1982, and Giga Bowl I was played that year. Giga Bowl XLVI is the 2027 title game.</p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 22 }}>
