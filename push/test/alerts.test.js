@@ -264,7 +264,7 @@ test('harrow alerts are kickoff and final, in that sport\'s words', () => {
 
   const live = parseMlh(readFileSync(join(root, 'mlh-live/src/app.tsx'), 'utf8'))
   assert.equal(live.teams.sum.nick, 'Moraine')
-  assert.equal(live.schedule.length, 352)
+  assert.equal(live.schedule.length, 544)
   assert.equal(live.results.length, 0)
 })
 
