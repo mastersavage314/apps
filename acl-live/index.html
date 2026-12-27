@@ -921,8 +921,10 @@ const SIS_SHIFT=-360000; /* sister ECCL finals end on that league's drop */
 const SSN={fin:[],sfin:[],meta:null,base:null,sbase:null,days:{},req:{},pk:{},ptag:{}};
 async function ssnGet(f){const r=await fetch('static/season/'+f+'.txt');if(!r.ok)throw new Error(f);const t=(await r.text()).trim(),b=Uint8Array.from(atob(t),c=>c.charCodeAt(0));
  return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+/* Games on the clock when the scoring changed (Dec 27 2026) keep their old play by play until they end, then use the new one in n. */
+function ssnHold(p){if(!p||!p.n)return p;var n=p.n;Object.keys(n).forEach(function(k){var o=p[k];Object.defineProperty(p,k,{enumerable:true,configurable:true,get:function(){return Date.now()<p.drop+p.len*60000?o:n[k]}})});return p}
 function ssnDay(d){if(!d||!SSN.meta||SSN.days[d]||SSN.req[d]||!SSN.meta.dates.includes(d))return;SSN.req[d]=1;
- ssnGet('d-'+d).then(a=>{const o={};a.forEach(p=>{o[`${p.date}_${p.away}_${p.home}`]=shiftPlan(p)});SSN.days[d]=o;render()}).catch(()=>{SSN.req[d]=0})}
+ ssnGet('d-'+d).then(a=>{const o={};a.forEach(p=>{o[`${p.date}_${p.away}_${p.home}`]=ssnHold(shiftPlan(p))});SSN.days[d]=o;render()}).catch(()=>{SSN.req[d]=0})}
 const ssnK=f=>`${f.date}_${f.away}_${f.home}`;
 const ssnClean=f=>{const o={};for(const k in f)if(k[0]!=='_')o[k]=f[k];return o};
 function ssnPlans(){return Object.assign({},...Object.values(SSN.days),S.plans)}

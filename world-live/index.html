@@ -1216,10 +1216,12 @@ function ssnGet(f){
     return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
   }).then(JSON.parse);
 }
+/* Games on the clock when the scoring changed (Dec 27 2026) keep their old play by play until they end, then use the new one in n. */
+function ssnHold(p){if(!p||!p.n)return p;var n=p.n;Object.keys(n).forEach(function(k){var o=p[k];Object.defineProperty(p,k,{enumerable:true,configurable:true,get:function(){return Date.now()<p.drop+p.len*60000?o:n[k]}})});return p}
 function ssnDay(d){
   if (!d || !SSN.meta || SSN.days[d] || SSN.req[d] || SSN.meta.dates.indexOf(d) < 0) return;
   SSN.req[d] = 1;
-  ssnGet("d-" + d).then(function(a){ var o = {}; a.forEach(function(p){ o[p.id] = p; }); SSN.days[d] = o; redraw(); }, function(){ SSN.req[d] = 0; });
+  ssnGet("d-" + d).then(function(a){ var o = {}; a.forEach(function(p){ o[p.id] = ssnHold(p); }); SSN.days[d] = o; redraw(); }, function(){ SSN.req[d] = 0; });
 }
 var SEGNAME = { "1":"P1", "INT1":"1st Int", "2":"P2", "HALF":"Halftime", "3":"P3", "INT3":"3rd Int", "4":"P4", "OT":"OT", "SO":"Shootout" };
 function ssnLive(f, now){
