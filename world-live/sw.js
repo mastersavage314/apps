@@ -1,6 +1,6 @@
 /* Tāhau World: offline support. The app and its schedule are saved on the first visit;
    live scores always come fresh from the feed and are never served from this cache. */
-const CACHE = 'world-live-6f857e97a5';
+const CACHE = 'world-live-fb71f9a88e';
 const CORE = ['./', './index.html', './feed.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/favicon-32.png', './static/clubs.json', './static/crests.json', './static/land.json', './static/schedule.json', './static/season/meta.txt', '../push/notify.js'];
 self.addEventListener('install', e => {
