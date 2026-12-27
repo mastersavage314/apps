@@ -26,6 +26,7 @@ const hashed = [
   "icons/favicon-32.png",
   "icons/maskable-192.png",
   "icons/maskable-512.png",
+  "static/season.txt",
 ];
 const hash = createHash("sha256");
 for (const file of hashed) hash.update(readFileSync(file));

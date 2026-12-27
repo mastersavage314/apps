@@ -1,6 +1,9 @@
 /** Major League Harrow scores live in mlh-live/src/app.tsx on main, not on a feed branch.
  *  A result is a final. Quarter arrays are there if a later paste fills them in over time.
- *  There is no live play-by-play feed. */
+ *  There is no live play-by-play feed.
+ *  Since Dec 27, 2026 the whole 2027 season is locked in mlh-live/static/season.txt (gzip, base64). It is
+ *  secret: a final is an alert only once its game is over, by the same clock the page uses. */
+import { gunzipSync } from 'node:zlib'
 
 const QNAME = ['first', 'second', 'third', 'fourth']
 
@@ -155,6 +158,34 @@ export function diffResults(prev, next) {
     }
   }
   return events
+}
+
+export function parsePack(text) {
+  try {
+    const pack = JSON.parse(gunzipSync(Buffer.from(String(text || '').trim(), 'base64')).toString('utf8'))
+    return pack && pack.v === 1 && Array.isArray(pack.g) && Array.isArray(pack.po) ? pack : null
+  } catch { return null }
+}
+
+/** Playoff games whose matchup is known by now, as schedule rows. */
+export function playoffsKnown(pack, now) {
+  if (!pack) return []
+  return pack.po.filter((x) => now >= x.vis).map((x) => ({ w: x.w, h: x.h, a: x.a, date: x.date, et: x.et, ms: kickMs(x.date, x.et) }))
+}
+
+/** Locked finals whose game ended after the last check. A long gap doesn't replay old ones. */
+export const LATE_MS = 6 * 3600 * 1000
+export function finalsDue(pack, schedule, checked, now) {
+  if (!pack || !checked) return []
+  const from = Math.max(checked, now - LATE_MS)
+  const kick = new Map((schedule || []).map((g) => [gameKey(g), g.ms]))
+  const row = (w, h, a, r) => ({ w, h, a, hs: r[0], as: r[1], ot: r[6] })
+  const all = pack.g.map((x) => [row(x[0], x[1], x[2], x.slice(3)), kick.get(`${x[0]}_${x[1]}_${x[2]}`)])
+    .concat(pack.po.map((x) => [row(x.w, x.h, x.a, x.r), kickMs(x.date, x.et)]))
+  return all.map(([r, ms]) => [r, ms ? ms + pack.len * 60000 : 0])
+    .filter(([, end]) => end > from && end <= now)
+    .sort((x, y) => x[1] - y[1])
+    .map(([r]) => make(r, { kind: 'final' }))
 }
 
 export function kickoffsDue(schedule, checked, now) {

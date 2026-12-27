@@ -236,6 +236,15 @@ async function loadClubs() {
   const {teams} = JSON.parse(await getT('clubs.json'));
   for (const c of teams) { if (D.teams.some(x => x.id === c.id)) continue; const i = D.teams.findIndex(x => x.id === c.after); D.teams.splice(i < 0 ? D.teams.length : i + 1, 0, c); }
 }
+/* ---------- the Moraine: static/mlh/moraine.txt (hidden, from the same locked season MLH Live reads). A playoff game joins the schedule only once it is set ---------- */
+let ML = null;
+async function loadMLH() { ML = await getT('static/mlh/moraine.txt').then(unb64); mlhPO(); }
+function mlhPO() {
+  const t = ML && D && D.teams.find(x => x.id === 'moraine'); if (!t || !R[t.id]) return;
+  for (const p of ML.po) { if (Date.now() < p.vis || t.games.some(g => g.ms === p.ms)) continue;
+    ML.ev[t.games.length] = p.ev; R[t.id][t.games.length] = [p.us, p.th, p.dec, 0, 0, p.end];
+    t.games.push({ms: p.ms, home: p.home, opp: p.opp, venue: '', tags: [p.tag], tbd: 0}); }
+}
 /* ---------- results: shown only once each game's own clock says it is final ---------- */
 let RC = {at: 0, map: {}};
 function results(t) {
@@ -262,15 +271,15 @@ function results(t) {
       if (!g || now < end) continue;
       const home = g.home !== 0;
       out.push({i: +k, g, ms: g.ms, end, home: g.home, opp: g.opp, ac: home ? g.opp : city(t), hc: home ? city(t) : g.opp,
-        as: home ? th : u, hs: home ? u : th, us: u, th, dec, sa: home ? st : su, sh: home ? su : st, shotLbl: 'SOG', x: (g.tags || []).some(x => /Preseason/.test(x)) ? 1 : 0});
+        as: home ? th : u, hs: home ? u : th, us: u, th, dec, sa: home ? st : su, sh: home ? su : st, shotLbl: 'SOG', x: (g.tags || []).some(x => /Preseason|^(Wild Card|Divisional|Conference championship|Giga Bowl)/.test(x)) ? 1 : 0});
     }
   }
   out.sort((a, b) => a.ms - b.ms);
   return RC.map[t.id] = out;
 }
 /* ---------- live: every game plays out on the app's own clock (cleek from the Live apps' own events, others from the locked final) ---------- */
-const KIND = {NHL: 'hockey', AHL: 'hockey', ECHL: 'hockey', PWHL: 'hockey', NBA: 'hoops', 'G League': 'hoops', NLL: 'box', NFL: 'football'};
-const PLEN = {hockey: [20, 5], hoops: [12, 5], box: [15, 15], football: [15, 10]};
+const KIND = {NHL: 'hockey', AHL: 'hockey', ECHL: 'hockey', PWHL: 'hockey', NBA: 'hoops', 'G League': 'hoops', NLL: 'box', NFL: 'football', MLH: 'harrow'};
+const PLEN = {hockey: [20, 5], hoops: [12, 5], box: [15, 15], football: [15, 10], harrow: [15, 10]};
 const PNAME = {'1': '1st', '2': '2nd', '3': '3rd', '4': '4th', OT: 'OT', SO: 'Shootout'};
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function rng(seed) { let a = 2166136261; for (const c of seed) a = Math.imul(a ^ c.charCodeAt(0), 16777619);
@@ -284,7 +293,7 @@ function simPlan(t, k) {
   const [u, th, dec, su, st, end] = R[t.id][k], g = t.games[+k], kind = KIND[t.lg];
   if (!kind || !g || !g.ms) return LVC[key] = null;
   const r = rng(key), d0 = g.ms + startDelay(t.lg), span = (end - d0) / 60000;
-  const tmpl = {hockey: [36, 18, 18], hoops: [30, 3, 15], box: [30, 3, 15], football: [42, 3, 20]}[kind];
+  const tmpl = {hockey: [36, 18, 18], hoops: [30, 3, 15], box: [30, 3, 15], football: [42, 3, 20], harrow: [42, 3, 20]}[kind];
   const ot = dec === 'OT' || dec === 'SO', extra = !ot ? 0 : kind === 'hockey' ? (dec === 'SO' ? 3 + 8 + 3 + 6 : 3 + 9) : 18;
   const n = kind === 'hockey' ? 3 : 4, raw = n * tmpl[0] + (n - 2) * tmpl[1] + tmpl[2], f = Math.max(.5, (span - extra) / raw);
   const seg = []; let m = 0;
@@ -293,6 +302,12 @@ function simPlan(t, k) {
   if (ot) { seg.push(['INT', m, m += 3]); if (kind === 'hockey') { seg.push(['OT', m, m += dec === 'SO' ? 8 : 9]); if (dec === 'SO') { seg.push(['INT', m, m += 3]); seg.push(['SO', m, m += 6]); } } else seg.push(['OT', m, m += 15]); }
   const play = seg.filter(x => /^\d$/.test(x[0])), pT = play.reduce((a, x) => a + x[2] - x[1], 0);
   const atPlay = q => { let left = q * pT; for (const x of play) { const L = x[2] - x[1]; if (left <= L) return x[1] + left; left -= L; } return play[play.length - 1][2]; };
+  if (kind === 'harrow') {  // the locked scoring plays, at their own game clock: quarters match MLH Live's line score
+    const pl = ML && ML.ev[+k]; if (!pl) return null;
+    const nOT = pl.filter(e => e[0][0] === 'O').length; let j = 0;
+    const ev = pl.map(e => { const s = seg.find(x => x[0] === (e[0][0] === 'O' ? 'OT' : e[0])); return [s[1] + (s[2] - s[1]) * (e[0][0] === 'O' ? ++j / nOT : 1 - e[1] / 900) - .01, e[2], e[3]]; }).sort((a, b) => a[0] - b[0]);
+    return LVC[key] = {d0, end, seg, ev, su, st, kind, pT, atPlay, play, otMin: PLEN[kind][1], fin: 1e9, dec};
+  }
   const W = u > th ? 0 : 1, lo = Math.min(u, th);
   // regulation scores, then what's left goes in OT (or the shootout winner's +1)
   let ru = u, rt = th, otPts = 0;
@@ -755,11 +770,11 @@ function route(keep) {
   t ? team(t, keep) : home(keep);
 }
 addEventListener('hashchange', () => { tab = ''; filt = 'up'; stm = 'div'; route(); });
-const revealSig = () => D ? D.teams.map(t => results(t).length + (liveOf(t) ? 'L' : '')).join(',') : '';
-setInterval(() => { RC.at = 0; const s = revealSig(); if (s !== sig) { sig = s; route(true); } }, 20000);
+const revealSig = () => D ? D.teams.map(t => results(t).length + (t.id === 'moraine' ? '/' + t.games.length : '') + (liveOf(t) ? 'L' : '')).join(',') : '';
+setInterval(() => { RC.at = 0; mlhPO(); const s = revealSig(); if (s !== sig) { sig = s; route(true); } }, 20000);
 fetch('data.json', {cache: 'no-cache'}).then(r => r.json()).then(async d => {
   D = d; R = d.x ? await unb64(d.x) : {};
-  await Promise.all([...LEAGUES.map(lg => loadCL(lg).catch(() => {})), loadULL().catch(() => {})]);
+  await Promise.all([...LEAGUES.map(lg => loadCL(lg).catch(() => {})), loadULL().catch(() => {}), loadMLH().catch(() => {})]);
   await loadClubs().catch(() => {});
   sig = revealSig(); route();
 }).catch(() => { $('#app').innerHTML = '<div class="empty gl">Couldn\'t load your teams. Check your connection and reopen the app.</div>'; });

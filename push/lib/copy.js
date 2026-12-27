@@ -131,13 +131,16 @@ function harrowLine(home, away, hs, as) {
 }
 
 /** Harrow copy: kickoff, quarters, final. Not cleek. */
+const HARROW_ROUND = { 25: 'Wild Card', 26: 'Divisional round', 27: 'Conference championship', 28: 'Giga Bowl XLVI' }
+function harrowRound(w) { return HARROW_ROUND[w] || `Week ${w}` }
+
 export function describeMlh(ev, teams) {
   const home = teams[ev.home] || { name: ev.home, nick: ev.home }
   const away = teams[ev.away] || { name: ev.away, nick: ev.away }
   const url = './'
   const tag = ev.id
   if (ev.kind === 'kick') {
-    return { title: 'Kickoff', body: `Week ${ev.w} kickoff. The ${away.name} at the ${home.name}.`, url, tag }
+    return { title: 'Kickoff', body: `${harrowRound(ev.w)} kickoff. The ${away.name} ${ev.w === 28 ? 'against' : 'at'} the ${home.name}.`, url, tag }
   }
   const line = harrowLine(home, away, ev.hs, ev.as)
   if (ev.kind === 'quarter') {
@@ -145,7 +148,7 @@ export function describeMlh(ev, teams) {
     const label = ev.quarter <= 4 ? `End of the ${which} quarter` : 'Overtime'
     return { title: label, body: `${label}. ${home.name} ${ev.hs}, ${away.name} ${ev.as}.`, url, tag }
   }
-  const head = ev.ot > 0 ? 'Final in overtime.' : 'Final.'
+  const head = (HARROW_ROUND[ev.w] ? `${HARROW_ROUND[ev.w]}. ` : '') + (ev.ot > 0 ? 'Final in overtime.' : 'Final.')
   return { title: `Final: ${line.title}`, body: `${head} ${line.body}`, url, tag }
 }
 

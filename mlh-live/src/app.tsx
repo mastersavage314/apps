@@ -222,8 +222,146 @@ const SCHEDULE: SGame[] = (() => {
     return { w: Number(p[0]), h: p[1], a: p[2], date: k[0], slot: k[1], et: k[2], lt: k[3], z: k[4], ms: kickMs(k[0], k[2]) };
   });
 })();
-const THRU = SIMMED.length > 0 ? Math.max(...SIMMED) : 0;
-const LIVE_W = RESULTS.length > 0 ? Math.max(...RESULTS.map((r) => r.w)) : 1;
+let THRU = SIMMED.length > 0 ? Math.max(...SIMMED) : 0;
+let LIVE_W = RESULTS.length > 0 ? Math.max(...RESULTS.map((r) => r.w)) : 1;
+
+// ---- THE LOCKED SEASON ----
+// static/season.txt holds every 2027 final, packed (gzip, base64). It is secret: settle() lets a final, a division
+// place, a seed, a playoff game or a champion onto the page only once its game is over on this device's clock.
+// RESULTS, SIMMED and STANDINGS above stay as they are in this file; the page fills them in here. The native apps and
+// the alerts read the same season.txt. To change a result: harrow/results-2027 in the project folder has the scripts.
+type PackRow = [number, number, number[], number[], number, number, number];
+type PackPo = { w: number; rd: string; conf: Conf | ""; hi: number; lo: number; h: string; a: string; date: string; slot: string; et: string; lt: string; z: string; vis: number; r: PackRow };
+type Pack = {
+  v: number;
+  len: number;
+  ids: string[];
+  g: [number, string, string, ...PackRow][];
+  rk: [number, string][];
+  seeds: { at: number; AHC: string[]; NHC: string[] };
+  po: PackPo[];
+};
+let PACK: Pack | null = null;
+let SEEDS: { AHC: string[]; NHC: string[] } | null = null;
+let PO: { w: number; rd: string; conf: Conf | ""; hi: number; lo: number; g: SGame }[] = [];
+let CHAMP: { AHC?: string; NHC?: string; all?: string } = {};
+const REG_GAMES = SCHEDULE.length;
+const FIRST_STANDINGS = STANDINGS.slice();
+const PASTED = RESULTS.slice();
+const PO_NAME: { [w: number]: string } = { 25: "Wild Card", 26: "Divisional round", 27: "Conference championships", 28: "Giga Bowl XLVI" };
+const PO_TAG: { [w: number]: string } = { 25: "WC", 26: "DIV", 27: "CC", 28: "GB" };
+function wkName(w: number): string {
+  return PO_NAME[w] || `Week ${w}`;
+}
+function wkTag(w: number): string {
+  return PO_TAG[w] || `W${w}`;
+}
+function lastWeek(): number {
+  return Math.max(24, ...PO.map((p) => p.w));
+}
+function toResult(w: number, h: string, a: string, r: PackRow): Result {
+  return { w, h, a, hs: r[0], as: r[1], hq: r[2], aq: r[3], hot: r[4], aot: r[5], ot: r[6] };
+}
+// puts on the page what is over at `now`; returns the next moment something changes
+function settle(now: number): number {
+  let next = Infinity;
+  const wait = (t: number): boolean => {
+    if (now >= t) return true;
+    if (t < next) next = t;
+    return false;
+  };
+  for (const g of SCHEDULE) wait(g.ms);
+  if (!PACK) return next;
+  const pack = PACK;
+  const len = pack.len * 60000;
+  const locked = new Map(pack.g.map((x) => [`${x[0]}-${x[1]}-${x[2]}`, x.slice(3) as unknown as PackRow]));
+  const pasted = new Map(PASTED.map((x) => [`${x.w}-${x.h}-${x.a}`, x]));
+  const over: { t: number; r: Result }[] = [];
+  SCHEDULE.length = REG_GAMES;
+  for (const g of SCHEDULE) {
+    const key = `${g.w}-${g.h}-${g.a}`;
+    const own = pasted.get(key);
+    const row = locked.get(key);
+    if (own) over.push({ t: g.ms, r: own });
+    else if (row && wait(g.ms + len)) over.push({ t: g.ms, r: toResult(g.w, g.h, g.a, row) });
+  }
+  SEEDS = wait(pack.seeds.at) ? { AHC: pack.seeds.AHC, NHC: pack.seeds.NHC } : null;
+  PO = [];
+  CHAMP = {};
+  for (const x of pack.po) {
+    if (!wait(x.vis)) continue;
+    const g: SGame = { w: x.w, h: x.h, a: x.a, date: x.date, slot: x.slot, et: x.et, lt: x.lt, z: x.z, ms: kickMs(x.date, x.et) };
+    SCHEDULE.push(g);
+    PO.push({ w: x.w, rd: x.rd, conf: x.conf, hi: x.hi, lo: x.lo, g });
+    wait(g.ms);
+    if (!wait(g.ms + len)) continue;
+    over.push({ t: g.ms, r: toResult(x.w, x.h, x.a, x.r) });
+    const won = x.r[0] > x.r[1] ? x.h : x.a;
+    if (x.rd === "gb") CHAMP.all = won;
+    else if (x.rd === "cc" && x.conf) CHAMP[x.conf] = won;
+  }
+  over.sort((x, y) => x.t - y.t);
+  RESULTS.length = 0;
+  for (const x of over) RESULTS.push(x.r);
+  const count = (list: { w: number }[], w: number): number => list.filter((g) => g.w === w).length;
+  SIMMED.length = 0;
+  for (let w = 1; w <= lastWeek(); w++) if (count(SCHEDULE, w) > 0 && count(SCHEDULE, w) === count(RESULTS, w)) SIMMED.push(w);
+  THRU = SIMMED.length > 0 ? Math.max(...SIMMED) : 0;
+  LIVE_W = RESULTS.length > 0 ? Math.max(...RESULTS.map((r) => r.w)) : 1;
+  const place = pack.rk.filter((x) => now >= x[0]).pop();
+  STANDINGS.length = 0;
+  for (const s of FIRST_STANDINGS) STANDINGS.push(tableRow(s, place ? Number(place[1][pack.ids.indexOf(s.id)]) : s.rk));
+  REC = buildRecords();
+  return next;
+}
+// one club's line in the table, from the regular-season finals on the page
+function tableRow(s: StRow, rk: number): StRow {
+  const me = TEAM_BY_ID[s.id];
+  const row: StRow = { ...s, w: 0, l: 0, pf: 0, pa: 0, strk: "", rk };
+  const split: { [k: string]: [number, number] } = { home: [0, 0], away: [0, 0], dv: [0, 0], cf: [0, 0], otr: [0, 0] };
+  for (const r of RESULTS) {
+    if (r.w > 24 || (r.h !== s.id && r.a !== s.id)) continue;
+    const home = r.h === s.id;
+    const mine = home ? r.hs : r.as;
+    const theirs = home ? r.as : r.hs;
+    const opp = TEAM_BY_ID[home ? r.a : r.h];
+    const won = mine > theirs;
+    row.pf += mine;
+    row.pa += theirs;
+    if (won) row.w += 1;
+    else row.l += 1;
+    const i = won ? 0 : 1;
+    split[home ? "home" : "away"][i] += 1;
+    if (opp.conf === me.conf) split.cf[i] += 1;
+    if (opp.conf === me.conf && opp.div === me.div) split.dv[i] += 1;
+    if (r.ot > 0) split.otr[i] += 1;
+    const c = won ? "W" : "L";
+    row.strk = row.strk.startsWith(c) ? `${c}${Number(row.strk.slice(1)) + 1}` : `${c}1`;
+  }
+  const show = (x: [number, number]): string => `${x[0]}-${x[1]}`;
+  return { ...row, home: show(split.home), away: show(split.away), dv: show(split.dv), cf: show(split.cf), otr: show(split.otr) };
+}
+async function loadPack(): Promise<boolean> {
+  try {
+    const res = await fetch("./static/season.txt", { cache: "no-cache" });
+    if (!res.ok) return false;
+    const raw = Uint8Array.from(atob((await res.text()).trim()), (c) => c.charCodeAt(0));
+    const pack = JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).text()) as Pack;
+    if (pack.v !== 1 || pack.g.length !== REG_GAMES || pack.ids.length !== TEAMS.length) return false;
+    PACK = pack;
+    return true;
+  } catch (e) {
+    return false; // offline before the first visit, or an old browser: the page stays as it is
+  }
+}
+// what a club's page says when it has no next game
+function doneLine(id: string): string {
+  if (!SEEDS) return "Regular season complete";
+  if (CHAMP.all === id) return "Giga Bowl champions";
+  if (SEEDS.AHC.indexOf(id) < 0 && SEEDS.NHC.indexOf(id) < 0) return "Season complete";
+  const lost = RESULTS.some((r) => r.w > 24 && ((r.h === id && r.hs < r.as) || (r.a === id && r.as < r.hs)));
+  return lost ? "Season complete" : "Next playoff game to be set";
+}
 function ymd(date: string): Date {
   const p = date.split("-");
   return new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
@@ -354,13 +492,15 @@ function teamWeeks(id: string): { w: number; g: SGame | null }[] {
   return Array.from({ length: 24 }, (_, i) => i + 1).flatMap((w) => {
     const gs = mine.filter((g) => g.w === w);
     return gs.length > 0 ? gs.map((g) => ({ w, g: g as SGame | null })) : [{ w, g: null }];
+  }).concat(mine.filter((g) => g.w > 24).map((g) => ({ w: g.w, g })));
+}
+function moraineRows(): SkedRow[] {
+  return teamWeeks("sum").map(({ w: wk, g }) => {
+    if (!g) return { wk, date: wkDate(wk), opp: null, ha: "BYE" as const, g: null };
+    return { wk, date: gDate(g), opp: g.h === "sum" ? g.a : g.h, ha: g.h === "sum" ? ("H" as const) : ("A" as const), g };
   });
 }
-const MORAINE_2027: SkedRow[] = teamWeeks("sum").map(({ w: wk, g }) => {
-  if (!g) return { wk, date: wkDate(wk), opp: null, ha: "BYE" as const, g: null };
-  return { wk, date: gDate(g), opp: g.h === "sum" ? g.a : g.h, ha: g.h === "sum" ? ("H" as const) : ("A" as const), g };
-});
-const MORAINE_GAMES: SGame[] = MORAINE_2027.filter((r) => r.g !== null).map((r) => r.g as SGame);
+const MORAINE_GAMES: SGame[] = teamGames("sum");
 const M_OPENER: SGame = MORAINE_GAMES[0];
 const M_HOME_OPENER: SGame = MORAINE_GAMES.find((g) => g.h === "sum") as SGame;
 function teamGames(id: string): SGame[] {
@@ -403,16 +543,18 @@ function kickoffLine(): string {
   if (d <= 0) return base;
   return `${base} — ${d} day${d === 1 ? "" : "s"} out`;
 }
-const REC: { [id: string]: Rec } = (() => {
+let REC: { [id: string]: Rec } = buildRecords();
+function buildRecords(): { [id: string]: Rec } {
   const m: { [id: string]: Rec } = {};
   for (const s of STANDINGS) m[s.id] = { w: s.w, l: s.l, pf: s.pf, pa: s.pa, form: [], dv: s.dv, cf: s.cf, home: s.home, away: s.away, strk: s.strk, otr: s.otr, rk: s.rk };
   for (const r of RESULTS) {
+    if (r.w > 24) continue;
     const hw = r.hs > r.as;
     if (m[r.h]) m[r.h].form.push(hw ? "W" : "L");
     if (m[r.a]) m[r.a].form.push(hw ? "L" : "W");
   }
   return m;
-})();
+}
 
 function pal(t: Team): Palette {
   return PALETTES[t.id];
@@ -1062,10 +1204,10 @@ function MoraineSchedule(props: { onOpen: (id: string) => void }) {
   return (
     <div style={{ marginTop: 22 }}>
       <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: MO_CY, marginBottom: 6 }}>2027 regular season</div>
-      <div style={{ fontSize: 13, color: "rgba(232,224,255,0.64)", fontWeight: 600, marginBottom: 12 }}>Mar 7–Aug 15, 2027 · 34 games, byes in Weeks 7 and 15, 17 home / 17 away. A two-game week has a midweek game and a weekend game. Times in Summitbrook (Cordilleran, ET−4) and ET. Wild Card opens Sat, Aug 21. Giga Bowl XLVI is Sat, Sep 11, in prime time. Those kickoff times, and the Giga Bowl venue, are TBD.</div>
+      <div style={{ fontSize: 13, color: "rgba(232,224,255,0.64)", fontWeight: 600, marginBottom: 12 }}>Mar 7–Aug 15, 2027 · 34 games, byes in Weeks 7 and 15, 17 home / 17 away. A two-game week has a midweek game and a weekend game. Times in Summitbrook (Cordilleran, ET−4) and ET. Wild Card opens Sat, Aug 21. Giga Bowl XLVI is Sat, Sep 11, in prime time. {SEEDS ? "A playoff game is listed here once it is set. The Giga Bowl venue is TBD." : "Those kickoff times, and the Giga Bowl venue, are TBD."}</div>
       <div style={{ overflowX: "auto" }}>
         <div style={{ minWidth: 760 }}>
-          {MORAINE_2027.map((row) => {
+          {moraineRows().map((row) => {
             const g = row.g;
             const sb = g ? SLOT_BADGE[g.slot] : undefined;
             const opp = row.opp ? TEAM_BY_ID[row.opp] : null;
@@ -1075,7 +1217,7 @@ function MoraineSchedule(props: { onOpen: (id: string) => void }) {
             const ma = res ? (row.ha === "H" ? res.as : res.hs) : 0;
             return (
               <div key={`${row.wk}-${row.opp || "bye"}`} style={{ display: "grid", gridTemplateColumns: "52px 96px 1fr 178px 40px 110px", gap: 10, alignItems: "center", padding: "8px 10px", borderBottom: "1px solid rgba(214,200,255,0.12)", opacity: bye ? 0.55 : 1 }}>
-                <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 13, color: MO_CY }}>W{row.wk}</div>
+                <div style={{ fontFamily: mono, fontWeight: 800, fontSize: 13, color: MO_CY }}>{wkTag(row.wk)}</div>
                 <div style={{ fontWeight: 700, fontSize: 13, color: "#F5F2FF" }}>{g ? `${gDay(g)} ${row.date}` : `Wk of ${row.date}`}</div>
                 {opp ? (
                   <button className="mlh-btn" onClick={() => props.onOpen(opp.id)} style={{ display: "flex", alignItems: "center", gap: 8, background: "transparent", border: "none", color: "#fff", textAlign: "left", padding: 0 }}>
@@ -1093,7 +1235,7 @@ function MoraineSchedule(props: { onOpen: (id: string) => void }) {
                     </Fragment>
                   ) : null}
                 </div>
-                <div style={{ fontFamily: mono, fontWeight: 900, fontSize: 13, textAlign: "right", color: bye ? "rgba(232,224,255,0.4)" : row.ha === "H" ? MO_CY : MO_RST }}>{row.ha}</div>
+                <div style={{ fontFamily: mono, fontWeight: 900, fontSize: 13, textAlign: "right", color: bye ? "rgba(232,224,255,0.4)" : row.ha === "H" ? MO_CY : MO_RST }}>{row.wk === 28 ? "N" : row.ha}</div>
                 <div style={{ fontFamily: mono, fontWeight: 900, fontSize: 13, textAlign: "right", color: res ? (mf > ma ? GRN : HOT) : "rgba(232,224,255,0.4)" }}>{res ? `${mf > ma ? "W" : "L"} ${mf}–${ma}${res.ot ? " " + otLabel(res.ot) : ""}` : bye ? "" : "—"}</div>
               </div>
             );
@@ -1240,20 +1382,20 @@ function HeroRing(props: { teamId: string }) {
           <circle cx="200" cy="200" r="128" fill="url(#hr-sheen)" />
         </svg>
         <div style={{ position: "absolute", inset: "19%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 3 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#C4B5FD" }}>{nextG ? (isMo ? "Moraine kickoff in" : `${nick} kickoff in`) : "Regular season complete"}</div>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "#C4B5FD" }}>{nextG ? (isMo ? "Moraine kickoff in" : `${nick} kickoff in`) : doneLine(clubId)}</div>
           <div style={{ fontSize: "clamp(52px, 9vw, 92px)", fontWeight: 700, lineHeight: 1, letterSpacing: "-0.04em", backgroundImage: "linear-gradient(135deg, #FFFFFF 0%, #C4B5FD 45%, #FF8FC7 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>{days}</div>
           <div style={{ fontSize: 12, fontWeight: 600, color: MUT, marginTop: -2 }}>{days === 1 ? "day" : "days"}</div>
           <div style={{ fontFamily: mono, fontSize: "clamp(13px, 2vw, 16px)", fontWeight: 700, color: "#FFFFFF", letterSpacing: "0.06em", marginTop: 4 }}>{`${pad(hrs)} : ${pad(mins)} : ${pad(secs)}`}</div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             <Badge team={club} size={36} />
-            <span style={{ fontSize: 12, fontWeight: 700, color: MUT }}>{hHome ? "vs" : "at"}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: MUT }}>{hHome || hg.w === 28 ? "vs" : "at"}</span>
             <Badge team={oppT} size={36} />
           </div>
         </div>
       </div>
       <div style={{ textAlign: "center", marginTop: 6 }}>
-        <div style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.01em" }}>{`${isMo ? "Moraine" : nick} ${hHome ? "vs" : "at"} ${teamName(oppT)}`}</div>
-        <div style={{ fontSize: 13, color: MUT, fontWeight: 500, marginTop: 2 }}>{`Week ${hg.w} · ${gLong(hg)}${openerNote}`}</div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: "#FFFFFF", letterSpacing: "-0.01em" }}>{`${isMo ? "Moraine" : nick} ${hHome || hg.w === 28 ? "vs" : "at"} ${teamName(oppT)}`}</div>
+        <div style={{ fontSize: 13, color: MUT, fontWeight: 500, marginTop: 2 }}>{`${wkName(hg.w)} · ${gLong(hg)}${openerNote}`}</div>
         <div style={{ fontSize: 12.5, color: "#FFFFFF", fontWeight: 600, marginTop: 4 }}>{kickLine}</div>
         {now < LEAGUE_FIRST.ms ? <div style={{ fontSize: 11.5, color: DIM, fontWeight: 500, marginTop: 4 }}>{`League's first kickoff: ${gDay(LEAGUE_FIRST)}, ${gDate(LEAGUE_FIRST)} · ${fmt12(LEAGUE_FIRST.et)} ET`}</div> : null}
       </div>
@@ -1511,7 +1653,7 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [scoreWeek, setScoreWeek] = useState<number>(LIVE_W);
   const [skedMode, setSkedMode] = useState<"week" | "team">("week");
-  const [skedWeek, setSkedWeek] = useState<number>(Math.min(24, THRU + 1));
+  const [skedWeek, setSkedWeek] = useState<number>(Math.min(lastWeek(), THRU + 1));
   const [skedTeam, setSkedTeam] = useState<string>("sum");
   const [openBox, setOpenBox] = useState<string | null>(null);
   const [calcA, setCalcA] = useState("sum");
@@ -1541,6 +1683,49 @@ export default function App() {
   }, [favs]);
   const focusId = favs[0] || "sum";
   const focus = TEAM_BY_ID[focusId];
+
+  // the season runs itself: look at the clock every few seconds and redraw when a game starts or ends
+  const [, setBeat] = useState(0);
+  useEffect(() => {
+    let next = 0;
+    let seen = 0;
+    let loaded = 0;
+    let first = true;
+    const look = (force: boolean) => {
+      const now = Date.now();
+      if (!force && now < next && now >= seen - 60000) {
+        seen = now;
+        return;
+      }
+      seen = now;
+      next = settle(now);
+      setBeat((n) => n + 1);
+    };
+    const load = () => {
+      loaded = Date.now();
+      loadPack().then((ok) => {
+        if (!ok) return;
+        look(true);
+        if (!first) return;
+        first = false;
+        setScoreWeek((w) => (w === 1 ? LIVE_W : w));
+        setSkedWeek((w) => (w === 1 ? Math.min(lastWeek(), THRU + 1) : w));
+      });
+    };
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      look(false);
+      if (Math.abs(Date.now() - loaded) > 1800000) load();
+    };
+    look(true);
+    load();
+    const id = window.setInterval(() => look(false), 5000);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, []);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const firstRun = useRef(true);
@@ -2118,8 +2303,8 @@ export default function App() {
     return (
       <div key={`${g.w}-${g.h}-${g.a}`} className="mlh-card" style={{ ...panel, padding: "12px 14px", borderLeft: `4px solid ${mine ? MO_CY : r ? GRN : "rgba(214,200,255,0.3)"}` }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{`${mine ? "★ " : ""}WK ${g.w} · ${gDay(g).toUpperCase()} ${gDate(g).toUpperCase()} · ${A.code} AT ${H.code}`}</span>
-          {r ? <span style={chip(GRN, true)}>{r.ot ? `Final/${otLabel(r.ot)}` : "Final"}</span> : <span style={chip(CY, false)}>Upcoming</span>}
+          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{`${mine ? "★ " : ""}${g.w > 24 ? wkName(g.w).toUpperCase() : `WK ${g.w}`} · ${gDay(g).toUpperCase()} ${gDate(g).toUpperCase()} · ${A.code} ${g.w === 28 ? "VS" : "AT"} ${H.code}`}</span>
+          {r ? <span style={chip(GRN, true)}>{r.ot ? `Final/${otLabel(r.ot)}` : "Final"}</span> : <span style={chip(Date.now() >= g.ms ? AMB : CY, false)}>{Date.now() >= g.ms ? "In progress" : "Upcoming"}</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
           <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 800, color: "#fff" }}>{kickText(g)}</span>
@@ -2134,6 +2319,7 @@ export default function App() {
   }
 
   function byesRow(w: number) {
+    if (w > 24) return null;
     const playing = new Set<string>();
     SCHEDULE.forEach((g) => {
       if (g.w === w) {
@@ -2161,11 +2347,11 @@ export default function App() {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <button className="mlh-btn" disabled={value <= 1} onClick={() => set(value - 1)} style={{ ...btn(CY, false), padding: "10px 14px" }} aria-label="Previous week">‹</button>
         <select value={String(value)} onChange={(e: ChangeEvent<HTMLSelectElement>) => set(Number(e.target.value))} style={{ ...selectStyle, width: "auto", minWidth: 200 }} aria-label="Week">
-          {Array.from({ length: 24 }, (_, i) => i + 1).map((w) => (
-            <option key={w} value={String(w)}>{`Week ${w} · ${wkRange(w)}${SIMMED.includes(w) ? " · Final" : ""}`}</option>
+          {Array.from({ length: lastWeek() }, (_, i) => i + 1).map((w) => (
+            <option key={w} value={String(w)}>{`${wkName(w)} · ${wkRange(w)}${SIMMED.includes(w) ? " · Final" : ""}`}</option>
           ))}
         </select>
-        <button className="mlh-btn" disabled={value >= 24} onClick={() => set(value + 1)} style={{ ...btn(CY, false), padding: "10px 14px" }} aria-label="Next week">›</button>
+        <button className="mlh-btn" disabled={value >= lastWeek()} onClick={() => set(value + 1)} style={{ ...btn(CY, false), padding: "10px 14px" }} aria-label="Next week">›</button>
       </div>
     );
   }
@@ -2205,9 +2391,9 @@ export default function App() {
               }
               return (
                 <div key={`${row.w}-${g.h}-${g.a}`} style={{ display: "grid", gridTemplateColumns: cols, gap: 10, alignItems: "center", padding: "8px 10px", borderBottom: `1px solid ${LINE}` }}>
-                  <div style={{ fontFamily: MONO, fontWeight: 800, fontSize: 13, color: CY }}>{`W${row.w}`}</div>
+                  <div style={{ fontFamily: MONO, fontWeight: 800, fontSize: 13, color: CY }}>{wkTag(row.w)}</div>
                   <div style={{ fontWeight: 700, fontSize: 13, color: INK }}>{`${gDay(g)} ${gDate(g)}`}</div>
-                  <div style={{ fontFamily: MONO, fontWeight: 900, fontSize: 13, color: home ? CY : AMB }}>{home ? "vs" : "@"}</div>
+                  <div style={{ fontFamily: MONO, fontWeight: 900, fontSize: 13, color: home ? CY : AMB }}>{home || row.w === 28 ? "vs" : "@"}</div>
                   <button className="mlh-btn" onClick={() => pick(opp.id)} style={{ display: "flex", alignItems: "center", gap: 8, background: "transparent", border: "none", color: "#fff", textAlign: "left", padding: 0, minWidth: 0 }}>
                     <Badge team={opp} size={26} />
                     <span style={{ fontWeight: 800, fontSize: 14 }}>{teamName(opp)}</span>
@@ -2249,7 +2435,7 @@ export default function App() {
           {side(A, g.as, aWin, false)}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
             <span style={chip(GRN, true)}>{g.ot ? `Final/${otLabel(g.ot)}` : "Final"}</span>
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{`AT ${B.code}`}</span>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{g.w === 28 ? "NEUTRAL SITE" : `AT ${B.code}`}</span>
             {sg ? <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", color: DIM, textAlign: "center" }}>{`${gDay(sg).toUpperCase()} ${gDate(sg).toUpperCase()} · ${fmt12(sg.et)} ET`}</span> : null}
             {sg && SLOT_BADGE[sg.slot] ? <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.1em", textTransform: "uppercase", color: SLOT_BADGE[sg.slot].c }}>{SLOT_BADGE[sg.slot].label}</span> : null}
           </div>
@@ -2266,24 +2452,32 @@ export default function App() {
     );
   }
 
+  // the newest week with a final in it, all of it or part of it
+  const started = RESULTS.length > 0;
+  const lwAll = SCHEDULE.filter((g) => g.w === LIVE_W).length;
+  const lwRes = started ? RESULTS.filter((r) => r.w === LIVE_W) : [];
+  const lwDone = started && lwRes.length === lwAll;
+  const scoresLabel = started ? `${wkName(LIVE_W)} scores` : "Week 1 slate";
+  const nextUp = SCHEDULE.filter((s) => s.ms > Date.now() && (s.h === focusId || s.a === focusId)).slice().sort(byKick).slice(0, 1);
+
   const tickerItems: { key: string; text: string; strong: boolean; ca?: string; cb?: string; ta?: Team; tb?: Team }[] =
-    RESULTS.some((r) => r.w === THRU)
+    started
       ? [
-          ...RESULTS.filter((r) => r.w === THRU)
+          ...lwRes
             .slice()
             .sort((x, y) => (isFav(y.h) || isFav(y.a) ? 1 : 0) - (isFav(x.h) || isFav(x.a) ? 1 : 0))
             .map((g) => ({
               key: `${g.w}-${g.h}-${g.a}`,
-              text: `${TEAM_BY_ID[g.a].city} ${g.as} @ ${TEAM_BY_ID[g.h].city} ${g.hs}${g.ot ? " · " + otLabel(g.ot) : ""}`,
+              text: `${TEAM_BY_ID[g.a].city} ${g.as}${g.w === 28 ? "," : " @"} ${TEAM_BY_ID[g.h].city} ${g.hs}${g.ot ? " · " + otLabel(g.ot) : ""}`,
               strong: true,
               ta: TEAM_BY_ID[g.a],
               tb: TEAM_BY_ID[g.h],
             })),
-          ...SCHEDULE.filter((s) => s.w === THRU + 1 && (s.h === focusId || s.a === focusId)).map((s) => ({
+          ...nextUp.map((s) => ({
             key: `next-${s.w}-${s.h}-${s.a}`,
             text: focusId === "sum"
-              ? `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${sbTime(s)} CRT / ${fmt12(s.et)} ET: ${s.h === "sum" ? `Moraine vs ${TEAM_BY_ID[s.a].nick}` : `Moraine at ${TEAM_BY_ID[s.h].nick}`}`
-              : `Week ${s.w} · ${gDay(s)} ${gDate(s)}, ${kickText(s)}: ${s.h === focusId ? `${focusNick} vs ${TEAM_BY_ID[s.a].nick || TEAM_BY_ID[s.a].city}` : `${focusNick} at ${TEAM_BY_ID[s.h].nick || TEAM_BY_ID[s.h].city}`}`,
+              ? `${wkName(s.w)} · ${gDay(s)} ${gDate(s)}, ${sbTime(s)} CRT / ${fmt12(s.et)} ET: ${s.h === "sum" || s.w === 28 ? `Moraine vs ${TEAM_BY_ID[s.h === "sum" ? s.a : s.h].nick}` : `Moraine at ${TEAM_BY_ID[s.h].nick}`}`
+              : `${wkName(s.w)} · ${gDay(s)} ${gDate(s)}, ${kickText(s)}: ${s.h === focusId || s.w === 28 ? `${focusNick} vs ${TEAM_BY_ID[s.h === focusId ? s.a : s.h].nick}` : `${focusNick} at ${TEAM_BY_ID[s.h].nick || TEAM_BY_ID[s.h].city}`}`,
             strong: false,
             ta: focus,
             tb: TEAM_BY_ID[s.h === focusId ? s.a : s.h],
@@ -2324,11 +2518,14 @@ export default function App() {
   const mWon = mFor > mAg;
   const mOpp = mLast ? (mHome ? mLast.a : mLast.h) : M_OPENER.h === "sum" ? M_OPENER.a : M_OPENER.h;
   const mTop = (mLast && moraineLog(mLast)?.top[0]) || null;
-  const wkRes = RESULTS.filter((r) => r.w === THRU);
-  const blow = wkRes.length > 0 ? wkRes.slice().sort((x, y) => Math.abs(y.hs - y.as) - Math.abs(x.hs - x.as))[0] : null;
-  const otCount = wkRes.filter((r) => r.ot > 0).length;
-  const featuredText = mLast
-    ? `Week ${THRU} is final across all ${wkRes.length} games. ${mTop ? `${mTop.n} led Summitbrook with ${mTop.p} points. ` : ""}${blow ? `Biggest margin of the week: ${teamName(TEAM_BY_ID[blow.hs > blow.as ? blow.h : blow.a])} ${Math.max(blow.hs, blow.as)}, ${teamName(TEAM_BY_ID[blow.hs > blow.as ? blow.a : blow.h])} ${Math.min(blow.hs, blow.as)}.` : ""}${otCount > 0 ? ` ${otCount === 1 ? "One game" : `${otCount} games`} went to overtime.` : ""}`
+  const blow = lwRes.length > 1 ? lwRes.slice().sort((x, y) => Math.abs(y.hs - y.as) - Math.abs(x.hs - x.as))[0] : null;
+  const otCount = lwRes.filter((r) => r.ot > 0).length;
+  const gb = CHAMP.all ? RESULTS.find((r) => r.w === 28) : undefined;
+  const champText = gb
+    ? `The ${teamName(TEAM_BY_ID[CHAMP.all as string])} are the 2027 Major League Harrow champions. They beat the ${teamName(TEAM_BY_ID[gb.h === CHAMP.all ? gb.a : gb.h])}, ${Math.max(gb.hs, gb.as)}–${Math.min(gb.hs, gb.as)}, in Giga Bowl XLVI and take home the Kowalczyk Trophy.`
+    : "";
+  const featuredText = champText ? champText : mLast
+    ? `${lwDone ? (lwAll === 1 ? `${wkName(LIVE_W)} is final.` : `${wkName(LIVE_W)} is final across all ${lwAll} games.`) : `${lwRes.length} of ${lwAll} games in ${LIVE_W > 24 ? "the " : ""}${wkName(LIVE_W)} ${lwRes.length === 1 ? "is" : "are"} final.`} ${mTop ? `${mTop.n} led Summitbrook with ${mTop.p} points. ` : ""}${blow ? `Biggest margin so far: ${teamName(TEAM_BY_ID[blow.hs > blow.as ? blow.h : blow.a])} ${Math.max(blow.hs, blow.as)}, ${teamName(TEAM_BY_ID[blow.hs > blow.as ? blow.a : blow.h])} ${Math.min(blow.hs, blow.as)}.` : ""}${otCount > 0 ? ` ${otCount === 1 ? "One game" : `${otCount} games`} went to overtime.` : ""}`
     : `${kickoffLine()}. The Moraine open at the ${teamName(TEAM_BY_ID[M_OPENER.h])} that night at ${sbTime(M_OPENER)} Summitbrook time (${fmt12(M_OPENER.et)} ET), then host the ${teamName(TEAM_BY_ID[M_HOME_OPENER.a])} in the home opener, ${gDay(M_HOME_OPENER)} ${gDate(M_HOME_OPENER)} at ${sbTime(M_HOME_OPENER)}.`;
   const progress = Math.round((NAMED_COUNT / 32) * 100);
 
@@ -2352,14 +2549,14 @@ export default function App() {
       const home = nxt.h === id;
       const opp = TEAM_BY_ID[home ? nxt.a : nxt.h];
       const when = id === "sum" ? `${sbTime(nxt)} CRT · ${fmt12(nxt.et)} ET` : kickText(nxt);
-      return `${home ? "vs" : "at"} ${teamName(opp)} · ${gDay(nxt)} ${gDate(nxt)} · ${when}`;
+      return `${nxt.w > 24 ? `${wkName(nxt.w)} · ` : ""}${home || nxt.w === 28 ? "vs" : "at"} ${teamName(opp)} · ${gDay(nxt)} ${gDate(nxt)} · ${when}`;
     }
     if (last) {
       const home = last.h === id;
       const mine = home ? last.hs : last.as;
       const oppS = home ? last.as : last.hs;
       const opp = TEAM_BY_ID[home ? last.a : last.h];
-      return `${mine > oppS ? "W" : "L"} ${mine}–${oppS} ${home ? "vs" : "at"} ${teamName(opp)}`;
+      return `${mine > oppS ? "W" : "L"} ${mine}–${oppS} ${home || last.w === 28 ? "vs" : "at"} ${teamName(opp)}${last.w > 24 ? ` · ${wkName(last.w)}` : ""}`;
     }
     const t = TEAM_BY_ID[id];
     return `${t.conf} ${t.div}`;
@@ -2382,14 +2579,14 @@ export default function App() {
   const focusBody = focusId === "sum"
     ? featuredText
     : focusLast
-      ? `Week ${focusLast.w} is the latest result for the ${teamName(focus)}. The countdown follows the first team in My Teams.`
+      ? `${wkName(focusLast.w)} is the latest result for the ${teamName(focus)}. The countdown follows the first team in My Teams.`
       : focusNext
-        ? `${teamName(focus)} play Week ${focusNext.w} on ${gLong(focusNext)}, ${kickText(focusNext)}${SLOT_BADGE[focusNext.slot] ? " · " + SLOT_BADGE[focusNext.slot].label : ""}. The countdown follows the first team in My Teams. Each game goes final the night it's played.`
+        ? `${teamName(focus)} play ${focusNext.w > 24 ? `in the ${wkName(focusNext.w)}` : `Week ${focusNext.w}`} on ${gLong(focusNext)}, ${kickText(focusNext)}${SLOT_BADGE[focusNext.slot] ? " · " + SLOT_BADGE[focusNext.slot].label : ""}. The countdown follows the first team in My Teams. Each game goes final the night it's played.`
         : "The regular season is complete.";
   const focusChip = focusId === "sum"
-    ? (mLast ? `Week ${THRU} · Final` : daysToKick() > 0 ? `${daysToKick()} days out` : "Kickoff")
+    ? (mLast ? `${wkName(mLast.w)} · Final` : daysToKick() > 0 ? `${daysToKick()} days out` : "Kickoff")
     : focusLast
-      ? `Week ${focusLast.w} · Final`
+      ? `${wkName(focusLast.w)} · Final`
       : focusNext
         ? `${daysTo(focusNext.ms)} days out`
         : "Season complete";
@@ -2482,7 +2679,7 @@ export default function App() {
                   ))}
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 22 }}>
-                  <button className="mlh-btn" onClick={() => { setScoreWeek(THRU > 0 ? THRU : 1); go("scores"); }} style={btn(CY, true)}>{THRU > 0 ? `Week ${THRU} scores` : "Week 1 slate"}</button>
+                  <button className="mlh-btn" onClick={() => { setScoreWeek(LIVE_W); go("scores"); }} style={btn(CY, true)}>{scoresLabel}</button>
                   <button className="mlh-btn" onClick={() => openTeam("sum")} style={btn("#C4B5FD", false)}>Meet the Moraine</button>
                 </div>
               </div>
@@ -2507,16 +2704,16 @@ export default function App() {
                 <h1 style={{ margin: "14px 0 10px", fontSize: "clamp(34px, 7vw, 72px)", lineHeight: 0.95, fontWeight: 760, letterSpacing: "-0.015em", color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,0.4)" }}>{focusTitle}</h1>
                 <p style={{ margin: "0 0 18px", fontSize: "clamp(14px, 2vw, 18px)", lineHeight: 1.45, fontWeight: 600, color: "rgba(255,255,255,0.92)", maxWidth: 640 }}>{focusBody}</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                  <button className="mlh-btn" onClick={() => { setScoreWeek(THRU > 0 ? THRU : 1); go("scores"); }} style={btn("#fff", true)}>{THRU > 0 ? `Week ${THRU} scores` : "Week 1 slate"}</button>
+                  <button className="mlh-btn" onClick={() => { setScoreWeek(LIVE_W); go("scores"); }} style={btn("#fff", true)}>{scoresLabel}</button>
                   <button className="mlh-btn" onClick={() => go("standings")} style={btn("#fff", false)}>Standings</button>
                 </div>
               </div>
             </div>
             <div style={{ flex: "1 1 280px", display: "flex", flexDirection: "column", gap: 12 }}>
               {[
-                { t: THRU > 0 ? `Week ${THRU} is final` : "Season kicks off Mar 7", s: THRU > 0 ? `All ${wkRes.length} results with line scores, plus the Moraine scoring summary` : `The Moraine open at the ${TEAM_BY_ID[M_OPENER.h].nick} in Week 1. Each game goes final the night it's played.`, go: "scores" as Tab, c: CY },
+                { t: started ? `${wkName(LIVE_W)} is ${lwDone ? "final" : "on"}` : "Season kicks off Mar 7", s: started ? (lwDone ? (lwAll === 1 ? "The result with its line score" : `All ${lwAll} results with line scores`) : `${lwRes.length} of ${lwAll} games are final, with line scores`) : `The Moraine open at the ${TEAM_BY_ID[M_OPENER.h].nick} in Week 1. Each game goes final the night it's played.`, go: "scores" as Tab, c: CY },
                 { t: "The full 2027 schedule", s: "544 games over 24 weeks, 34 for every team, every kickoff time set. Browse by week or by team", go: "schedule" as Tab, c: AMB },
-                { t: "Giga Bowl XLVI · Sep 11", s: "Wild Card opens August 21. The bracket is seeds only. Kickoff times and the venue are TBD", go: "playoffs" as Tab, c: AMB },
+                { t: "Giga Bowl XLVI · Sep 11", s: champText ? `${teamName(TEAM_BY_ID[CHAMP.all as string])} are the champions` : SEEDS ? "The bracket is set. Each round fills in as the games end" : "Wild Card opens August 21. The bracket is seeds only. Kickoff times and the venue are TBD", go: "playoffs" as Tab, c: AMB },
                 { t: "No ties. Overtime decides it", s: "Each possession starts at the opponent's 25. From the third overtime on, conversions from the 2", go: "rules" as Tab, c: HOT },
                 { t: "Founded 1935", s: "Ed Kowalczyk, the Kowalczyk Trophy, and the league timeline", go: "league" as Tab, c: GRN },
                 { t: "Build a final score", s: "Open the scoreboard calculator", go: "scoreboard" as Tab, c: CY },
@@ -2567,10 +2764,10 @@ export default function App() {
             {mLast ? (
               <div style={{ position: "relative", marginTop: 22, padding: 16, borderRadius: 16, background: "rgba(20,10,52,0.72)", border: `1px solid ${MO_GUN}` }}>
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-                  <div style={{ ...kicker, color: MO_CY }}>{`Latest · Week ${mLast.w} · ${wkDate(mLast.w)}, 2027`}</div>
+                  <div style={{ ...kicker, color: MO_CY }}>{`Latest · ${wkName(mLast.w)} · ${gDate(SCHEDULE.find((g) => g.w === mLast.w && g.h === mLast.h && g.a === mLast.a) as SGame)}, 2027`}</div>
                   <span style={chip(mWon ? GRN : HOT, true)}>{`${mWon ? "W" : "L"} ${mFor}–${mAg}${mLast.ot ? " " + otLabel(mLast.ot) : ""}`}</span>
                 </div>
-                <div style={{ fontSize: "clamp(18px, 3.4vw, 28px)", fontWeight: 760, letterSpacing: "-0.015em", color: "#fff", marginTop: 6 }}>{`${mHome ? "vs" : "at"} ${teamName(TEAM_BY_ID[mOpp])}`}</div>
+                <div style={{ fontSize: "clamp(18px, 3.4vw, 28px)", fontWeight: 760, letterSpacing: "-0.015em", color: "#fff", marginTop: 6 }}>{`${mHome || mLast.w === 28 ? "vs" : "at"} ${teamName(TEAM_BY_ID[mOpp])}`}</div>
                 {lineScore(mLast)}
                 {moraineSummary(mLast)}
               </div>
@@ -2609,7 +2806,7 @@ export default function App() {
     if (tab === "scores") {
       return (
         <div className="mlh-fade">
-          {head(`Week ${scoreWeek} · ${wkRange(scoreWeek)}, 2027`, "Scores", weekPicker(scoreWeek, setScoreWeek))}
+          {head(`${wkName(scoreWeek)} · ${wkRange(scoreWeek)}, 2027`, "Scores", weekPicker(scoreWeek, setScoreWeek))}
           {(() => {
             const wk = SCHEDULE.filter((g) => g.w === scoreWeek).slice().sort(byKick);
             const finals = wk.map((g) => resultFor(g.w, g.h, g.a)).filter((r): r is Result => r !== undefined);
@@ -2621,7 +2818,7 @@ export default function App() {
                     ? "Final scores, simulated by the league office. Canon and locked; finished games are never re-rolled."
                     : finals.length > 0
                       ? `${finals.length} of ${wk.length} games are final. The rest are still to play. Times in ET plus the home team's local time.`
-                      : `Week ${scoreWeek} hasn't been played yet. Each game goes final the night it's played. Times in ET plus the home team's local time.`}
+                      : `${wkName(scoreWeek)} hasn't been played yet. Each game goes final the night it's played. Times in ET plus the home team's local time.`}
                 </div>
                 {finals.map((g) => gameCard(g))}
                 {left.length > 0 ? (
@@ -2652,7 +2849,7 @@ export default function App() {
               <button className="mlh-btn" onClick={() => go("playoffs")} style={{ padding: "9px 18px", borderRadius: 999, fontWeight: 900, fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", color: "#160C38", background: AMB, border: `1px solid ${AMB}` }}>Playoffs</button>
             </div>
           ))}
-          <div style={{ color: MUT, fontWeight: 600, marginBottom: 16, fontSize: 14 }}>544 games over 24 weeks, Sun Mar 7 to Sun Aug 15, 2027. After Week 1, each week runs Tuesday to Monday: midweek games first, then the weekend. Every team plays 34 (17 home, 17 away): 12 weeks with two games, 10 weeks with one, and 2 byes between Weeks 5 and 20. Times in ET plus the home team's local time; one Sunday Night Harrow every week, with Summit Late and the Monday Nightcap out west. The postseason is a separate bracket: Wild Card opens Saturday, August 21, and Giga Bowl XLVI is Saturday, September 11. Postseason kickoff times are not set.</div>
+          <div style={{ color: MUT, fontWeight: 600, marginBottom: 16, fontSize: 14 }}>544 games over 24 weeks, Sun Mar 7 to Sun Aug 15, 2027. After Week 1, each week runs Tuesday to Monday: midweek games first, then the weekend. Every team plays 34 (17 home, 17 away): 12 weeks with two games, 10 weeks with one, and 2 byes between Weeks 5 and 20. Times in ET plus the home team's local time; one Sunday Night Harrow every week, with Summit Late and the Monday Nightcap out west. The postseason is a separate bracket: Wild Card opens Saturday, August 21, and Giga Bowl XLVI is Saturday, September 11. {SEEDS ? "A playoff game is listed after Week 24 once it is set." : "Postseason kickoff times are not set."}</div>
           {skedMode === "week" ? (
             <Fragment>
               <div style={{ marginBottom: 14 }}>{weekPicker(skedWeek, setSkedWeek)}</div>
@@ -2716,7 +2913,7 @@ export default function App() {
         <div className="mlh-fade">
           {head("By division", "Standings", pills(stFilter, setStFilter))}
           <div style={{ color: MUT, fontWeight: 600, marginBottom: 16, fontSize: 14 }}>
-            {THRU > 0 ? `Canon results through Week ${THRU}, simulated by the league office. The table is listed by winning percentage, then wins, then point differential, then points scored. Tied clubs are separated by the tiebreaker below. Seeds 1–4 are the division winners. Seeds 5–7 are the three best remaining clubs in each conference. Only the No. 1 seed gets a bye. Tap a row to open the team.` : "The 2027 season has not started. Every team is 0–0. Games will be simulated in real time, each one the night it's played, starting Sunday, March 7, 2027. Seeds 1–4 will be the division winners, and seeds 5–7 the three best remaining clubs in each conference. Only the No. 1 seed gets a bye. Tied clubs are separated by the tiebreaker below. Tap a row to open the team."}
+            {started ? `Canon results through ${THRU >= 24 ? "Week 24, the end of the regular season" : `${lwRes.length} of ${lwAll} games in Week ${LIVE_W}`}, simulated by the league office. The table is listed by winning percentage, then wins. Tied clubs are separated by the tiebreaker below. Seeds 1–4 are the division winners. Seeds 5–7 are the three best remaining clubs in each conference. Only the No. 1 seed gets a bye. Tap a row to open the team.` : "The 2027 season has not started. Every team is 0–0. Games will be simulated in real time, each one the night it's played, starting Sunday, March 7, 2027. Seeds 1–4 will be the division winners, and seeds 5–7 the three best remaining clubs in each conference. Only the No. 1 seed gets a bye. Tied clubs are separated by the tiebreaker below. Tap a row to open the team."}
           </div>
           {list.map((d) => standingsTable(d.conf, d.div))}
           <div id="tiebreakers" className="mlh-anchor" style={{ ...panel, marginTop: 18 }}>
@@ -2725,7 +2922,7 @@ export default function App() {
             {tiebreakerBody()}
           </div>
           <div style={{ textAlign: "center", marginTop: 16 }}>
-            <button className="mlh-btn" onClick={() => { setScoreWeek(THRU > 0 ? THRU : 1); go("scores"); }} style={btn(CY, true)}>{THRU > 0 ? `Week ${THRU} scores` : "Week 1 slate"}</button>
+            <button className="mlh-btn" onClick={() => { setScoreWeek(LIVE_W); go("scores"); }} style={btn(CY, true)}>{scoresLabel}</button>
           </div>
         </div>
       );
@@ -2772,20 +2969,50 @@ export default function App() {
       );
     }
 
-    function seedLine(seed: number, role: string) {
+    function seedLine(seed: number, role: string, id?: string | null) {
       return (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "10px 12px", borderRadius: 14, background: "rgba(8,4,28,0.45)", border: `1px solid ${LINE}` }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{`NO. ${seed}`}</div>
-            <div style={{ fontSize: 18, fontWeight: 760, color: "#fff", letterSpacing: "-0.02em" }}>TBD</div>
+            <div style={{ fontSize: 18, fontWeight: 760, color: "#fff", letterSpacing: "-0.02em" }}>{id ? teamName(TEAM_BY_ID[id]) : "TBD"}</div>
           </div>
           <div style={{ fontSize: 12, fontWeight: 700, color: MUT, textAlign: "right" }}>{role}</div>
         </div>
       );
     }
 
+    // a playoff game that is set: both clubs, their seeds, the kickoff, and the final once it is over
+    function poGame(p: { w: number; hi: number; lo: number; g: SGame }) {
+      const g = p.g;
+      const r = resultFor(g.w, g.h, g.a);
+      const on = Date.now() >= g.ms;
+      const line = (id: string, seed: number, sc: number | null, win: boolean, role: string) => (
+        <button className="mlh-btn" onClick={() => openTeam(id)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "8px 12px", borderRadius: 14, background: "rgba(8,4,28,0.45)", border: `1px solid ${LINE}`, color: r && !win ? MUT : "#fff", textAlign: "left" }}>
+          <Badge team={TEAM_BY_ID[id]} size={30} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", color: DIM }}>{seed > 0 ? `NO. ${seed}` : `${TEAM_BY_ID[id].conf} CHAMPION`}</span>
+            <span style={{ display: "block", fontSize: 16, fontWeight: 760, letterSpacing: "-0.02em" }}>{teamName(TEAM_BY_ID[id])}</span>
+          </span>
+          {sc !== null ? <span style={{ fontFamily: MONO, fontWeight: 900, fontSize: 24, color: win ? GRN : DIM }}>{sc}</span> : <span style={{ fontSize: 12, fontWeight: 700, color: MUT }}>{role}</span>}
+        </button>
+      );
+      return (
+        <div key={`${g.w}-${g.h}-${g.a}`} style={{ display: "grid", gap: 6, marginBottom: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, color: "#fff" }}>{`${gDay(g)} ${gDate(g)} · ${kickText(g)}`}</span>
+            {r ? <span style={chip(GRN, true)}>{r.ot ? `Final/${otLabel(r.ot)}` : "Final"}</span> : <span style={chip(on ? AMB : CY, false)}>{on ? "In progress" : "Upcoming"}</span>}
+          </div>
+          {line(g.h, p.hi, r ? r.hs : null, !!r && r.hs > r.as, p.hi > 0 ? "Hosts" : "")}
+          {line(g.a, p.lo, r ? r.as : null, !!r && r.as > r.hs, p.hi > 0 ? "Visits" : "")}
+          {r ? lineScore(r) : null}
+        </div>
+      );
+    }
+
     function conferenceBracket(conf: Conf) {
       const color = conf === "AHC" ? HOT : CY;
+      const set = (w: number) => PO.filter((p) => p.w === w && p.conf === conf).sort((x, y) => byKick(x.g, y.g));
+      const top = SEEDS ? SEEDS[conf][0] : null;
       return (
         <section className="mlh-card mlh-anchor" style={{ ...panel, borderTop: `3px solid ${color}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
@@ -2794,50 +3021,53 @@ export default function App() {
           </div>
           <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: color, margin: "16px 0 8px" }}>Wild Card · Aug 21–23</div>
           <div style={{ display: "grid", gap: 12 }}>
-            {WC_PAIRS.map((g) => (
+            {set(25).length > 0 ? set(25).map((p) => poGame(p)) : WC_PAIRS.map((g) => (
               <div key={`${conf}-${g.hi}`} style={{ display: "grid", gap: 6 }}>
                 {seedLine(g.hi, "Hosts")}
                 {seedLine(g.lo, "Visits")}
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 12 }}>{seedLine(1, "Bye · hosts in the divisional round")}</div>
+          <div style={{ marginTop: 12 }}>{seedLine(1, "Bye · hosts in the divisional round", top)}</div>
           <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: color, margin: "18px 0 8px" }}>Divisional · Aug 28–29</div>
-          <div className="mlh-prose">
+          {set(26).length > 0 ? set(26).map((p) => poGame(p)) : <div className="mlh-prose">
             <p>The round reseeds. The No. 1 seed hosts the lowest seed still alive. The other game is the two clubs that remain, and the higher seed hosts. Both clubs in each game are TBD.</p>
-          </div>
+          </div>}
           <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: color, margin: "16px 0 8px" }}>Conference championship · Sep 5</div>
-          <div className="mlh-prose">
+          {set(27).length > 0 ? set(27).map((p) => poGame(p)) : <div className="mlh-prose">
             <p>The two divisional winners meet. The higher seed hosts. Both clubs are TBD.</p>
-          </div>
+          </div>}
         </section>
       );
     }
 
     if (tab === "playoffs") {
+      const gbSet = PO.find((p) => p.w === 28);
+      const who = (c: Conf) => { const id = CHAMP[c]; return id ? teamName(TEAM_BY_ID[id]) : `${c} champion TBD`; };
+      const gbKick = gbSet ? `Kickoff ${fmt12(gbSet.g.et)} ET` : "Kickoff TBD";
       return (
         <div className="mlh-fade">
-          {head("2027 postseason", "Playoffs", <span style={chip(AMB, true)}>Seeds only</span>)}
+          {head("2027 postseason", "Playoffs", <span style={chip(AMB, true)}>{champText ? "Champions crowned" : SEEDS ? "Bracket set" : "Seeds only"}</span>)}
           <div style={{ position: "relative", overflow: "hidden", borderRadius: 28, padding: "clamp(18px, 4vw, 36px)", marginBottom: 18, background: "linear-gradient(145deg, #7C3AED 0%, #B45309 46%, #1E9BB8 100%)", border: "1px solid rgba(255,255,255,0.22)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 60px rgba(124,58,237,0.35)" }}>
             <div className="mlh-sweep" />
             <div style={{ position: "relative" }}>
               <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(255,255,255,0.86)" }}>Championship</div>
               <div style={{ fontFamily: MONO, fontSize: "clamp(64px, 16vw, 120px)", fontWeight: 900, lineHeight: 0.85, letterSpacing: "-0.04em", color: "#fff", textShadow: "0 8px 30px rgba(0,0,0,0.35)" }}>XLVI</div>
               <h2 style={{ margin: "6px 0 8px", fontSize: "clamp(32px, 6vw, 56px)", lineHeight: 0.95, fontWeight: 760, letterSpacing: "-0.03em", color: "#fff" }}>Giga Bowl</h2>
-              <p style={{ margin: "0 0 14px", maxWidth: 560, fontSize: 16, lineHeight: 1.45, fontWeight: 650, color: "rgba(255,255,255,0.94)" }}>Saturday, September 11, 2027, in prime time. The winner receives the Kowalczyk Trophy. The American Harrow Conference champion meets the National Harrow Conference champion. Neither club is known yet.</p>
+              <p style={{ margin: "0 0 14px", maxWidth: 560, fontSize: 16, lineHeight: 1.45, fontWeight: 650, color: "rgba(255,255,255,0.94)" }}>Saturday, September 11, 2027, in prime time. The winner receives the Kowalczyk Trophy. The American Harrow Conference champion meets the National Harrow Conference champion. {champText ? champText : gbSet ? "Both clubs are set." : CHAMP.AHC || CHAMP.NHC ? "One club is in." : "Neither club is known yet."}</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                <span style={chip("#fff", true)}>Kickoff TBD</span>
+                <span style={chip("#fff", true)}>{gbKick}</span>
                 <span style={chip("#fff", true)}>Venue TBD</span>
-                <span style={chip("#fff", false)}>AHC champion TBD</span>
-                <span style={chip("#fff", false)}>NHC champion TBD</span>
+                <span style={chip("#fff", false)}>{who("AHC")}</span>
+                <span style={chip("#fff", false)}>{who("NHC")}</span>
               </div>
             </div>
           </div>
 
-          <div style={{ ...panel, marginBottom: 18, borderLeft: `4px solid ${AMB}` }}>
+          {SEEDS ? null : <div style={{ ...panel, marginBottom: 18, borderLeft: `4px solid ${AMB}` }}>
             <div style={{ fontSize: 16, fontWeight: 750, color: "#fff", marginBottom: 6 }}>No clubs are in this bracket</div>
-            <div style={{ fontSize: 14, lineHeight: 1.5, fontWeight: 600, color: MUT }}>Week 1 is Sunday, March 7, 2027. The regular season has not been played, so every seed is shown as TBD. This page does not assign clubs, and it does not show a result.</div>
-          </div>
+            <div style={{ fontSize: 14, lineHeight: 1.5, fontWeight: 600, color: MUT }}>{started ? "The regular season is still going" : "Week 1 is Sunday, March 7, 2027. The regular season has not been played"}, so every seed is shown as TBD. This page does not assign clubs, and it does not show a result.</div>
+          </div>}
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, marginBottom: 18 }}>
             {PLAYOFF_ROUNDS.map((r) => (
@@ -2845,7 +3075,7 @@ export default function App() {
                 <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: DIM }}>{r.games}</div>
                 <div style={{ fontSize: 20, fontWeight: 760, letterSpacing: "-0.02em", color: "#fff", marginTop: 4 }}>{r.name}</div>
                 <div style={{ fontFamily: MONO, fontSize: 13, fontWeight: 800, color: CY, marginTop: 6 }}>{r.dates}</div>
-                <div style={{ fontSize: 13, lineHeight: 1.4, fontWeight: 600, color: MUT, marginTop: 8 }}>{r.note}</div>
+                <div style={{ fontSize: 13, lineHeight: 1.4, fontWeight: 600, color: MUT, marginTop: 8 }}>{r.id === "gb" && gbSet ? r.note.replace("Kickoff TBD", gbKick) : r.note}</div>
               </div>
             ))}
           </div>
@@ -2874,8 +3104,9 @@ export default function App() {
           </div>
           <div style={{ ...panel, textAlign: "center" }}>
             <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.16em", color: AMB }}>GIGA BOWL XLVI · SATURDAY, SEPTEMBER 11, 2027</div>
-            <div style={{ fontSize: "clamp(22px, 4vw, 34px)", fontWeight: 760, color: "#fff", marginTop: 8 }}>AHC champion TBD · NHC champion TBD</div>
-            <div style={{ fontSize: 14, fontWeight: 650, color: MUT, marginTop: 6 }}>Prime time. Kickoff TBD. Venue TBD. The winner receives the Kowalczyk Trophy.</div>
+            <div style={{ fontSize: "clamp(22px, 4vw, 34px)", fontWeight: 760, color: "#fff", marginTop: 8 }}>{`${who("AHC")} · ${who("NHC")}`}</div>
+            {gbSet ? <div style={{ maxWidth: 560, margin: "14px auto 0", textAlign: "left" }}>{poGame(gbSet)}</div> : null}
+            <div style={{ fontSize: 14, fontWeight: 650, color: MUT, marginTop: 6 }}>Prime time. {gbKick}. Venue TBD. The winner receives the Kowalczyk Trophy.</div>
           </div>
         </div>
       );
@@ -3186,13 +3417,13 @@ export default function App() {
               const kickLabel = focusId === "sum" ? "Moraine kickoff" : `${focusNick} kickoff`;
               return (
                 <Fragment>
-                  <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: CY }}>{THRU > 0 ? `Thru week ${THRU} · Next up` : kickLabel}</div>
-                  <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: "#fff" }}>{ng ? `${gDay(ng)}, ${gDate(ng)}, 2027` : "Season complete"}</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: CY }}>{THRU > 0 ? `Thru ${THRU > 24 ? wkName(THRU) : `week ${THRU}`} · Next up` : kickLabel}</div>
+                  <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4, color: "#fff" }}>{ng ? `${gDay(ng)}, ${gDate(ng)}, 2027` : doneLine(focusId)}</div>
                   {ng ? <div style={{ fontFamily: MONO, fontSize: 11.5, fontWeight: 700, marginTop: 2, color: MUT }}>{focusId === "sum" ? `${sbTime(ng)} CRT · ${fmt12(ng.et)} ET` : kickText(ng)}</div> : null}
                   {ng && og ? (
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
                       <Badge team={focus} size={30} />
-                      <span style={{ fontSize: 12, color: MUT, fontWeight: 600 }}>{ng.h === focusId ? "vs" : "at"}</span>
+                      <span style={{ fontSize: 12, color: MUT, fontWeight: 600 }}>{ng.h === focusId || ng.w === 28 ? "vs" : "at"}</span>
                       <Badge team={og} size={30} />
                       <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 13, fontWeight: 700, color: "#fff" }}>{`${daysTo(ng.ms)}d`}</span>
                     </div>
@@ -3217,7 +3448,7 @@ export default function App() {
                     {tickerItems.map((it) => (
                       <span key={`${half}-${it.key}`} style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: 13, fontWeight: 600, letterSpacing: "0.01em", color: it.strong ? "#fff" : MUT, whiteSpace: "nowrap" }}>
                         {it.ta ? <Badge team={it.ta} size={22} /> : <span style={{ width: 7, height: 7, borderRadius: 4, background: it.ca || CY, boxShadow: `0 0 10px ${it.ca || CY}` }} />}
-                        {it.strong && THRU > 0 ? <span style={{ color: GRN }}>{`Wk ${THRU} Final`}</span> : null}
+                        {it.strong && started ? <span style={{ color: GRN }}>{LIVE_W > 24 ? "Final" : `Wk ${LIVE_W} Final`}</span> : null}
                         {it.text}
                         {it.tb ? <Badge team={it.tb} size={22} /> : it.cb ? <span style={{ width: 7, height: 7, borderRadius: 4, background: it.cb, boxShadow: `0 0 10px ${it.cb}` }} /> : null}
                       </span>
@@ -3231,7 +3462,7 @@ export default function App() {
           <div style={{ padding: "2px 2px 0" }}>{tabBody}</div>
 
           <div style={{ padding: "24px 6px 26px", textAlign: "center", fontSize: 12, color: DIM, fontWeight: 500, lineHeight: 1.5 }}>
-            Major League Harrow · founded 1935 · 2027 is the 93rd season. The title game is the Giga Bowl. The winner receives the Kowalczyk Trophy. An IML (In Mirrored Life) canon hub, fan-made and not tied to any real league. Scores and standings are canon, simulated in real time, each game the night it's played, starting March 7, 2027. No 2027 result is shown before that game is played. Kickoff times in ET plus home local time. Postseason kickoff times and the Giga Bowl venue are TBD.
+            Major League Harrow · founded 1935 · 2027 is the 93rd season. The title game is the Giga Bowl. The winner receives the Kowalczyk Trophy. An IML (In Mirrored Life) canon hub, fan-made and not tied to any real league. Scores and standings are canon, simulated in real time, each game the night it's played, starting March 7, 2027. No 2027 result is shown before that game is played. Kickoff times in ET plus home local time. {SEEDS ? "The Giga Bowl venue is TBD." : "Postseason kickoff times and the Giga Bowl venue are TBD."}
           </div>
         </main>
       </div>

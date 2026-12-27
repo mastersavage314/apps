@@ -7,7 +7,7 @@ import { createECDH } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { describe, describeMlh } from '../lib/copy.js'
 import { roster } from '../lib/names.js'
-import { diffResults, kickoffsDue, parseMlh } from '../lib/mlh.js'
+import { diffResults, finalsDue, kickoffsDue, parseMlh, parsePack, playoffsKnown } from '../lib/mlh.js'
 import { diffFeeds, forTeams } from '../lib/state.js'
 import { publicKeyFromPrivate } from '../lib/vapid.js'
 
@@ -266,6 +266,40 @@ test('harrow alerts are kickoff and final, in that sport\'s words', () => {
   assert.equal(live.teams.sum.nick, 'Moraine')
   assert.equal(live.schedule.length, 544)
   assert.equal(live.results.length, 0)
+})
+
+test('the locked harrow season sends each final once, and only after its game', () => {
+  const live = parseMlh(readFileSync(join(root, 'mlh-live/src/app.tsx'), 'utf8'))
+  const pack = parsePack(readFileSync(join(root, 'mlh-live/static/season.txt'), 'utf8'))
+  assert.equal(pack.g.length, live.schedule.length)
+  assert.equal(pack.po.length, 13)
+  const len = pack.len * 60000
+  const first = Math.min(...live.schedule.map((g) => g.ms))
+  assert.equal(finalsDue(pack, live.schedule, first - 1000, first + len - 1).length, 0)
+  assert.equal(finalsDue(pack, live.schedule, 0, first + len).length, 0)
+  assert.equal(finalsDue(pack, live.schedule, first, first + len).length, live.schedule.filter((g) => g.ms === first).length)
+  const seen = new Set()
+  const step = 5 * 60000
+  const last = Math.max(...pack.po.map((x) => Date.parse(`${x.date}T${x.et.slice(0, 2)}:${x.et.slice(2)}:00-04:00`))) + len
+  let known = 0
+  for (let t = first; t <= last + step; t += step) {
+    for (const ev of finalsDue(pack, live.schedule, t - step, t)) {
+      assert.equal(seen.has(ev.id), false)
+      seen.add(ev.id)
+    }
+    const n = playoffsKnown(pack, t).length
+    assert.ok(n >= known)
+    known = n
+  }
+  assert.equal(seen.size, 557)
+  assert.equal(known, 13)
+  assert.equal(playoffsKnown(pack, first).length, 0)
+  // an outage of a day doesn't replay yesterday's games
+  const mid = first + 40 * 864e5
+  assert.ok(finalsDue(pack, live.schedule, mid - 864e5 * 3, mid).length <= finalsDue(pack, live.schedule, mid - 6 * 3600e3, mid).length)
+  assert.equal(parsePack('not a season'), null)
+  const note = describeMlh({ kind: 'kick', w: 28, home: 'sum', away: 'sea', id: 'x' }, live.teams)
+  assert.match(note.body, /^Giga Bowl XLVI kickoff\. The Seattle Undertow against the Summitbrook Moraine/)
 })
 
 test('the apps offer Notify me and the workers can show a push', () => {

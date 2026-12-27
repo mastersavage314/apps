@@ -2,7 +2,8 @@
  * Sends alerts for a couple of phones.
  * Cleek leagues: diff live.json and main.json on feed-ncl, feed-acl, feed-eccl.
  * Harrow: diff RESULTS in mlh-live/src/app.tsx on main, and send a kickoff
- * once the scheduled time has passed.
+ * once the scheduled time has passed. The locked 2027 finals are in mlh-live/static/season.txt;
+ * each one is an alert only after its game is over (kickoff plus 3 and a half hours).
  * Tāhau: recompute the locked season in world-live/static/season on each run.
  * PWCL: the same, from pwcl-live/static/season, sent under the `world` subscriptions.
  * The first run only records where things stand, so old games do not all alert at once.
@@ -16,7 +17,7 @@ import webpush from 'web-push'
 import { bookFromResponse, failureText, saveBody, worthSaving } from './lib/book.js'
 import { describe, describeMlh, describeWorld } from './lib/copy.js'
 import { roster } from './lib/names.js'
-import { diffResults, kickoffsDue, parseMlh } from './lib/mlh.js'
+import { diffResults, finalsDue, kickoffsDue, parseMlh, parsePack, playoffsKnown } from './lib/mlh.js'
 import { diffFeeds, parseFeed, subWants } from './lib/state.js'
 import { publicKeyFromPrivate } from './lib/vapid.js'
 import { decodeSeason, parseBoard, plansById, worldPrev, worldStep } from './lib/world.js'
@@ -394,7 +395,16 @@ async function processMlh(book, subs) {
   if (!src) return
   const parsed = parseMlh(src)
   names = parsed.teams
-  const kicks = kickoffsDue(parsed.schedule, book.kickChecked, now)
+  let pack = null
+  try { pack = parsePack(showText(head, 'mlh-live/static/season.txt')) } catch { pack = null }
+  const pasted = new Set(parsed.results.map((r) => `${r.w}_${r.h}_${r.a}`))
+  const finals = finalsDue(pack, parsed.schedule, book.kickChecked, now).filter((ev) => !pasted.has(ev.key))
+  if (finals.length) {
+    console.log(`mlh: ${finals.length} final(s) due`)
+    const patch = await queue(finals, subs, () => names, sent)
+    await save({ sent: patch.ids, drop: patch.drop })
+  }
+  const kicks = kickoffsDue(parsed.schedule.concat(playoffsKnown(pack, now)), book.kickChecked, now)
   if (kicks.length) {
     console.log(`mlh: ${kicks.length} kickoff(s)`)
     const patch = await queue(kicks, subs, () => names, sent)

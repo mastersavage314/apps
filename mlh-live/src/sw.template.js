@@ -2,7 +2,7 @@
    A later visit with no connection is served from this cache. */
 const CACHE = '__CACHE__';
 const CORE = ['./', './index.html', './app.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
-  './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/maskable-192.png', './icons/maskable-512.png', '../push/notify.js'];
+  './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/maskable-192.png', './icons/maskable-512.png', '../push/notify.js', './static/season.txt'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
