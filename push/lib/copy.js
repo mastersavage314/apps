@@ -45,9 +45,9 @@ function scoreTitle(away, home, as, hs) {
 }
 
 function playWord(pts, surge) {
-  const base = pts === 1 ? 'Penalty shot' : pts === 3 ? 'Three-point goal' : 'Goal'
-  if (surge && pts !== 1) return `${base} on a surge play`
-  return base
+  // Every goal is worth 1 (Dec 27 2026), so a bigger jump between two checks is that many goals.
+  const base = pts > 1 ? `${pts} goals` : 'Goal'
+  return surge ? `${base} on a surge play` : base
 }
 
 function place(st) {
@@ -111,10 +111,10 @@ export function describe(ev, rosterMap) {
   }
   const delta = (ev.da || 0) > 0 ? ev.da : ev.dh
   const club = (ev.da || 0) > 0 ? away : home
-  if (delta === 1 || delta === 2 || delta === 3) {
+  if (delta === 1) {
     return { title: titleScore, body: `${playWord(delta, false)}, ${club.name}${bit}. ${line}`, url, tag }
   }
-  return { title: titleScore, body: `${club.name} scored ${delta} points${bit}. ${line}`, url, tag }
+  return { title: titleScore, body: `${club.name} scored ${delta} goals${bit}. ${line}`, url, tag }
 }
 
 const QWORD = ['first', 'second', 'third', 'fourth']

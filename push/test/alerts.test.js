@@ -61,11 +61,11 @@ test('a late first look is underway, not a strike-off', () => {
   banned(note.title + note.body)
 })
 
-test('a two-point score, a three-point score, and a penalty shot', () => {
+test('one goal, three goals between checks, and a tying goal', () => {
   const base = live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 0, hs: 0, st: '1' })
   const two = diffFeeds(base, null, live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 0, st: '1' }), null, 'ncl')
   const note = describe(two[0], names)
-  assert.match(note.body, /^Goal, Summitbrook Icefall/)
+  assert.match(note.body, /^Summitbrook Icefall scored 2 goals/)
   assert.match(note.body, /The Icefall lead the Wranglers, 2-0/)
   assert.equal(note.title, 'Icefall 2, Wranglers 0')
   banned(note.body)
@@ -78,7 +78,7 @@ test('a two-point score, a three-point score, and a penalty shot', () => {
     'ncl'
   )
   const note3 = describe(three[0], names)
-  assert.match(note3.body, /^Three-point goal, Fort Carrick Wranglers/)
+  assert.match(note3.body, /^Fort Carrick Wranglers scored 3 goals/)
   assert.match(note3.body, /The Wranglers lead the Icefall, 3-2/)
 
   const pen = diffFeeds(
@@ -88,11 +88,11 @@ test('a two-point score, a three-point score, and a penalty shot', () => {
     null,
     'ncl'
   )
-  assert.match(describe(pen[0], names).body, /^Penalty shot, Summitbrook Icefall/)
+  assert.match(describe(pen[0], names).body, /^Goal, Summitbrook Icefall/)
   assert.match(describe(pen[0], names).body, /tied, 3-3/)
 })
 
-test('a four-point jump is not called a single goal', () => {
+test('a four-goal jump is not called a single goal', () => {
   const events = diffFeeds(
     live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 10, hs: 10, st: '3' }),
     null,
@@ -102,34 +102,34 @@ test('a four-point jump is not called a single goal', () => {
   )
   assert.equal(events.length, 1)
   const note = describe(events[0], names)
-  assert.match(note.body, /scored 4 points/)
+  assert.match(note.body, /scored 4 goals/)
   assert.doesNotMatch(note.body, /^Goal/)
 })
 
 test('box score splits one push into each goal', () => {
   const key = '2026-12-03_SUM_FTC'
-  const prevBox = box(key, [[0, 10, 0, 2, 1, [], 0]])
+  const prevBox = box(key, [[0, 10, 0, 1, 1, [], 0]])
   const nextBox = box(key, [
-    [0, 10, 0, 2, 1, [], 0],
-    [0, 40, 0, 2, 2, [], 1],
-    [0, 55, 1, 3, 3, [], 0]
+    [0, 10, 0, 1, 1, [], 0],
+    [0, 40, 0, 1, 2, [], 1],
+    [0, 55, 1, 1, 3, [], 0]
   ])
   const events = diffFeeds(
-    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 0, st: '1' }),
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 1, hs: 0, st: '1' }),
     prevBox,
-    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 4, hs: 3, st: '1' }),
+    live({ date: '2026-12-03', away: 'SUM', home: 'FTC', as: 2, hs: 1, st: '1' }),
     nextBox,
     'ncl'
   )
   assert.equal(events.length, 2)
-  assert.equal(events[0].pts, 2)
+  assert.equal(events[0].pts, 1)
   assert.equal(events[0].surge, true)
-  assert.equal(events[0].as, 4)
-  assert.equal(events[1].pts, 3)
-  assert.equal(events[1].hs, 3)
+  assert.equal(events[0].as, 2)
+  assert.equal(events[1].pts, 1)
+  assert.equal(events[1].hs, 1)
   const notes = said(events)
   assert.match(notes[0].body, /Goal on a surge play, Summitbrook Icefall/)
-  assert.match(notes[1].body, /Three-point goal, Fort Carrick Wranglers/)
+  assert.match(notes[1].body, /^Goal, Fort Carrick Wranglers/)
 })
 
 test('shots alone do not alert, and halftime does', () => {

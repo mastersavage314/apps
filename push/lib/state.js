@@ -174,7 +174,8 @@ export function diffGames(prevGames, nextGames, league) {
     const next = nextGames[key]
     if (next && next.final && prev && prev.final) continue
     if (next && next.final) {
-      if (prev && !prev.final) events.push(...scoreEvents(prev, next, league))
+      // A final below the last live score is a rescaled game: the final alert says it all, no correction first.
+      if (prev && !prev.final && next.as >= prev.as && next.hs >= prev.hs) events.push(...scoreEvents(prev, next, league))
       events.push(make(league, next, { kind: 'final' }))
       continue
     }

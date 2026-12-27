@@ -778,7 +778,7 @@ function rosterSec(k){
 function leadTable(tb,rs){return `<div class="tbl-h">${esc(tb.title)}</div><div class="scroll"><table class="lead"><thead><tr>${tb.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${(rs||tb.rows).map(r=>`<tr>${r.map((c,i)=>`<td>${esc(tb.cols[i]==='Team'?(DISP[c]||c):c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 function vMyTeam(){return vMyTeams();}
 function vLeaders(){if(!S.leaders)return `<h1>Leaders</h1>${waitMsg()}`;
-  return `<h1>Leaders</h1><p class="sub">${esc(S.leaders.asOf)}. P = goals + assists. PTS = scoreboard points.</p><div class="grid2">${S.leaders.tables.map(tb=>`<div>${leadTable(tb)}</div>`).join('')}</div>`}
+  return `<h1>Leaders</h1><p class="sub">${esc(S.leaders.asOf)}. P = goals + assists.</p><div class="grid2">${S.leaders.tables.map(tb=>`<div>${leadTable(tb)}</div>`).join('')}</div>`}
 function waitMsg(){return S.db===null?`<div class="empty">Live data needs you signed in to Claude. The schedule still works.</div>`:S.db==='slow'?`<div class="empty">The live data is taking a while. Try reopening the page.</div>`:`<p class="sub">Loading…</p>`}
 
 const PL_={'1':'1st','2':'2nd','3':'3rd','4':'4th','OT':'OT','SO':'SO'};
@@ -836,7 +836,7 @@ function vBox(key){
   const pct=(n,d)=>d?(n/d).toFixed(3).replace(/^0/,''):'.000';
   const hasG=G.length>0;
   const rowsTS=[['Shots on goal',sh(0),sh(1)]];
-  if(hasG){rowsTS.push(['Goals',gs(0).length,gs(1).length],['3-point goals',cnt(0,3),cnt(1,3)],['2-point goals',cnt(0,2),cnt(1,2)],['Penalty shot goals',cnt(0,1),cnt(1,1)])}
+  if(hasG){rowsTS.push(['Goals',gs(0).length,gs(1).length])}
   rowsTS.push(['Surge Play',`${spx[0][0]} of ${spx[0][1]}`,`${spx[1][0]} of ${spx[1][1]}`],['Siege Kill',`${spx[1][1]-spx[1][0]} of ${spx[1][1]}`,`${spx[0][1]-spx[0][0]} of ${spx[0][1]}`],['Breaches',brs(0).length,brs(1).length],['Breach minutes',pim(0),pim(1)]);
   if(hasG){const v0=sv(0),v1=sv(1);rowsTS.push(['Warden saves',`${v0.saves} of ${v0.shots}`,`${v1.saves} of ${v1.shots}`],['Save %',pct(v0.saves,v0.shots),pct(v1.saves,v1.shots)])}
   const tstats=`<h3 class="tbl-h">Team stats</h3><div class="scroll"><table class="ts"><thead><tr><th class="t"></th><th>${esc(code(a))}</th><th>${esc(code(h))}</th></tr></thead><tbody>${rowsTS.map(r=>`<tr><td class="t">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>`;
@@ -844,9 +844,9 @@ function vBox(key){
   let run=[0,0];const gsorted=G.map((g,i)=>[g,i]).sort((x,y)=>x[0][0]-y[0][0]||x[0][1]-y[0][1]||x[1]-y[1]);
   const goalsN={};
   const sumBy={};gsorted.forEach(([g])=>{run[g[2]]+=+g[3]||0;const k=g[2]+':'+g[4];goalsN[k]=(goalsN[k]||0)+1;(sumBy[g[0]]=sumBy[g[0]]||[]).push({g,sc:[run[0],run[1]],n:goalsN[k]})});
-  const typ=g=>g[3]===1?'Penalty shot, 1 pt':g[3]===3?'3-pt goal':'2-pt goal';
+  const typ=()=>'Goal';
   let summary='';
-  if(hasG){summary=`<h3 class="tbl-h">Scoring summary</h3>`+per.map((p,pi)=>{if(p==='SO')return '';const L=sumBy[pi]||[];return `<div class="bxp"><div class="bxph">${esc(PLONG[p]||p)}</div>${L.length?L.map(({g,sc,n})=>`<div class="gl">${logo(tm[g[2]],26)}<div class="gb"><div class="gt"><span class="gtm">${esc(mmss(Math.round(+g[1]||0)))}</span> ${esc(code(tm[g[2]]))} · ${esc(typ(g))}${g[6]?' · <span class="spb">Surge Play</span>':''}<span class="gsc">${esc(code(a))} ${esc(sc[0])}, ${esc(code(h))} ${esc(sc[1])}</span></div><div>Goal: <b>${esc(nm(g[2],g[4]))}</b> (${esc(n)})</div>${g[3]===1?'<div class="mu">No assists (penalty shot)</div>':`<div class="mu">Assisted By: ${(g[5]||[]).map(x=>esc(nm(g[2],x))).join(', ')}</div>`}</div></div>`).join(''):'<div class="mu gl0">No scoring</div>'}</div>`}).join('')}
+  if(hasG){summary=`<h3 class="tbl-h">Scoring summary</h3>`+per.map((p,pi)=>{if(p==='SO')return '';const L=sumBy[pi]||[];return `<div class="bxp"><div class="bxph">${esc(PLONG[p]||p)}</div>${L.length?L.map(({g,sc,n})=>`<div class="gl">${logo(tm[g[2]],26)}<div class="gb"><div class="gt"><span class="gtm">${esc(mmss(Math.round(+g[1]||0)))}</span> ${esc(code(tm[g[2]]))} · ${esc(typ(g))}${g[6]?' · <span class="spb">Surge Play</span>':''}<span class="gsc">${esc(code(a))} ${esc(sc[0])}, ${esc(code(h))} ${esc(sc[1])}</span></div><div>Goal: <b>${esc(nm(g[2],g[4]))}</b> (${esc(n)})</div><div class="mu">Assisted By: ${(g[5]||[]).map(x=>esc(nm(g[2],x))).join(', ')}</div></div></div>`).join(''):'<div class="mu gl0">No scoring</div>'}</div>`}).join('')}
   else if(B.pl){summary='<p class="sub">Goal-by-goal scoring was not logged for this game; the player lines below are the official ones.</p>'}
   // shootout
   let so='';if(B.so&&B.so.length){const mk=[0,0];so=`<h3 class="tbl-h">Shootout</h3><div class="scroll"><table><thead><tr><th>Rd</th><th class="t">Shooter</th><th>Result</th><th>${esc(code(a))}-${esc(code(h))}</th></tr></thead><tbody>${B.so.map((x,i)=>{mk[x[0]]+=x[2]?1:0;return `<tr><td>${Math.floor(i/2)+1}</td><td class="t">${esc(code(tm[x[0]]))} ${esc(nm(x[0],x[1]))}</td><td>${x[2]?'<b>Scored</b>':'Saved'}</td><td>${mk[0]}-${mk[1]}</td></tr>`}).join('')}</tbody></table></div>`}
@@ -863,10 +863,10 @@ function vBox(key){
       G.forEach(g=>{if(g[2]!==s)return;const x=get(g[4]);x.g++;if(g[3]===3)x.g3++;x.pts+=+g[3]||0;(g[5]||[]).forEach(j=>{get(j).a++})});
       rows=Object.values(map);rows.forEach(x=>{x.p=x.g+x.a;if(x.sog<x.g)x.sog=x.g});
       const w=wd(s),v=sv(s);if(w&&v)wline=`Warden: ${w[1]} #${w[0]}: ${v.saves} saves on ${v.shots} shots, ${pct(v.saves,v.shots)}`}
-    rows.sort((x,y)=>y.pts-x.pts||y.p-x.p||y.sog-x.sog);
-    return `<h3 class="tbl-h">${logo(tm[s],24)} ${esc(T(tm[s]).name||T(tm[s]).city)}</h3><div class="scroll"><table><thead><tr><th>#</th><th class="t">Player</th><th>Pos</th><th>G</th><th>3G</th><th>A</th><th>P</th><th>PTS</th><th>SOG</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.n??'')}</td><td class="t">${esc(x.nm)}</td><td>${esc(x.pos||'')}</td><td>${x.g}</td><td>${x.g3}</td><td>${x.a}</td><td>${x.p}</td><td><b>${x.pts}</b></td><td>${x.sog}</td></tr>`).join('')||'<tr><td colspan="9" class="t">No shots yet</td></tr>'}</tbody></table></div>${wline?`<p class="sub wl">${esc(wline)}</p>`:''}`};
+    rows.sort((x,y)=>y.p-x.p||y.g-x.g||y.sog-x.sog);
+    return `<h3 class="tbl-h">${logo(tm[s],24)} ${esc(T(tm[s]).name||T(tm[s]).city)}</h3><div class="scroll"><table><thead><tr><th>#</th><th class="t">Player</th><th>Pos</th><th>G</th><th>A</th><th>P</th><th>SOG</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.n??'')}</td><td class="t">${esc(x.nm)}</td><td>${esc(x.pos||'')}</td><td>${x.g}</td><td>${x.a}</td><td><b>${x.p}</b></td><td>${x.sog}</td></tr>`).join('')||'<tr><td colspan="7" class="t">No shots yet</td></tr>'}</tbody></table></div>${wline?`<p class="sub wl">${esc(wline)}</p>`:''}`};
   const note=fin?'':'<p class="sub">Updates as the game goes. Only what has happened so far is here.</p>';
-  return back+head+note+lineTbl('Scoring by period',ps,tot)+lineTbl('Shots on goal',ss,sh)+tstats+summary+so+breaches+ptbl(0)+ptbl(1)+`<p class="sub keyl">G goals · 3G three-point goals · A assists · P goals plus assists · PTS scoreboard points · SOG shots on goal</p>`;
+  return back+head+note+lineTbl('Scoring by period',ps,tot)+lineTbl('Shots on goal',ss,sh)+tstats+summary+so+breaches+ptbl(0)+ptbl(1)+`<p class="sub keyl">G goals · A assists · P goals plus assists · SOG shots on goal. Every goal is worth 1.</p>`;
 }
 
 /* SELF-RUNNING GAMES (Dec 4 2026): each game's locked timeline sits in plan/<date>_<away>_<home>; the page shows
@@ -1038,9 +1038,14 @@ fetch('static/logos.json').then(r=>r.json()).then(l=>{S.logos=l;const sp=documen
 Promise.all([fetch('static/teams.json').then(r=>r.json()),fetch('static/schedule.json').then(r=>r.json())]).then(([t,s])=>{S.teams=t;S.sched0=s;S.sched=s.slice();render()}).catch(()=>{document.getElementById('view').innerHTML='<div class="empty">The schedule did not load. Try reopening the page.</div>'});
 
 fetch('static/leaders.json').then(r=>r.ok?r.json():null).then(l=>{if(l&&!S.leaders){S.leaders=l;render()}}).catch(()=>{});
+/* Every 2026-27 final, game timeline and table sits in static/season/. The database and the live feed only held copies from before Dec 4 2026
+   in the old scoring, so the page no longer reads them (Dec 27 2026). staticDb() answers with the box scores of Nov 25 - Dec 3. */
+async function staticDb(){let bx={};try{bx=await ssnGet('boxes')}catch(e){}
+ const snap=a=>({docs:a.map(x=>({id:x.k,data:()=>x})),forEach(f){this.docs.forEach(f)}}),none=cb=>{Promise.resolve().then(()=>cb(snap([])));return()=>{}};
+ return {collection:n=>({where:(f,o,v)=>({onSnapshot:cb=>{Promise.resolve().then(()=>cb(snap(n==='box'&&bx[v]?[bx[v]]:[])));return()=>{}}}),onSnapshot:none}),doc:()=>({onSnapshot:none})}}
 (async()=>{
   const timer=setTimeout(()=>{if(S.db==='wait'){S.db='slow';render()}},10000);
-  let db=null;try{db=await claude.use('db')}catch(e){}
+  let db=null;try{db=await staticDb()}catch(e){}
   if(!db){S.db=null;clearTimeout(timer);render();return}
   S.db=db;
   const done=()=>clearTimeout(timer);
@@ -1048,7 +1053,7 @@ fetch('static/leaders.json').then(r=>r.ok?r.json():null).then(l=>{if(l&&!S.leade
   db.collection('live').onSnapshot(q=>{S.dbLive={};q.docs.forEach(d=>{const x=d.data()||{};if(!(x.away&&x.home&&x.date))return;const k=`${x.date}_${x.away}_${x.home}`,o=S.dbLive[k];if(!o||String(x.at||'')>=String(o.at||''))S.dbLive[k]=x});render()},()=>{});
   db.collection('plan').onSnapshot(q=>{S.plans={};q.docs.forEach(d=>{const x=d.data()||{};if(x.away&&x.home&&x.date&&Array.isArray(x.ev)&&Array.isArray(x.seg))S.plans[`${x.date}_${x.away}_${x.home}`]=x});render()},()=>{});
   db.doc('league/standings').onSnapshot(d=>{done();S.dbStand=d.exists?d.data():null;render()},()=>{});
-  db.doc('league/leaders').onSnapshot(d=>{S.leaders=d.exists?d.data():null;render()},()=>{});
+  db.doc('league/leaders').onSnapshot(d=>{if(d.exists){S.leaders=d.data();render()}},()=>{});
 })();
 setInterval(()=>{const h=location.hash||'#scores';if(h==='#scores')render()},60000);
 setInterval(()=>{if(!S.sched.length)return;const sg=sync();if(sg!==S.vsig)render()},1000);
