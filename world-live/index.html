@@ -222,9 +222,11 @@ table.std{border-collapse:separate; border-spacing:0; width:100%; font-variant-n
 .std tr.z-ko td.pos::before,.std tr.z-po td.pos::before{background:var(--po); box-shadow:0 0 8px var(--po)}
 .std tr.z-up td.pos::before{background:var(--up); box-shadow:0 0 8px var(--up)}
 .std tr.z-down td.pos::before{background:var(--down); box-shadow:0 0 8px var(--down)}
-.std tr.z-qual td.pos::before{background:#9BE8D0; box-shadow:0 0 8px #9BE8D0}
 .std tr.z-ridge td.pos::before{background:var(--po); box-shadow:0 0 8px var(--po)}
-.std tr.z-trail td.pos::before{background:#B48CFF; box-shadow:0 0 8px #B48CFF}
+.lhead .word{margin:3px 0 0; color:var(--muted); font-size:14px}
+.lhead .word b{color:var(--ink, inherit)}
+.nextcards{display:grid; gap:10px}
+.nextcards .empty{text-align:left}
 .places{display:grid; gap:6px; margin:0 0 14px}
 .places a{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:color-mix(in srgb, var(--card) 80%, transparent); text-decoration:none; color:var(--ink)}
 .places a small{margin-left:auto; color:var(--muted); font-size:12px; text-align:right}
@@ -605,7 +607,7 @@ function table(clubs, docId, zoneFn, opts){
   var rows = sortRows(clubs.map(function(c){ return rowFor(c.id, src); }));
   var h = '<div class="tablewrap"><table class="std"><thead><tr><th>#</th><th class="l club">Club</th><th>GP</th><th>W</th><th>L</th><th class="hide-s">OTL</th><th class="hide-s">SOL</th><th>TIE</th><th class="hide-s">PF</th><th class="hide-s">PA</th><th>DIFF</th><th>PTS</th><th class="l hide-s">Form</th></tr></thead><tbody>';
   rows.forEach(function(r, i){
-    var c = byId[r.id], z = zoneFn(i + 1, rows.length) || {};
+    var c = byId[r.id], z = zoneFn(i + 1, rows.length, r.id) || {};
     var f = r.form.split("").map(function(x){ x = x.toUpperCase(); return '<i class="' + (/[WLOT]/.test(x) ? x : "") + '">' + esc(x) + '</i>'; }).join("");
     if (!f) f = '<span style="color:var(--muted)">–</span>';
     h += '<tr class="' + (z.cls || "") + (z.line ? " line-after" : "") + '"><td class="pos">' + (i + 1) + '</td>' +
@@ -615,29 +617,16 @@ function table(clubs, docId, zoneFn, opts){
   });
   return h + '</tbody></table></div>';
 }
-// 2027-28 continental places by league finish (Dec 21 2026, built on Nick's "Do all of it"): the Apex League, the Apex
-// qualifiers, the Ridgeline League (Europa League copy) and the Trailhead League (Conference League copy). Each country's
-// cup winner also takes a Ridgeline place (passed down the table if it already has a place).
-var CONT = { ntl:{q:0,r:2,t:2}, eis:{q:0,r:2,t:2}, val:{q:0,r:2,t:2}, gel:{q:1,r:1,t:2}, giv:{q:1,r:1,t:2}, ver:{q:1,r:1,t:2}, cos:{q:1,r:1,t:2}, ijs:{q:1,r:1,t:1}, qas:{q:1,r:1,t:1} };
-function contZone(L, pos){
-  var c = CONT[L.id]; if (!c) return "";
-  var a = L.apex || 0;
-  if (pos <= a) return "z-apex";
-  if (pos <= a + c.q) return "z-qual";
-  if (pos <= a + c.q + c.r) return "z-ridge";
-  if (pos <= a + c.q + c.r + c.t) return "z-trail";
-  return "";
-}
+// 2027-28 continental places (Dec 27 2026; Nick: "I also want the overseas leagues to mirror the other hockey leagues too
+// instead of the soccer leagues!"): a 24-club Apex League and a 14-club Ridgeline League. contPlaces() works out who's in from
+// the tables, cups and Apex League as they stand, and the tables mark those clubs. Nobody goes down after 2026-27.
 function leagueZones(L){
-  return function(pos, n){
-    var z = {};
-    var cz = contZone(L, pos); if (cz) z.cls = cz;
-    if (L.demote && pos > n - L.demote) z.cls = "z-down";
-    if (L.playoff && pos === L.playoff) z.line = true;
-    if (L.demote && pos === n - L.demote) z.line = true;
-    return z;
-  };
+  var P = SSN.meta ? contPlaces(Date.now()) : { apex:[], ridge:[] }, z = {};
+  P.ridge.forEach(function(x){ if (x[0]) z[x[0]] = "z-ridge"; });
+  P.apex.forEach(function(x){ if (x[0]) z[x[0]] = "z-apex"; });
+  return function(pos, n, id){ return { cls: z[id] || "", line: !!(L.playoff && pos === L.playoff) }; };
 }
+var RIDGE_LG = ["giv", "cos", "ijs", "qas"];
 function legend(items){ return '<div class="legend">' + items.map(function(x){ return '<span><i style="' + x[0] + '"' + (x[2] ? ' class="dash"' : '') + '></i>' + esc(x[1]) + '</span>'; }).join("") + '</div>'; }
 
 // ---------- views ----------
@@ -648,12 +637,10 @@ function setTab(t){ document.querySelectorAll("[data-tab]").forEach(function(a){
 function lgOrder(){ var o = []; D.leagues.forEach(function(L){ o.push(L); if (L.second && byLg[L.second.id || "tua"]) o.push(byLg[L.second.id || "tua"]); }); return o; }
 function isTier2(id){ return !!(byLg[id] && byLg[id].tier2); }
 function lgOf(g){ if (g.lg) return g.lg; var c = byId[g.away]; return c ? c.lg : ""; }
-function lgName(id){ return id === "apex" ? "Apex League" : isCup(id) ? ((cupById(id) || {}).name || "Cup") : preById(id) ? preById(id).name : (byLg[id] ? byLg[id].name : id); }
-// ---------- domestic cups (Dec 21 2026; Nick: "Add everything that the other soccer leagues have!") ----------
-// One cup per country, mirroring the real cup of the league it mirrors. Locked and hidden in static/season like the rest.
+function lgName(id){ return id === "apex" ? "Apex League" : isCup(id) ? ((cupById(id) || {}).name || "Cup") : (byLg[id] ? byLg[id].name : id); }
+// ---------- domestic cups (Dec 21 2026; 2026-27) ----------
+// One cup per country. Six end after 2026-27; Montgivre, Costavela and Zeelmark keep theirs. Locked and hidden in static/season like the rest.
 function cupList(){ return (SSN.meta && SSN.meta.cups) || []; }
-function preList(){ return (SSN.meta && SSN.meta.pre) || []; }
-function preById(id){ return preList().filter(function(c){ return c.id === id; })[0]; }
 function cupById(id){ return cupList().filter(function(c){ return c.id === id; })[0]; }
 function isCup(id){ return String(id || "").indexOf("cup-") === 0; }
 function cupArt(size){ return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6" fill="none" stroke="var(--horn)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
@@ -780,12 +767,12 @@ function matchRow(x){
 }
 function matchList(games, groupBy){
   if (groupBy === "league"){
-    var order = ["apq", "apex"], groups = {};
-    lgOrder().forEach(function(L){ order.push(L.id); if (cupById("cup-" + L.id)) order.push("cup-" + L.id); if (preById("sup-" + L.id)) order.push("sup-" + L.id); });
+    var order = ["apex"], groups = {};
+    lgOrder().forEach(function(L){ order.push(L.id); if (cupById("cup-" + L.id)) order.push("cup-" + L.id); });
     games.forEach(function(g){ var k = lgOf(g); (groups[k] = groups[k] || []).push(g); });
     return order.filter(function(k){ return groups[k]; }).map(function(k){
-      var L = byLg[k], cup = isCup(k) ? cupById(k) : null, pre = preById(k);
-      return '<div class="mgroup"><a class="mhead" href="' + (k === "apex" ? "#/apex" : k === "apq" ? "#/apex/qualifiers" : cup ? "#/cups/" + k : pre ? "#/cups/super" : "#/tables/" + k) + '">' + (L ? leagueMark(L, 22) : (cup || pre) && k !== "apq" ? cupArt(22) : hornArt(22)) + '<span>' + esc(lgName(k)) + '</span></a>' + sortGames(groups[k]).map(matchRow).join("") + '</div>';
+      var L = byLg[k], cup = isCup(k) ? cupById(k) : null;
+      return '<div class="mgroup"><a class="mhead" href="' + (k === "apex" ? "#/apex" : cup ? "#/cups/" + k : "#/tables/" + k) + '">' + (L ? leagueMark(L, 22) : cup ? cupArt(22) : hornArt(22)) + '<span>' + esc(lgName(k)) + '</span></a>' + sortGames(groups[k]).map(matchRow).join("") + '</div>';
     }).join("");
   }
   var byDay = {};
@@ -898,7 +885,7 @@ var matchLg = ls.get("twl-matchlg") || "all", matchDay = null;
 function viewMatches(lgArg, dayArg){
   setTab("matches");
   if (lgArg) { matchLg = lgArg; ls.set("twl-matchlg", matchLg); }
-  var gs = allGames().filter(function(g){ var k = lgOf(g), c = cupById(k) || preById(k); return matchLg === "all" || k === matchLg || (matchLg === "apex" && k === "apq") || (c && (matchLg === "cups" || c.lg === matchLg)); });
+  var gs = allGames().filter(function(g){ var k = lgOf(g), c = cupById(k); return matchLg === "all" || k === matchLg || (c && (matchLg === "cups" || c.lg === matchLg)); });
   var days = Object.keys(gs.reduce(function(o, g){ o[g.day] = 1; return o; }, {})).sort();
   var t = today(), day = dayArg || matchDay;
   if (!day || days.indexOf(day) < 0) day = days.filter(function(d){ return d >= t; })[0] || days[days.length - 1];
@@ -927,8 +914,8 @@ function viewLeague(id, sub){
   ls.set("twl-tablelg", id);
   var L = byLg[id], isT = isTier2(id), T = isT ? L : null; sub = sub || "table";
   var h = '<div class="wrap"><div class="pagehead"><h1>Tables</h1></div>' + pills(id, function(x){ return "#/tables/" + x + "/" + sub; }) +
-    '<div class="lhead">' + leagueMark(L, 44) + '<div><h2>' + esc(L.name) + '</h2><p class="eyebrow">' + esc(isT ? L.country + " · second division" : L.country) + '</p></div></div>' +
-    seg([["table","Table"]].concat(id === "ntl" ? [["ascent","The Ascent"]] : []).concat(cupById("cup-" + id) ? [["cup","Cup"]] : []).concat([["matches","Matches"],["clubs","Clubs"]]), sub, "#/tables/" + id + "/", "League views");
+    '<div class="lhead">' + leagueMark(L, 44) + '<div><h2>' + esc(L.name) + '</h2><p class="eyebrow">' + esc(isT ? L.country + " · second division" : L.country) + '</p>' + wordLine(L) + '</div></div>' +
+    seg([["table","Table"]].concat(id === "ntl" ? [["ascent","The Ascent"]] : []).concat(cupById("cup-" + id) ? [["cup","Cup"]] : []).concat([["matches","Matches"],["clubs","Clubs"]]).concat(L.next ? [["next","2027-28"]] : []), sub, "#/tables/" + id + "/", "League views");
   if (sub === "ascent" && id === "ntl"){
     h += viewAscent();
   } else if (sub === "cup" && cupById("cup-" + id)){
@@ -938,19 +925,29 @@ function viewLeague(id, sub){
     h += '<section class="tight">' + (gs.length ? matchList(trimGames(gs, 2, 4), "day") + '<p class="note">Last two and next four matchdays. Every day is on the Matches tab.</p>' : noGames(isT ? NO_TUA : NO_SCHED)) + '</section>';
   } else if (sub === "clubs"){
     h += '<section class="tight">' + clubGrid(L.clubs) + '</section>';
+  } else if (sub === "next" && L.next){
+    h += viewNext(L, isT);
   } else if (isT){
-    h += '<section class="tight">' + table(T.clubs, id, function(pos){ return { cls: pos <= T.promote ? "z-up" : pos <= T.playoffTo ? "z-po" : "", line: pos === T.playoffTo }; }) +
-      legend([["background:var(--up)", "Promoted"], ["background:var(--po)", "Promotion playoff"]]) + '<p class="note">' + standingNote(id) + '</p></section>';
+    h += '<section class="tight">' + table(T.clubs, id, function(pos){ var b = T.po || [], i = 0; while (i < b.length && pos > b[i][0]) i++; return { cls: i >= b.length ? "" : i ? "z-po" : "z-up", line: !!b.length && pos === b[b.length - 1][0] }; }) +
+      legend((T.po || []).map(function(b, i){ return [i ? "background:var(--po)" : "background:var(--up)", b[1]]; })) + '<p class="note">' + standingNote(id) + ' The way up is through the playoffs.</p></section>';
   } else {
-    var lg = [["background:var(--jade)", "Apex League"]], cc = CONT[L.id] || {};
-    if (cc.q) lg.push(["background:#9BE8D0", "Apex qualifiers"]);
-    if (cc.r) lg.push(["background:var(--po)", "Ridgeline League"]);
-    if (cc.t) lg.push(["background:#B48CFF", "Trailhead League"]);
+    var lg = [["background:var(--jade)", "2027-28 Apex League"]];
+    if (RIDGE_LG.indexOf(L.id) >= 0) lg.push(["background:var(--po)", "2027-28 Ridgeline League"]);
     if (L.playoff) lg.push(["", "The Ascent (top " + L.playoff + ")", 1]);
-    lg.push(["background:var(--down)", "Demotion"]);
-    h += '<section class="tight">' + table(L.clubs, id, leagueZones(L)) + legend(lg) + '<p class="note">' + standingNote(id) + '</p></section>';
+    h += '<section class="tight">' + table(L.clubs, id, leagueZones(L)) + legend(lg) + '<p class="note">' + standingNote(id) + ' Nobody goes down this season. Demotion starts in 2027-28.</p></section>';
   }
   V.innerHTML = h + foot() + '</div>';
+}
+// Every country has its own word for cleek (Nick, Dec 27 2026: "everyone should call it cleek within their own languages", "Lock them").
+function wordLine(L){
+  if (!L.word) return "";
+  var ar = /[\u0600-\u06FF]/.test(L.word), w = '<b' + (ar ? ' lang="ar" dir="rtl"' : '') + '>' + esc(L.word) + '</b>';
+  return '<p class="word">Cleek here is ' + w + (L.say ? ar ? ' (' + esc(L.say) + ')' : ', said “' + esc(L.say) + '”' : '') + '</p>';
+}
+function viewNext(L, isT){
+  return '<section class="tight"><h2 class="sec">How 2027-28 works</h2><div class="nextcards">' + L.next.map(function(x){
+    return '<div class="empty"><h3>' + esc(x[0]) + '</h3><p style="margin:0">' + esc(x[1]) + '</p></div>'; }).join("") + '</div>' +
+    '<p class="note">' + (isT ? 'The first season starts Thu Dec 9, 2027: 20 clubs, 152 games each.' : 'Still 20 clubs and 152 games each. This season doesn’t change.') + '</p></section>';
 }
 function standingNote(doc){
   var d = S.league[doc];
@@ -1036,12 +1033,12 @@ function hornArt(w){
 
 function viewApex(sub){
   setTab("apex");
-  var A = D.apex; sub = sub || "table";
+  var A = D.apex; sub = sub || "table"; if (sub === "qualifiers" || sub === "cwc") sub = "places"; // old links
   var doc = S.league.apex || {}, entrants = (Array.isArray(doc.clubs) && doc.clubs.length ? doc.clubs : (Array.isArray(A.entrants) ? A.entrants : [])).filter(function(x){ return byId[x]; });
   var h = '<div class="apexhero"><div class="wrap">' + hornArt(84) + '<div><p class="eyebrow" style="color:var(--horn)">' + esc(A.local) + '</p><h1>Apex League</h1><p class="sub">36 clubs. One table. Two-leg knockouts for The Horn.</p></div></div></div>' +
-    '<div class="wrap" style="margin-top:16px">' + seg([["matches","Matches"],["table","League phase"],["bracket","Knockouts"],["places","2027-28 places"],["qualifiers","Qualifiers"],["cwc","Club World Cup"]], sub, "#/apex/", "Apex views");
-  if (sub === "places" || sub === "qualifiers" || sub === "cwc"){
-    h += sub === "places" ? viewPlaces() : sub === "qualifiers" ? viewQualifiers() : viewCWC();
+    '<div class="wrap" style="margin-top:16px">' + seg([["matches","Matches"],["table","League phase"],["bracket","Knockouts"],["places","2027-28 places"]], sub, "#/apex/", "Apex views");
+  if (sub === "places"){
+    h += viewPlaces();
     V.innerHTML = h + foot() + '</div>'; return;
   }
   if (sub === "matches"){
@@ -1074,7 +1071,6 @@ function viewApex(sub){
 }
 function viewCups(cid){
   setTab("cups");
-  if (cid === "super") return viewSuper();
   var list = cupList();
   if (!list.length){ V.innerHTML = '<div class="wrap"><div class="pagehead"><h1>Cups</h1></div><section class="tight"><p class="note">Loading…</p></section>' + foot() + '</div>'; return; }
   if (!cupById(cid)) cid = ls.get("twl-cup");
@@ -1082,76 +1078,61 @@ function viewCups(cid){
   ls.set("twl-cup", cid);
   var C = cupById(cid), L = byLg[C.lg];
   var h = '<div class="wrap"><div class="pagehead"><h1>Cups</h1></div>' +
-    seg([["cups","Domestic cups"],["super","Super cups"]], "cups", "#/cups/", "Cup views") +
     '<div class="pills" role="group" aria-label="Pick a cup">' + list.map(function(c){
       return '<a href="#/cups/' + c.id + '"' + (c.id === cid ? ' aria-current="page"' : '') + '>' + (byLg[c.lg] ? leagueMark(byLg[c.lg], 22) : "") + '<span>' + esc(c.country) + '</span></a>'; }).join("") + '</div>' +
     '<div class="lhead">' + cupArt(44) + '<div><h2>' + esc(C.name) + '</h2><p class="eyebrow">' + esc(C.country + " · " + (L ? L.name : "")) + '</p></div></div>';
-  V.innerHTML = h + cupBody(cid) + foot() + '</div>';
+  V.innerHTML = h + cupBody(cid) + (L && L.next ? '<p class="note">' + esc(L.next[3][1]) + '</p>' : '') + foot() + '</div>';
 }
 function club1(id, note){ var c = byId[id]; if (!c) return '<div class="tbd">' + esc(note || "To be decided") + '</div>';
   return '<a href="#/club/' + esc(c.id) + '">' + crest(c, 26) + '<span>' + esc(c.name) + '</span>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</a>'; }
 function ordinal(n){ var s = ["th","st","nd","rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
-// Who's in for 2027-28, from the tables as they stand (final once the 2026-27 season is over) and the cup winners.
+// Who's in for 2027-28, from the tables as they stand (final once the 2026-27 season is over), the cups and the Apex League.
+// Apex League, 24: 3 each from six leagues (champion, then best in the table), the champions of Costavela, Zeelmark and Qasrah,
+// the runners-up of the two of those with the better Apex record this season, and the Apex champion (or, if it is already in,
+// its league's next club). Ridgeline League, 14: three cup winners, then the best finishers of four leagues not in the Apex.
+var APEX3 = ["ntl", "eis", "val", "gel", "giv", "ver"], APEX1 = ["cos", "ijs", "qas"];
+function poWinner(id, now){ // a finished final's winner, or null
+  var po = SSN.meta && SSN.meta.po[id]; if (!po) return null;
+  var fin = po.rounds[po.rounds.length - 1].series[0];
+  return fin.vis <= now ? koWinner(fin, ssnSeries(id, now)[fin.id], fin.legs || 1) : null;
+}
 function contPlaces(now){
-  var out = { apex:[], qual:[], ridge:[], trail:[] }, T = ssnTables(now).L;
-  D.leagues.forEach(function(L){
-    var c = CONT[L.id]; if (!c) return;
-    var rows = sortRows(L.clubs.map(function(x){ return rowFor(x.id, T[L.id] && T[L.id].rows); })).map(function(r){ return r.id; });
-    var taken = {}, pos = function(id){ return L.short + " " + ordinal(rows.indexOf(id) + 1); };
-    var a = L.apex || 0;
-    rows.slice(0, a).forEach(function(id){ out.apex.push([id, pos(id)]); taken[id] = 1; });
-    rows.slice(a, a + c.q).forEach(function(id){ out.qual.push([id, pos(id)]); taken[id] = 1; });
-    rows.slice(a + c.q, a + c.q + c.r).forEach(function(id){ out.ridge.push([id, pos(id)]); taken[id] = 1; });
-    var cup = cupById("cup-" + L.id), po = cup && SSN.meta.po[cup.id], cw = null;
-    if (po){ var fin = po.rounds[po.rounds.length - 1].series[0], x = ssnSeries(cup.id, now)[fin.id]; cw = fin.vis <= now ? koWinner(fin, x, fin.legs || 1) : null; }
-    if (cw && !taken[cw]){ out.ridge.push([cw, cup.name + " winner"]); taken[cw] = 1; }
-    else if (cw){ var nx = rows.filter(function(id){ return !taken[id]; })[0]; out.ridge.push([nx, pos(nx) + " (cup place passed down)"]); taken[nx] = 1; }
-    else out.ridge.push([null, (cup ? cup.name : "Cup") + " winner"]);
-    rows.filter(function(id){ return !taken[id] && (!cw || id !== cw); }).slice(0, c.t).forEach(function(id){ out.trail.push([id, pos(id)]); });
+  var out = { apex:[], ridge:[] }, T = ssnTables(now).L, R = {}, taken = {};
+  function pos(id){ var k = byId[id].lg; return byLg[k].short + " " + ordinal(R[k].indexOf(id) + 1); }
+  function put(arr, id, note){ arr.push([id, note]); if (id) taken[id] = 1; }
+  function next(k){ return R[k].filter(function(id){ return !taken[id]; })[0]; }
+  D.leagues.forEach(function(L){ R[L.id] = sortRows(L.clubs.map(function(x){ return rowFor(x.id, T[L.id] && T[L.id].rows); })).map(function(r){ return r.id; }); });
+  APEX3.forEach(function(k){
+    var n = 3, w = k === "ntl" ? poWinner("ntl", now) : null;
+    if (w){ put(out.apex, w, "The Pillar winner"); n--; }
+    for (; n > 0; n--){ var id = next(k); put(out.apex, id, pos(id)); }
   });
+  APEX1.forEach(function(k){ put(out.apex, R[k][0], pos(R[k][0])); });
+  var rec = APEX1.map(function(k){ var n = 0, p = 0, d = 0; (SSN.meta.ent || []).forEach(function(id){ if (byId[id] && byId[id].lg === k){ var x = rowFor(id, T.apex.rows); n++; p += x.pts; d += x.diff; } }); return { k:k, p: n ? p / n : 0, d: n ? d / n : 0 }; });
+  rec.sort(function(a, b){ return b.p - a.p || b.d - a.d; }).slice(0, 2).forEach(function(x){ put(out.apex, R[x.k][1], pos(R[x.k][1])); });
+  var ac = poWinner("apex", now);
+  if (!ac) put(out.apex, null, "The 2026-27 Apex League champion, or its league’s next club");
+  else if (!taken[ac]) put(out.apex, ac, "Apex League champion");
+  else { var nx = next(byId[ac].lg); put(out.apex, nx, pos(nx) + " (Apex champion’s extra place)"); }
+  RIDGE_LG.forEach(function(k){
+    var cup = cupById("cup-" + k); if (!cup || k === "qas") return;
+    var w = poWinner(cup.id, now);
+    if (!w) put(out.ridge, null, cup.name + " winner"); else if (!taken[w]) put(out.ridge, w, cup.name + " winner");
+  });
+  var pool = [];
+  RIDGE_LG.forEach(function(k){ R[k].forEach(function(id, i){ if (!taken[id]) pool.push({ id:id, i:i, x:rowFor(id, T[k] && T[k].rows) }); }); });
+  pool.sort(function(a, b){ return a.i - b.i || b.x.pts - a.x.pts || b.x.diff - a.x.diff; });
+  pool.slice(0, 14 - out.ridge.length).forEach(function(c){ put(out.ridge, c.id, pos(c.id)); });
   return out;
 }
-function seasonDone(now){ var q = SSN.meta && SSN.meta.po && SSN.meta.po.apq; return !!(q && now >= q.draw); }
+function seasonDone(now){ return now >= 1818763200000; } // Aug 20 2027: every 2026-27 league, cup and playoff is over
 function viewPlaces(){
   if (!SSN.meta) return '<section class="tight"><p class="note">Loading…</p></section>';
   var now = Date.now(), P = contPlaces(now), done = seasonDone(now);
   var list = function(arr){ return '<div class="places">' + arr.map(function(x){ return club1(x[0], x[1]); }).join("") + '</div>'; };
   return '<section class="tight"><p class="note">' + (done ? "The 2026-27 season is over: these are the clubs in for 2027-28." : "If the 2026-27 season ended today. Places are set once every league and cup is over.") + '</p>' +
-    '<h2 class="sec">Apex League · 36 clubs</h2>' + list(P.apex) + '<p class="note">33 places by league finish, plus the 3 winners of the Apex qualifiers.</p>' +
-    '<h2 class="sec">Apex qualifiers · 6 clubs</h2>' + list(P.qual) +
-    '<h2 class="sec">Ridgeline League · 24 clubs</h2>' + list(P.ridge) + '<p class="note">Like the Europa League: a 24-club league phase (6 games each), top 8 to the Round of 16, 9th-24th to a knockout playoff. The 3 qualifier losers drop in here too.</p>' +
-    '<h2 class="sec">Trailhead League · 16 clubs</h2>' + list(P.trail) + '<p class="note">Like the Conference League, with a group stage: 4 groups of 4 (home and away), top 2 to the quarterfinals, two-leg knockouts, a one-game final.</p></section>';
-}
-function viewQualifiers(){
-  var M = SSN.meta, now = Date.now();
-  if (!M || !M.po.apq) return '<section class="tight"><p class="note">Loading…</p></section>';
-  var po = M.po.apq;
-  var head = '<p class="note">Three two-leg ties on Tue Nov 9 and Tue Nov 16, 2027. Seeded: Serie Gelo 5th, Ligue Givre 5th, Série Verdessa 4th. Unseeded: Liga Costavela 3rd, IJsdivisie 3rd, Qasrah Pro League 3rd. Winners take the last 3 Apex League places; losers drop into the Ridgeline League.</p>';
-  if (now < po.draw){ var P = contPlaces(now); return '<section class="tight">' + head + '<h2 class="sec">If the season ended today</h2><div class="places">' + P.qual.map(function(x){ return club1(x[0], x[1]); }).join("") + '</div></section>'; }
-  var gs = allGames().filter(function(g){ return lgOf(g) === "apq"; });
-  return '<section class="tight">' + head + bracketList(po, ssnSeries("apq", now), now, function(r, s){ return s.legs || 1; }).replace(/^<div class="empty"[^]*?<\/div>/, "") + '</section>' + (gs.length ? '<section class="tight"><h2 class="sec">Matches</h2>' + matchList(gs, "day") + '</section>' : '');
-}
-function viewCWC(){
-  var now = Date.now(), champ = null;
-  if (SSN.meta && SSN.meta.po.apex){ var R = SSN.meta.po.apex.rounds, fin = R[R.length - 1].series[0], x = ssnSeries("apex", now)[fin.id]; if (fin.vis <= now) champ = koWinner(fin, x, 1); }
-  return '<section class="tight"><div class="empty"><h3>Club World Cup · summer 2029</h3><p style="margin:0">Every four years, like FIFA’s Club World Cup. 32 clubs in 8 groups of 4, top 2 to the Round of 16, one-game knockouts, no ties. Host to be decided.</p></div>' +
-    '<h2 class="sec">How clubs get in</h2><div class="places">' +
-    '<div class="tbd">24 Tāhau clubs: the Apex League champions of 2026-27, 2027-28 and 2028-29, then the best four-year Apex records (at most 2 per country unless more are champions)</div>' +
-    '<div class="tbd">8 NCL clubs: the Fātahi Cup champions of 2027, 2028 and 2029, then the best four-year NCL records</div></div>' +
-    '<h2 class="sec">In so far</h2><div class="places">' + (champ ? club1(champ, "2026-27 Apex League champion") : '<div class="tbd">The 2026-27 Apex League champion (Final Wed Jun 30, 2027)</div>') + '</div></section>';
-}
-function viewSuper(){
-  var M = SSN.meta, now = Date.now(), list = preList().filter(function(c){ return c.kind === "super"; });
-  var h = '<div class="wrap"><div class="pagehead"><h1>Cups</h1></div>' + seg([["cups","Domestic cups"],["super","Super cups"]], "super", "#/cups/", "Cup views");
-  if (!M || !list.length){ V.innerHTML = h + '<section class="tight"><p class="note">Loading…</p></section>' + foot() + '</div>'; return; }
-  h += '<section class="tight"><p class="note">The curtain-raisers for 2027-28, like the Community Shield and the Supercopa: each league champion (The Pillar winner in Apōpō) against the cup winner, one game at a neutral arena on Sat Dec 4, 2027. Valmora’s has four clubs and is played in Qasrah City (semifinals Nov 30 and Dec 1). They’re set once the 2026-27 season is over.</p></section>';
-  list.forEach(function(c){
-    var po = M.po[c.id], L = byLg[c.lg];
-    h += '<div class="lhead">' + (L ? leagueMark(L, 36) : cupArt(36)) + '<div><h2>' + esc(c.name) + '</h2><p class="eyebrow">' + esc((L ? L.country : "") + " · like the " + c.mirror) + '</p></div></div>';
-    h += now < po.draw ? '<section class="tight"><p class="note">' + esc(c.lg === "val" ? "League champion, runner-up, cup winner and cup runner-up." : "League champion vs cup winner.") + '</p></section>'
-                       : '<section class="tight">' + bracketList(po, ssnSeries(c.id, now), now, function(){ return 1; }) + '</section>';
-  });
-  V.innerHTML = h + foot() + '</div>';
+    '<h2 class="sec">Apex League · 24 clubs</h2>' + list(P.apex) + '<p class="note">One table, 6 games each. The top 16 go to two-leg knockouts, then a one-game Final for ' + esc(D.apex.trophy) + '. Six leagues send 3 clubs. Costavela, Zeelmark and Qasrah send their champions, and the two with the better Apex record this season send a second club.</p>' +
+    '<h2 class="sec">Ridgeline League · 14 clubs</h2>' + list(P.ridge) + '<p class="note">For Montgivre, Costavela, Zeelmark and Qasrah: three cup winners, then the best finishers who aren’t in the Apex League. Groups of 4 play over one weekend, then 6 clubs meet for a final weekend in one city.</p></section>';
 }
 function cupBody(cid){
   var M = SSN.meta, C = cupById(cid), now = Date.now();
@@ -1399,11 +1380,11 @@ Promise.all([fetch("static/clubs.json").then(function(r){ return r.json(); }), f
   document.querySelectorAll(".season-label").forEach(function(el){ el.textContent = D.season; });
   D.leagues.forEach(function(L){
     byLg[L.id] = L; L.clubs.forEach(function(c){ c.lg = L.id; byId[c.id] = c; });
-    // Second divisions (Tāhau Tuarua, and from Dec 21 2026 one for every league): their own table, Promoted places
-    // and promotion playoff, first season 2027-28.
+    // Second divisions (Tāhau Tuarua, and from Dec 21 2026 one for every league): their own table and playoff places (po),
+    // first season 2027-28.
     if (L.second){ var sid = L.second.id || "tua";
       byLg[sid] = { id:sid, shield:L.shield, name:L.second.name, short:L.second.short || "TUA", country:L.country, clubs:L.second.clubs,
-                    tier2:L.id, promote:L.second.promote, playoffTo:L.second.playoffTo, mirror:L.second.mirror || "" };
+                    tier2:L.id, po:L.second.po || [], next:L.second.next, word:L.word, say:L.say, mirror:L.second.mirror || "" };
       if (!VZ[sid] && VZ[L.id]) VZ[sid] = VZ[L.id];
       L.second.clubs.forEach(function(c){ c.lg = sid; byId[c.id] = c; }); }
   });
