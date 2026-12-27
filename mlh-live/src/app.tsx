@@ -34,7 +34,8 @@ type MEv = { q: string; c: string; m: boolean; p: number; t: string; sm: number;
 type MLog = { ev: MEv[]; top: { n: string; pos: string; num: number; p: number }[] };
 type SGame = { w: number; h: string; a: string; date: string; slot: string; et: string; lt: string; z: string; ms: number };
 type Rec = { w: number; l: number; pf: number; pa: number; form: string[]; dv: string; cf: string; home: string; away: string; strk: string; otr: string; rk: number };
-type Tally = { td: number; conv: number; fg: number; s4: number; s3: number };
+type Tally = { td: number; xp: number; conv: number; fg: number; s4: number; s2: number };
+const NO_TALLY: Tally = { td: 0, xp: 0, conv: 0, fg: 0, s4: 0, s2: 0 };
 
 const CY = "#6EE7F9";
 const BL = "#8B5CF6";
@@ -271,11 +272,12 @@ const WC_PAIRS: { hi: number; lo: number }[] = [
   { hi: 4, lo: 5 },
 ];
 const LEAGUE_TIMELINE: { y: string; t: string }[] = [
+  { y: "Before", t: "The Tehnawari play rezgrid for centuries, with no pads. It is the game that becomes harrow." },
   { y: "1890", t: "Edward “Ed” Kowalczyk is born in Ambridge, Pennsylvania." },
   { y: "1909–11", t: "Plays guard at Pitt." },
   { y: "1912–32", t: "Coaches high school football in western Pennsylvania." },
-  { y: "Late 1920s", t: "Writes the rules for harrow in his basement." },
-  { y: "1930", t: "The first organized harrow games are played around Pittsburgh." },
+  { y: "Late 1920s", t: "Learns the game from Tehnawari players and writes down the pro rules in his basement." },
+  { y: "1930", t: "The first organized games under the written rules are played around Pittsburgh." },
   { y: "1935", t: "Major League Harrow is founded, with Ed Kowalczyk as commissioner. The first season is 1935." },
   { y: "1951", t: "Ed Kowalczyk dies of a heart attack in office, at 61." },
   { y: "1952", t: "The Kowalczyk Trophy is awarded for the first time, to the league champion." },
@@ -415,7 +417,7 @@ function divTeams(conf: Conf, div: Div): Team[] {
   return TEAMS.filter((t) => t.conf === conf && t.div === div);
 }
 function tallyTotal(t: Tally): number {
-  return t.td * 14 + Math.min(t.conv, t.td) * 4 + t.fg * 6 + t.s4 * 4 + t.s3 * 3;
+  return t.td * 14 + t.xp * 2 + t.conv * 4 + t.fg * 6 + t.s4 * 4 + t.s2 * 2;
 }
 function signed(n: number): string {
   return n > 0 ? `+${n}` : String(n);
@@ -423,28 +425,6 @@ function signed(n: number): string {
 function digits(raw: string): string {
   return raw.replace(/\D/g, "").slice(0, 3);
 }
-
-const TD_LINE = "Touchdown: 14 points, followed by a mandatory four-point conversion attempt (18 points for the full touchdown sequence if successful).";
-const OUTCOME_ORDER: { n: string; name: string; detail: string; note: string; bg: string; fg: string }[] = [
-  { n: "1", name: "Touchdown", detail: TD_LINE.slice("Touchdown: ".length), note: "If either pass is a touchdown, that result stands.", bg: "#1B9A52", fg: "#ffffff" },
-  { n: "2", name: "Completion", detail: "If both passes are complete, the one with the greater yardage gained counts.", note: "", bg: "#2F74D8", fg: "#ffffff" },
-  { n: "3", name: "Incompletion", detail: "Overrides an interception.", note: "", bg: "#E0A33C", fg: "#160C38" },
-  { n: "4", name: "Interception", detail: "Only if both passes are intercepted, and the first interception counts.", note: "", bg: "#E15B64", fg: "#ffffff" },
-];
-const MX_HEAD = ["Touchdown", "Completion", "Incompletion", "Interception"];
-const MX_CELL: { [k: string]: { label: string; color: string } } = {
-  td: { label: "14 PTS", color: GRN },
-  gain: { label: "Greater gain", color: "#8EBCFF" },
-  comp: { label: "Completion", color: "#8EBCFF" },
-  inc: { label: "Incomplete", color: AMB },
-  int: { label: "First INT", color: "#FF8B96" },
-};
-const MX_ROWS: { name: string; cells: string[] }[] = [
-  { name: "Touchdown", cells: ["td", "td", "td", "td"] },
-  { name: "Completion", cells: ["td", "gain", "comp", "comp"] },
-  { name: "Incompletion", cells: ["td", "comp", "inc", "inc"] },
-  { name: "Interception", cells: ["td", "comp", "inc", "int"] },
-];
 
 const CSS = `
 @keyframes mlh-sweep { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
@@ -473,25 +453,6 @@ const CSS = `
 .mlh-prose ul { margin: 0; padding-left: 1.15rem; display: grid; gap: 8px; }
 .mlh-prose li { font-size: 15px; line-height: 1.45; font-weight: 600; color: rgba(232,224,255,0.88); }
 .mlh-jumps { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 2px; }
-.mlh-matrix-split { display: flex; align-items: stretch; margin-top: 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12); background: rgba(8,4,28,0.5); overflow: hidden; }
-.mlh-matrix-rail { flex: 0 0 auto; border-collapse: collapse; background: #1A103F; }
-.mlh-matrix-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.4) transparent; border-left: 1px solid rgba(255,255,255,0.14); scroll-snap-type: x mandatory; container-type: inline-size; container-name: mx; }
-.mlh-matrix-scroll::-webkit-scrollbar { height: 8px; }
-.mlh-matrix-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.38); border-radius: 8px; }
-.mlh-matrix { border-collapse: collapse; width: max-content; min-width: 100%; }
-.mlh-matrix th, .mlh-matrix td { scroll-snap-align: start; }
-.mlh-matrix th, .mlh-matrix td, .mlh-matrix-rail th { padding: 12px 14px; text-align: left; white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,0.10); font-size: 14px; font-weight: 750; line-height: 1.25; vertical-align: middle; }
-@container mx (max-width: 259px) {
-  .mlh-matrix { width: 400%; min-width: 0; }
-  .mlh-matrix th, .mlh-matrix td { width: 25%; }
-}
-@container mx (min-width: 260px) and (max-width: 519px) {
-  .mlh-matrix { width: 200%; min-width: 0; }
-  .mlh-matrix th, .mlh-matrix td { width: 25%; }
-}
-.mlh-matrix thead th, .mlh-matrix-rail thead th { font-size: 13px; font-weight: 800; color: #fff; background: #1A103F; }
-.mlh-matrix-rail tbody th { color: #fff; font-weight: 800; background: #1A103F; }
-.mlh-matrix tr:last-child th, .mlh-matrix tr:last-child td, .mlh-matrix-rail tr:last-child th { border-bottom: none; }
 
 .mlh-anchor { scroll-margin-top: 14px; }
 .mlh-hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
@@ -1409,31 +1370,22 @@ function NavIcon(props: { id: Tab; uid: string; size: number }) {
 function FieldSVG() {
   const X0 = 100;
   const Y0 = 120;
-  const S = 6;
+  const S = 9;
   const xAt = (yd: number) => X0 + yd * S;
-  const FH = 80 * S;
+  const FH = (160 / 3) * S;
   const stripes: number[] = [];
   for (let i = 0; i < 12; i++) stripes.push(i);
   const lines: number[] = [];
-  for (let yd = 30; yd <= 150; yd += 15) lines.push(yd);
-  const nums: { yd: number; t: string }[] = [
-    { yd: 30, t: "15" },
-    { yd: 45, t: "30" },
-    { yd: 60, t: "45" },
-    { yd: 75, t: "60" },
-    { yd: 90, t: "75" },
-    { yd: 105, t: "60" },
-    { yd: 120, t: "45" },
-    { yd: 135, t: "30" },
-    { yd: 150, t: "15" },
-  ];
+  for (let yd = 20; yd <= 100; yd += 10) lines.push(yd);
+  const ticks: number[] = [];
+  for (let yd = 11; yd < 110; yd++) if (yd % 5 !== 0) ticks.push(yd);
+  const hashes = [(70.75 / 3) * S, FH - (70.75 / 3) * S];
+  const post = (18.5 / 6) * S;
+  const nums: { yd: number; t: string }[] = lines.map((yd) => ({ yd, t: String(yd <= 60 ? yd - 10 : 110 - yd) }));
   const label: CSSProperties = { fontWeight: 800, letterSpacing: "0.12em" };
   return (
-    <svg width="100%" viewBox="0 0 1320 710" role="img" aria-label="Field diagram for harrow: 180 yards long, 80 yards wide, 15-yard end zones, midfield at the 75, padded dome walls and rebound nets">
+    <svg width="100%" viewBox="0 0 1320 710" role="img" aria-label="Field diagram for harrow: 100-yard field of play, 10-yard end zones, 53 and a third yards wide, midfield at the 50, goalposts on both end lines, outdoors">
       <defs>
-        <pattern id="fnet" width="14" height="14" patternUnits="userSpaceOnUse">
-          <path d="M0 0 L14 14 M14 0 L0 14" stroke="rgba(110,231,249,0.45)" strokeWidth="1" />
-        </pattern>
         <linearGradient id="fzA" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor={HOT} stopOpacity="0.85" />
           <stop offset="1" stopColor={HOT} stopOpacity="0.28" />
@@ -1455,40 +1407,33 @@ function FieldSVG() {
         </filter>
       </defs>
       <rect x="0" y="0" width="1320" height="710" fill="#050A14" />
-      <rect x="40" y="56" width="1200" height="588" rx="22" fill="url(#fnet)" stroke={CY} strokeOpacity="0.55" strokeWidth="2" />
-      <text x="640" y="40" textAnchor="middle" fontSize="15" fill={CY} style={label} opacity="0.9">
-        REBOUND NETS · INDOOR DOME
+      <rect x="64" y="84" width="1152" height="552" rx="16" fill="#0A2F27" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+      <text x="640" y="56" textAnchor="middle" fontSize="15" fill={CY} style={label} opacity="0.9">
+        OUTDOORS · NFL-SIZE FIELD
       </text>
-      <rect x="64" y="100" width="1152" height="520" rx="8" fill="#0F1D3F" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" />
-      <line x1="70" y1="110" x2="1210" y2="110" stroke="#2A4A9A" strokeWidth="14" strokeDasharray="34 3" />
-      <line x1="70" y1="610" x2="1210" y2="610" stroke="#2A4A9A" strokeWidth="14" strokeDasharray="34 3" />
-      <line x1="82" y1="106" x2="82" y2="614" stroke="#2A4A9A" strokeWidth="26" strokeDasharray="34 3" />
-      <line x1="1198" y1="106" x2="1198" y2="614" stroke="#2A4A9A" strokeWidth="26" strokeDasharray="34 3" />
-      <text x="640" y="115" textAnchor="middle" fontSize="11" fill="rgba(232,244,255,0.75)" style={label}>
-        PADDED WALL
-      </text>
-      <text x="640" y="615" textAnchor="middle" fontSize="11" fill="rgba(232,244,255,0.75)" style={label}>
-        PADDED WALL
-      </text>
+      <rect x={X0 - 9} y={Y0 - 9} width={120 * S + 18} height={FH + 18} fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="18" />
       {stripes.map((i) => (
-        <rect key={i} x={xAt(i * 15)} y={Y0} width={15 * S} height={FH} fill={i % 2 === 0 ? "#0B4236" : "#0E5242"} />
+        <rect key={i} x={xAt(i * 10)} y={Y0} width={10 * S} height={FH} fill={i % 2 === 0 ? "#0B4236" : "#0E5242"} />
       ))}
-      <rect x={xAt(0)} y={Y0} width={15 * S} height={FH} fill="url(#fzA)" className="mlh-zone" />
-      <rect x={xAt(165)} y={Y0} width={15 * S} height={FH} fill="url(#fzN)" className="mlh-zone" />
-      <rect x={xAt(0)} y={Y0} width={180 * S} height={FH} fill="none" stroke="#fff" strokeWidth="3" />
+      <rect x={xAt(0)} y={Y0} width={10 * S} height={FH} fill="url(#fzA)" className="mlh-zone" />
+      <rect x={xAt(110)} y={Y0} width={10 * S} height={FH} fill="url(#fzN)" className="mlh-zone" />
+      <rect x={xAt(0)} y={Y0} width={120 * S} height={FH} fill="none" stroke="#fff" strokeWidth="3" />
       {lines.map((yd) => (
         <line key={yd} x1={xAt(yd)} y1={Y0} x2={xAt(yd)} y2={Y0 + FH} stroke="rgba(255,255,255,0.7)" strokeWidth="2" />
       ))}
-      <line x1={xAt(15)} y1={Y0} x2={xAt(15)} y2={Y0 + FH} stroke={HOT} strokeWidth="5" filter="url(#fgl)" />
-      <line x1={xAt(165)} y1={Y0} x2={xAt(165)} y2={Y0 + FH} stroke={CY} strokeWidth="5" filter="url(#fgl)" />
-      <line x1={xAt(90)} y1={Y0} x2={xAt(90)} y2={Y0 + FH} stroke="#fff" strokeWidth="5" filter="url(#fgl)" />
-      <circle cx={xAt(90)} cy={Y0 + FH / 2} r="150" fill="url(#fglow)" />
-      <circle cx={xAt(90)} cy={Y0 + FH / 2} r="64" fill="#1A1046" stroke={CY} strokeWidth="4" filter="url(#fgl)" />
-      <text x={xAt(90)} y={Y0 + FH / 2 + 17} textAnchor="middle" fontSize="48" fontWeight={900} fill="#fff" textLength="84" lengthAdjust="spacingAndGlyphs">
+      {hashes.map((h) =>
+        ticks.map((yd) => <line key={`${h}-${yd}`} x1={xAt(yd)} y1={Y0 + h - 4} x2={xAt(yd)} y2={Y0 + h + 4} stroke="rgba(255,255,255,0.55)" strokeWidth="1.5" />)
+      )}
+      <line x1={xAt(10)} y1={Y0} x2={xAt(10)} y2={Y0 + FH} stroke={HOT} strokeWidth="5" />
+      <line x1={xAt(110)} y1={Y0} x2={xAt(110)} y2={Y0 + FH} stroke={CY} strokeWidth="5" />
+      <line x1={xAt(60)} y1={Y0} x2={xAt(60)} y2={Y0 + FH} stroke="#fff" strokeWidth="5" />
+      <circle cx={xAt(60)} cy={Y0 + FH / 2} r="150" fill="url(#fglow)" />
+      <circle cx={xAt(60)} cy={Y0 + FH / 2} r="64" fill="#1A1046" stroke={CY} strokeWidth="4" filter="url(#fgl)" />
+      <text x={xAt(60)} y={Y0 + FH / 2 + 17} textAnchor="middle" fontSize="48" fontWeight={900} fill="#fff" textLength="84" lengthAdjust="spacingAndGlyphs">
         MLH
       </text>
       {nums.map((n) => {
-        const mid = n.t === "75";
+        const mid = n.t === "50";
         return (
           <g key={n.yd}>
             <text x={xAt(n.yd)} y={Y0 + 62} textAnchor="middle" fontSize={mid ? 40 : 34} fontWeight={900} fill={mid ? "#fff" : "rgba(255,255,255,0.88)"}>
@@ -1500,37 +1445,44 @@ function FieldSVG() {
           </g>
         );
       })}
-      <text x={xAt(7.5)} y={Y0 + FH / 2} textAnchor="middle" fontSize="44" fill="#fff" fontWeight={900} transform={`rotate(-90 ${xAt(7.5)} ${Y0 + FH / 2})`} style={{ letterSpacing: "0.2em" }}>
+      <text x={xAt(5)} y={Y0 + FH / 2} textAnchor="middle" fontSize="44" fill="#fff" fontWeight={900} transform={`rotate(-90 ${xAt(5)} ${Y0 + FH / 2})`} style={{ letterSpacing: "0.2em" }}>
         AHC
       </text>
-      <text x={xAt(172.5)} y={Y0 + FH / 2} textAnchor="middle" fontSize="44" fill="#fff" fontWeight={900} transform={`rotate(90 ${xAt(172.5)} ${Y0 + FH / 2})`} style={{ letterSpacing: "0.2em" }}>
+      <text x={xAt(115)} y={Y0 + FH / 2} textAnchor="middle" fontSize="44" fill="#fff" fontWeight={900} transform={`rotate(90 ${xAt(115)} ${Y0 + FH / 2})`} style={{ letterSpacing: "0.2em" }}>
         NHC
       </text>
-      <text x={xAt(7.5)} y={Y0 + 24} textAnchor="middle" fontSize="12" fill="#fff" style={label}>
+      <text x={xAt(5)} y={Y0 + 24} textAnchor="middle" fontSize="12" fill="#fff" style={label}>
         END ZONE
       </text>
-      <text x={xAt(172.5)} y={Y0 + 24} textAnchor="middle" fontSize="12" fill="#fff" style={label}>
+      <text x={xAt(115)} y={Y0 + 24} textAnchor="middle" fontSize="12" fill="#fff" style={label}>
         END ZONE
       </text>
+      {[xAt(0), xAt(120)].map((x) => (
+        <g key={x} stroke="#FFD23F" fill="#FFD23F">
+          <line x1={x} y1={Y0 + FH / 2 - post} x2={x} y2={Y0 + FH / 2 + post} strokeWidth="7" />
+          <circle cx={x} cy={Y0 + FH / 2 - post} r="7" />
+          <circle cx={x} cy={Y0 + FH / 2 + post} r="7" />
+        </g>
+      ))}
       <g stroke={DIM} strokeWidth="2" fill="none">
-        <line x1={xAt(0)} y1="660" x2={xAt(180)} y2="660" />
+        <line x1={xAt(0)} y1="660" x2={xAt(120)} y2="660" />
         <line x1={xAt(0)} y1="652" x2={xAt(0)} y2="668" />
-        <line x1={xAt(180)} y1="652" x2={xAt(180)} y2="668" />
-        <line x1={xAt(15)} y1="690" x2={xAt(165)} y2="690" />
-        <line x1={xAt(15)} y1="682" x2={xAt(15)} y2="698" />
-        <line x1={xAt(165)} y1="682" x2={xAt(165)} y2="698" />
+        <line x1={xAt(120)} y1="652" x2={xAt(120)} y2="668" />
+        <line x1={xAt(10)} y1="690" x2={xAt(110)} y2="690" />
+        <line x1={xAt(10)} y1="682" x2={xAt(10)} y2="698" />
+        <line x1={xAt(110)} y1="682" x2={xAt(110)} y2="698" />
         <line x1="1270" y1={Y0} x2="1270" y2={Y0 + FH} />
         <line x1="1262" y1={Y0} x2="1278" y2={Y0} />
         <line x1="1262" y1={Y0 + FH} x2="1278" y2={Y0 + FH} />
       </g>
-      <text x={xAt(90)} y="656" textAnchor="middle" fontSize="14" fill={MUT} style={label} dy="-6">
-        180 YD (540 FT) TOTAL LENGTH
+      <text x={xAt(60)} y="656" textAnchor="middle" fontSize="14" fill={MUT} style={label} dy="-6">
+        120 YD (360 FT) TOTAL LENGTH
       </text>
-      <text x={xAt(90)} y="686" textAnchor="middle" fontSize="14" fill={CY} style={label} dy="-6">
-        150-YD FIELD OF PLAY · 15-YD END ZONES
+      <text x={xAt(60)} y="686" textAnchor="middle" fontSize="14" fill={CY} style={label} dy="-6">
+        100-YD FIELD OF PLAY · 10-YD END ZONES
       </text>
       <text x="1296" y={Y0 + FH / 2} textAnchor="middle" fontSize="14" fill={MUT} transform={`rotate(90 1296 ${Y0 + FH / 2})`} style={label}>
-        80 YD (240 FT) WIDE
+        53⅓ YD (160 FT) WIDE
       </text>
     </svg>
   );
@@ -1552,8 +1504,8 @@ export default function App() {
   const [openBox, setOpenBox] = useState<string | null>(null);
   const [calcA, setCalcA] = useState("sum");
   const [calcB, setCalcB] = useState("sea");
-  const [tallyA, setTallyA] = useState<Tally>({ td: 0, conv: 0, fg: 0, s4: 0, s3: 0 });
-  const [tallyB, setTallyB] = useState<Tally>({ td: 0, conv: 0, fg: 0, s4: 0, s3: 0 });
+  const [tallyA, setTallyA] = useState<Tally>(NO_TALLY);
+  const [tallyB, setTallyB] = useState<Tally>(NO_TALLY);
   const [favs, setFavs] = useState<string[]>(() => readFavIds() ?? defaultFavIds());
   const [picking, setPicking] = useState(false);
   function saveFavs(next: string[]) {
@@ -1609,7 +1561,12 @@ export default function App() {
     setter((prev) => {
       const next: Tally = { ...prev };
       next[key] = Math.max(0, prev[key] + delta);
-      if (next.conv > next.td) next.conv = next.td;
+      // one try per touchdown: kick it or go for it
+      if (next.xp + next.conv > next.td) {
+        if (delta > 0) return prev;
+        if (next.xp > 0) next.xp -= 1;
+        else next.conv -= 1;
+      }
       return next;
     });
   }
@@ -1856,7 +1813,7 @@ export default function App() {
       { k: "Division", v: `${t.conf} ${t.div}` },
       { k: "City", v: t.place ? `${t.city}, ${t.place}` : t.city },
       { k: "Nickname", v: t.nick ? t.nick : "TBD", tbd: t.nick === null },
-      { k: "Home dome", v: "Giant indoor dome · name TBD", tbd: true },
+      { k: "Home stadium", v: "Outdoors · name TBD", tbd: true },
       { k: "Head coach", v: "TBD", tbd: true },
       { k: "Roster", v: "106 players · 96 active · 32 practice" },
       { k: "Official colors", v: pal(t).label },
@@ -2007,15 +1964,16 @@ export default function App() {
     const tally = side === "a" ? tallyA : tallyB;
     const items: { key: keyof Tally; label: string; name: string; hot: boolean }[] = [
       { key: "td", label: "+TD 14", name: "Touchdowns", hot: true },
+      { key: "xp", label: "+KICK 2", name: "Extra points", hot: false },
       { key: "conv", label: "+CONV 4", name: "Conversions", hot: false },
       { key: "fg", label: "+FG 6", name: "Field goals", hot: false },
       { key: "s4", label: "+SAFETY 4", name: "4-pt safeties", hot: false },
-      { key: "s3", label: "+SAFETY 3", name: "Conversion safeties", hot: false },
+      { key: "s2", label: "+SAFETY 2", name: "Safeties on a try", hot: false },
     ];
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {items.map((it) => {
-          const blocked = it.key === "conv" && tally.conv >= tally.td;
+          const blocked = (it.key === "xp" || it.key === "conv") && tally.xp + tally.conv >= tally.td;
           return (
             <div key={it.key} style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <button className="mlh-btn" disabled={blocked} onClick={() => bump(side, it.key, 1)} style={{ ...btn(it.hot ? HOT : color, true), flex: 1, padding: "12px 10px" }}>
@@ -2323,7 +2281,7 @@ export default function App() {
           { key: "p1", text: kickoffLine(), strong: true, ca: MO_CY },
           { key: "p2", text: "22 games · 24 weeks", strong: false, ca: MO_CY },
           { key: "p3", text: "No ties · overtime decides", strong: false, ca: MO_RST },
-          { key: "p4", text: "Converted touchdown = 18", strong: false, ca: MO_CY },
+          { key: "p4", text: "Touchdown 14 · kick it for 2 or go for 4", strong: false, ca: MO_CY },
           { key: "p5", text: `Week 1: Moraine at ${teamName(TEAM_BY_ID[M_OPENER.h])} · ${gDay(M_OPENER)}, ${gDate(M_OPENER)} · ${sbTime(M_OPENER)} CRT / ${fmt12(M_OPENER.et)} ET`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_OPENER.h] },
           { key: "p6", text: `Home opener: Moraine vs ${teamName(TEAM_BY_ID[M_HOME_OPENER.a])} · ${gDay(M_HOME_OPENER)}, ${gDate(M_HOME_OPENER)} · ${sbTime(M_HOME_OPENER)} CRT`, strong: false, ca: MO_CY, ta: TEAM_BY_ID["sum"], tb: TEAM_BY_ID[M_HOME_OPENER.a] },
           { key: "p7", text: "Sunday Night Harrow · 8:20 PM ET every week", strong: false, ca: HOT },
@@ -2364,10 +2322,10 @@ export default function App() {
 
   const statStrip: { v: string; l: string; c: string }[] = [
     { v: "32", l: "Teams", c: MO_CY },
-    { v: "22", l: "Players per side", c: MO_CY },
+    { v: "11", l: "Players per side", c: MO_CY },
     { v: "22", l: "Games · 24 weeks", c: MO_CY },
-    { v: "18", l: "Converted TD", c: MO_RST },
-    { v: "180", l: "Yards long", c: MO_CY },
+    { v: "14", l: "Points for a TD", c: MO_RST },
+    { v: "20", l: "Yards for a first down", c: MO_CY },
     { v: "0", l: "Ties allowed", c: MO_RST },
     { v: "1935", l: "Founded", c: AMB },
     { v: "93rd", l: "Season in 2027", c: AMB },
@@ -2501,7 +2459,7 @@ export default function App() {
                 <div style={{ marginTop: 14 }}>
                   <Wordmark uid="hero" big />
                 </div>
-                <div style={{ fontSize: "clamp(14px, 1.8vw, 17px)", fontWeight: 500, lineHeight: 1.5, color: MUT, marginTop: 4, maxWidth: 520 }}>Football in the year 2226 · Rugby-level contact · Pads on</div>
+                <div style={{ fontSize: "clamp(14px, 1.8vw, 17px)", fontWeight: 500, lineHeight: 1.5, color: MUT, marginTop: 4, maxWidth: 520 }}>The more extreme version of football · Tehnawari roots · Pads on</div>
                 <div style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.45, color: "#fff", marginTop: 8, maxWidth: 520 }}>Founded 1935. 2027 is the 93rd season. The title game is the Giga Bowl, and the winner receives the Kowalczyk Trophy.</div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(118px, 1fr))", gap: 10, marginTop: 22 }}>
                   {statStrip.map((s) => (
@@ -2547,9 +2505,9 @@ export default function App() {
                 { t: THRU > 0 ? `Week ${THRU} is final` : "Season kicks off Mar 7", s: THRU > 0 ? `All ${wkRes.length} results with line scores, plus the Moraine scoring summary` : `The Moraine open at the ${TEAM_BY_ID[M_OPENER.h].nick} in Week 1. Each game goes final the night it's played.`, go: "scores" as Tab, c: CY },
                 { t: "The full 2027 schedule", s: "352 games over 24 Fri–Mon weekends, every kickoff time set. Browse by week or by team", go: "schedule" as Tab, c: AMB },
                 { t: "Giga Bowl XLVI · Sep 11", s: "Wild Card opens August 21. The bracket is seeds only. Kickoff times and the venue are TBD", go: "playoffs" as Tab, c: AMB },
-                { t: "No ties. Overtime decides it", s: "Each possession starts at the opponent's 38. From the third overtime on, conversions from the 3", go: "rules" as Tab, c: HOT },
+                { t: "No ties. Overtime decides it", s: "Each possession starts at the opponent's 25. From the third overtime on, conversions from the 2", go: "rules" as Tab, c: HOT },
                 { t: "Founded 1935", s: "Ed Kowalczyk, the Kowalczyk Trophy, and the league timeline", go: "league" as Tab, c: GRN },
-                { t: "Build a final score", s: "Open the arena scoreboard calculator", go: "scoreboard" as Tab, c: CY },
+                { t: "Build a final score", s: "Open the scoreboard calculator", go: "scoreboard" as Tab, c: CY },
               ].map((h) => (
                 <button key={h.t} className="mlh-btn mlh-card" onClick={() => go(h.go)} style={{ ...panel, padding: "14px 16px", textAlign: "left", color: "#fff", borderLeft: `4px solid ${h.c}`, flex: 1 }}>
                   <div style={{ fontSize: 17, fontWeight: 720, lineHeight: 1.2, letterSpacing: "-0.01em" }}>{h.t}</div>
@@ -2785,7 +2743,7 @@ export default function App() {
       const winner = totalA > totalB ? nameOf(calcA, "Team A") : nameOf(calcB, "Team B");
       return (
         <div className="mlh-fade">
-          {head("Arena calculator", "Scoreboard", <button className="mlh-btn" onClick={() => { setTallyA({ td: 0, conv: 0, fg: 0, s4: 0, s3: 0 }); setTallyB({ td: 0, conv: 0, fg: 0, s4: 0, s3: 0 }); }} style={btn(HOT, false)}>Reset board</button>)}
+          {head("Score calculator", "Scoreboard", <button className="mlh-btn" onClick={() => { setTallyA(NO_TALLY); setTallyB(NO_TALLY); }} style={btn(HOT, false)}>Reset board</button>)}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "stretch" }}>
             {ledPanel("a")}
             {ledPanel("b")}
@@ -2796,7 +2754,7 @@ export default function App() {
               {nameOf(calcA, "Team A")} {totalA} – {totalB} {nameOf(calcB, "Team B")}
             </div>
             <div style={{ fontWeight: 700, color: tied ? AMB : GRN }}>{tied ? "Tied. There are no ties in harrow, so overtime decides the winner." : `${winner} lead`}</div>
-            <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700, color: DIM }}>A what-if calculator only. Canon scores come from the league sim, and none are filled in before a game is played. Touchdown 14. The conversion is mandatory after every touchdown, snapped from the 3, and scores 4. It cannot exceed touchdowns. Field goal 6. A safety scores 4. A safety on a conversion try scores 3. A defensive return of a conversion to the other end zone scores 4.</div>
+            <div style={{ marginTop: 10, fontSize: 13, fontWeight: 700, color: DIM }}>A what-if calculator only. Canon scores come from the league sim, and none are filled in before a game is played. Touchdown 14. After each touchdown, a team kicks the extra point for 2 or goes for the conversion for 4, never both. Field goal 6. A safety scores 4. A safety on the try after a touchdown scores 2. A defensive return of a try to the other end zone scores 4.</div>
           </div>
         </div>
       );
@@ -2929,6 +2887,7 @@ export default function App() {
             ))}
           </div>
           <div className="mlh-prose" style={{ ...panel, marginBottom: 18 }}>
+            <p>Harrow is an Indigenous sport, just like hockey and lacrosse. It began with the Tehnawari, who played it as rezgrid, with no pads, for centuries before there was a league. The raw version lives on as rezgrid on the rez.</p>
             <p>Major League Harrow was founded in 1935. The National Football League was founded in 1920, so the MLH is fifteen years younger. The first MLH season was 1935. The 2027 season is the 93rd.</p>
             <p>The championship game is the Giga Bowl. The winner receives the Kowalczyk Trophy. The trophy was first awarded in 1952. The championship game took the name Giga Bowl in 1982, and Giga Bowl I was played that year. Giga Bowl XLVI is the 2027 title game.</p>
           </div>
@@ -2943,12 +2902,12 @@ export default function App() {
             <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: AMB, marginTop: 8 }}>1890–1951 · Ambridge, Pennsylvania</div>
             <div className="mlh-prose" style={{ marginTop: 14 }}>
               <p>He grew up in Ambridge, a steel town on the Ohio River outside Pittsburgh. His father worked at the mill. He was a guard at Pitt from 1909 through 1911, then coached high school football in western Pennsylvania from 1912 through 1932.</p>
-              <p>He thought the sport was going soft. In the late 1920s he wrote the rules for a rougher, higher-scoring game in his basement. That rulebook became harrow. The first organized harrow games were played around Pittsburgh in 1930.</p>
-              <p>He was the founding commissioner in 1935 and held the office until he died of a heart attack in 1951, at 61. The league named the championship trophy for him the next season. The roots of harrow in Pittsburgh, and the Pittsburgh Bessemers, run through him.</p>
+              <p>He thought football was going soft. He learned a rougher game from Tehnawari players, and in the late 1920s he wrote down the pro rules in his basement. He did not invent harrow. The first organized games under his rulebook were played around Pittsburgh in 1930.</p>
+              <p>He was the founding commissioner in 1935 and held the office until he died of a heart attack in 1951, at 61. The league named the championship trophy for him the next season. The pro game’s Pittsburgh roots, and the Pittsburgh Bessemers, run through him.</p>
             </div>
           </div>
 
-          {head("1890 to 2027", "Timeline")}
+          {head("Rezgrid to 2027", "Timeline")}
           <div style={{ ...panel }}>
             {LEAGUE_TIMELINE.map((row, i) => (
               <div key={row.y} style={{ display: "grid", gridTemplateColumns: "minmax(92px, 128px) 1fr", gap: 12, padding: "12px 0", borderTop: i === 0 ? "none" : `1px solid ${LINE}` }}>
@@ -2963,26 +2922,36 @@ export default function App() {
 
     const ruleJump: { id: string; label: string }[] = [
       { id: "r-score", label: "Scoring" },
-      { id: "r-conv", label: "Conversion" },
+      { id: "r-try", label: "After a touchdown" },
       { id: "r-safety", label: "Safeties" },
       { id: "r-return", label: "Defensive return" },
+      { id: "r-downs", label: "Downs" },
+      { id: "r-live", label: "Live ball" },
+      { id: "r-maul", label: "The Maul" },
+      { id: "r-raid", label: "Turnover Raid" },
+      { id: "r-trick", label: "Trick plays" },
+      { id: "r-kick", label: "Kicking" },
+      { id: "r-onside", label: "Onside kicks" },
       { id: "r-ot", label: "Overtime" },
       { id: "r-field", label: "Field" },
       { id: "r-roster", label: "Roster" },
       { id: "r-line", label: "Lineup" },
-      { id: "r-balls", label: "Two balls" },
-      { id: "r-trick", label: "Trick plays" },
-      { id: "r-outcome", label: "Outcome priority" },
-      { id: "r-drop", label: "Drop timing" },
-      { id: "r-double", label: "Illegal double pass" },
-      { id: "r-ref", label: "Referee" },
-      { id: "r-kick", label: "Kicking" },
-      { id: "r-onside", label: "Onside kicks" },
       { id: "r-pen", label: "Penalties" },
       { id: "r-hit", label: "Hitting" },
-      { id: "r-qb", label: "Quarterbacks" },
+      { id: "r-qb", label: "Quarterback" },
       { id: "r-tie", label: "Tiebreakers" },
     ];
+
+    function rule(id: string, title: string, paras: string[]) {
+      return (
+        <section id={id} className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
+          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>{title}</h3>
+          {paras.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
+        </section>
+      );
+    }
 
     function jumpRule(id: string) {
       const el = document.getElementById(id);
@@ -2999,11 +2968,12 @@ export default function App() {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12, marginBottom: 14 }}>
           {[
-            { p: "14", n: "Touchdown", d: "No extra point", c: HOT },
-            { p: "4", n: "Conversion", d: "From the 3, after every TD", c: CY },
+            { p: "14", n: "Touchdown", d: "Then kick it or go for it", c: HOT },
+            { p: "2", n: "Extra point", d: "The kick after a touchdown", c: CY },
+            { p: "4", n: "Conversion", d: "Go for it from the 2", c: CY },
             { p: "6", n: "Field goal", d: "Worth 6", c: AMB },
-            { p: "4", n: "Safety", d: "3 on a conversion try", c: GRN },
-            { p: "4", n: "Defensive return", d: "Conversion, taken back the length of the field", c: HOT },
+            { p: "4", n: "Safety", d: "2 on the try after a touchdown", c: GRN },
+            { p: "4", n: "Defensive return", d: "A try, taken back the length of the field", c: HOT },
           ].map((s) => (
             <div key={s.n} className="mlh-card" style={{ ...panel, padding: 16, borderTop: `3px solid ${s.c}` }}>
               <div style={{ fontFamily: MONO, fontSize: 48, fontWeight: 900, color: s.c, textShadow: `0 0 18px ${s.c}`, lineHeight: 1 }}>{s.p}</div>
@@ -3013,60 +2983,88 @@ export default function App() {
           ))}
         </div>
         <div style={{ ...panel, textAlign: "center", marginBottom: 18, background: "linear-gradient(100deg, rgba(255,95,162,0.2), rgba(110,231,249,0.18))" }}>
-          <div style={{ fontFamily: MONO, fontSize: "clamp(34px, 8vw, 72px)", fontWeight: 900, color: "#fff", textShadow: `0 0 24px ${CY}` }}>14 + 4 = 18</div>
-          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.16em", color: MUT }}>A CONVERTED TOUCHDOWN</div>
+          <div style={{ fontFamily: MONO, fontSize: "clamp(34px, 8vw, 72px)", fontWeight: 900, color: "#fff", textShadow: `0 0 24px ${CY}` }}>14 + 2 or 4</div>
+          <div style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.16em", color: MUT }}>KICK IT FOR 16 OR GO FOR 18</div>
         </div>
 
-        <section id="r-score" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Scoring</h3>
-          <p>A touchdown scores 14 points. A field goal scores 6 points. There is no extra point.</p>
-          <p>A score is followed by a kickoff from the scoring team. The exception is a safety: the team that gave it up free-kicks.</p>
-        </section>
+        {rule("r-score", "Scoring", [
+          "A touchdown scores 14 points. A field goal scores 6. A safety scores 4.",
+          "After a score, the scoring team kicks off. The exception is a safety: the team that gave it up free-kicks.",
+        ])}
 
-        <section id="r-conv" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The conversion</h3>
-          <p>After every touchdown, the scoring team must attempt a 4-point conversion. The ball is snapped from the 3-yard line. A successful try scores 4. A touchdown plus the conversion scores 18.</p>
-          <p>In the first and second overtime periods, a touchdown is still followed by the 4-point conversion.</p>
-        </section>
+        {rule("r-try", "After a touchdown", [
+          "The scoring team gets one try and picks one of two ways to use it. It can kick the extra point for 2, or go for the conversion for 4.",
+          "The extra point is snapped from the 15-yard line and the conversion from the 2, the same spots as the NFL. A touchdown and a kick make 16. A touchdown and a conversion make 18.",
+        ])}
 
-        <section id="r-safety" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Safeties</h3>
-          <p>A safety in the ordinary run of play scores 4 points. It is a safety when the ball carrier is tackled in his own end zone, when the ball goes out of bounds behind the offense’s goal line, or when the offense fouls in its own end zone. Holding and intentional grounding are examples of that foul.</p>
-          <p>The team that gave up the safety free-kicks from its own 30-yard line. The team that scored keeps the points and receives the ball.</p>
-          <p>A safety on a conversion try scores 3 points. On the 4-point try after a touchdown, a play that would be a safety against either team scores 3. One such play is a defender who intercepts or recovers the ball, retreats into his own end zone, and is tackled there. The 3-point safety is rare.</p>
-        </section>
+        {rule("r-safety", "Safeties", [
+          "A safety in the ordinary run of play scores 4 points. It is a safety when the ball carrier is held down for the 2-count in his own end zone, when the offense puts the ball out of bounds behind its own goal line, or when the offense fouls in its own end zone. Holding and intentional grounding are examples of that foul.",
+          "The team that gave up the safety free-kicks from its own 20-yard line. The team that scored keeps the points and receives the ball.",
+          "A safety on the try after a touchdown scores 2 points, and either team can score it. One such play is a defender who intercepts or recovers the ball, retreats into his own end zone, and is held down there. It is rare.",
+        ])}
 
-        <section id="r-return" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Defensive conversion return</h3>
-          <p>If the defense blocks a kick, intercepts a pass, or recovers a fumble on a conversion try and returns the ball to the other end zone, the defense scores 4 points.</p>
-        </section>
+        {rule("r-return", "Defensive return", [
+          "If the defense blocks the kick, intercepts a pass, or recovers a fumble on the try after a touchdown and returns the ball to the other end zone, the defense scores 4 points.",
+        ])}
 
-        <section id="r-ot" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Overtime</h3>
-          <p>There are no ties. The same overtime is used in the regular season and the playoffs. It follows the NCAA Division I FBS procedure, measured on the harrow field.</p>
-          <p>A coin toss opens overtime. Each team receives one possession in an overtime period. Each possession starts at the opponent’s 38-yard line. There is no game clock.</p>
-          <p>In the first and second overtime periods, a touchdown must be followed by the 4-point conversion. There is no point after touchdown in harrow.</p>
-          <p>Beginning with the third overtime period, the teams do not run drives. They alternate 4-point conversion tries from the 3-yard line until one team scores and the other does not.</p>
-          <p>Each team has one timeout per overtime period. The team that goes first alternates each overtime period.</p>
-        </section>
+        {rule("r-downs", "Downs", [
+          "The offense has 4 downs to gain 20 yards. If it gets there, it has a new set of 4.",
+          "On fourth down a team can punt, kick a field goal, or go for it. If it goes for it and comes up short, the other team takes over at that spot.",
+          "A play ends when the ball carrier is held down for a 2-count, when the ball or the carrier goes out of bounds, when a pass hits the ground, or on a score.",
+        ])}
+
+        {rule("r-live", "Live ball", [
+          "There is no limit on laterals. Any player who has the ball can lateral it to any teammate, anywhere on the field, as many times as the play allows.",
+          "A tackle does not end the play by itself. The carrier is down only when he has been held down for a 2-count, and he can still lateral until the count is up.",
+        ])}
+
+        {rule("r-maul", "The Maul", [
+          "When a ball carrier is wrapped up but still on his feet, his teammates can pile in and shove him forward while the defense shoves back.",
+          "The Maul is live until the carrier is held down for the 2-count, he scores, or the ball comes out.",
+        ])}
+
+        {rule("r-raid", "Turnover Raid", [
+          "A turnover stays live. The team that took the ball away can run it back and lateral it all the way to the other end zone.",
+        ])}
+
+        {rule("r-trick", "Trick plays", [
+          "Trick plays are legal on any down and any kick, and they never have to be declared. That covers fake punts, fake field goals, flea flickers, and anything else a team can draw up.",
+        ])}
+
+        {rule("r-kick", "Kicking", [
+          "Harrow has kickoffs, punts, and field goals, with one kicker, one punter, and one ball. Kickoffs are from the kicking team’s own 35-yard line, the same as the NFL.",
+          "There are no fair catches. A player who fields a kick or a punt plays it live, and he can be hit as soon as he has it.",
+        ])}
+
+        {rule("r-onside", "Onside kicks", [
+          "An onside kick must travel 10 yards before the kicking team can recover it, the same as the NFL. A team can try one at any point in the game, and it does not have to be declared.",
+        ])}
+
+        {rule("r-ot", "Overtime", [
+          "There are no ties. The same overtime is used in the regular season and the playoffs. It follows the NCAA Division I FBS procedure.",
+          "A coin toss opens overtime. Each team receives one possession in an overtime period. Each possession starts at the opponent’s 25-yard line. There is no game clock.",
+          "In the first overtime period, a team that scores a touchdown can kick the extra point or go for the conversion. In the second, it must go for the conversion.",
+          "Beginning with the third overtime period, the teams do not run drives. They alternate conversion tries from the 2-yard line until one team scores and the other does not.",
+          "Each team has one timeout per overtime period. The team that goes first alternates each overtime period.",
+        ])}
 
         <section id="r-field" className="mlh-anchor" style={{ marginBottom: 12 }}>
           <div style={{ ...panel, marginBottom: 12 }} className="mlh-prose">
             <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The field</h3>
-            <p>The field is one and a half times an NFL field in each direction, and two and a quarter times the area. The field of play is 150 yards. Each end zone is 15 yards. The whole field is 180 yards (540 feet) long and 80 yards (240 feet) wide. Midfield is the 75.</p>
-            <p>Games are played in giant indoor domes. The playing surface is the full 180 by 80 yards, with padded walls and rebound nets. The building is arena in feel and stadium in scale.</p>
+            <p>A harrow field is the same size as an NFL field. The field of play is 100 yards. Each end zone is 10 yards. The whole field is 120 yards (360 feet) long and 53⅓ yards (160 feet) wide. Midfield is the 50.</p>
+            <p>Games are played outdoors. The sidelines and end lines work the way they do in football, so a player who steps on one is out of bounds.</p>
           </div>
           <div style={{ borderRadius: 20, overflow: "hidden", border: `1px solid ${LINE}`, boxShadow: `0 0 40px ${CY}22`, marginBottom: 12 }}>
             <FieldSVG />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
             {[
-              ["Field of play", "150 yards"],
-              ["End zones", "15 yards each"],
-              ["Total length", "180 yd · 540 ft"],
-              ["Width", "80 yd · 240 ft"],
-              ["Midfield", "The 75"],
-              ["Walls", "Padded, with rebound nets"],
+              ["Field of play", "100 yards"],
+              ["End zones", "10 yards each"],
+              ["Total length", "120 yd · 360 ft"],
+              ["Width", "53⅓ yd · 160 ft"],
+              ["Midfield", "The 50"],
+              ["Setting", "Outdoors"],
             ].map((f) => (
               <div key={f[0]} style={{ background: "rgba(255,255,255,0.035)", border: `1px solid ${LINE}`, borderRadius: 12, padding: "10px 14px" }}>
                 <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: DIM }}>{f[0]}</div>
@@ -3076,135 +3074,24 @@ export default function App() {
           </div>
         </section>
 
-        <section id="r-roster" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Roster</h3>
-          <p>The roster is twice an NFL roster. A club carries 106 players. Ninety-six are active on game day. The practice squad is 32.</p>
-        </section>
+        {rule("r-roster", "Roster", [
+          "The roster is twice an NFL roster. A club carries 106 players. Ninety-six are active on game day. The practice squad is 32.",
+        ])}
 
-        <section id="r-line" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Lineup</h3>
-          <p>Each side fields 22 players. The formation is a football lineup doubled. The rugby in the game is the contact, not the formation. Players wear pads.</p>
-          <p>The offense is 2 quarterbacks, 2 running backs, 2 fullbacks, 4 wide receivers, 2 tight ends, and 10 offensive linemen, including 2 centers. The two quarterbacks, two running backs, and two fullbacks are all required, and they play in sync.</p>
-          <p>The defense is 8 defensive linemen, 6 linebackers, and 8 defensive backs. That is a doubled 4–3.</p>
-        </section>
-
-        <section id="r-balls" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Two balls</h3>
-          <p>Every play starts with two balls. Both centers snap at the same time, one ball to each quarterback. Only the two quarterbacks and the offensive line know which quarterback is throwing. That concealment is part of the play.</p>
-          <p>On a pass, when one quarterback throws, the other quarterback must get rid of his ball.</p>
-          <p>On a run, the running back or fullback who is given the ball is the ball carrier. Every other back blocks for him. The quarterback who does not hand the ball off drops his ball and is out of the play.</p>
-          <p>The quarterback who is not throwing drops his ball and is immediately out of the play. The dropped ball is dead. It is not a fumble. He spikes it, or he drops it. Clubs teach the spike. A quarterback may drop the ball without a spike so the defense has a harder time seeing which quarterback is live.</p>
-        </section>
-
-        <section id="r-trick" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Trick plays</h3>
-          <p>On a declared trick play, both quarterbacks may throw. If one is tackled, the other still has a throw. The offense must tell the referee before the snap, in the same way an eligible receiver is reported. If the play was not declared, the officials throw a flag.</p>
-          <p>A fake punt and a fake field goal are trick plays. The referee must be told before the snap. If he was not told, it is a flag. Trick plays are not allowed on kickoffs.</p>
-        </section>
-
-        <section id="r-outcome" className="mlh-anchor" style={{ ...panel, marginBottom: 12, minWidth: 0 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Double-pass outcome priority</h3>
-          <div className="mlh-prose">
-            <p>A play starts with two balls and two quarterbacks. On a declared trick play, both quarterbacks may throw. Only one result is official. The officials apply the order below.</p>
-          </div>
-          <div style={{ marginTop: 14, borderRadius: 18, padding: "8px 14px 12px", background: "rgba(8,4,28,0.45)", border: `1px solid ${LINE}` }}>
-            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: DIM, padding: "8px 2px 4px" }}>Official outcome priority</div>
-            {OUTCOME_ORDER.map((step, i) => (
-              <div key={step.n}>
-                {i > 0 ? <div style={{ padding: "1px 0 1px 11px", color: DIM, fontSize: 14, lineHeight: 1 }} aria-hidden="true">↓</div> : null}
-                <div style={{ display: "grid", gridTemplateColumns: "36px minmax(0, 1fr)", gap: 12, alignItems: "start", padding: "8px 2px" }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: step.bg, color: step.fg, display: "grid", placeItems: "center", fontFamily: MONO, fontWeight: 800, fontSize: 16 }}>{step.n}</div>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 16, lineHeight: 1.35, fontWeight: 760, color: "#fff" }}>
-                      {step.name}: <span style={{ fontWeight: 650, color: MUT }}>{step.detail}</span>
-                    </div>
-                    {step.note ? <div style={{ marginTop: 4, fontSize: 14, lineHeight: 1.4, fontWeight: 650, color: "rgba(232,224,255,0.78)" }}>{step.note}</div> : null}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mlh-prose" style={{ marginTop: 14 }}>
-            <p>The table is every pairing of the two passes. The row is quarterback 1. The column is quarterback 2. The same two results produce the same official result either way. On a narrow screen, move the table sideways. The quarterback 1 column stays on the left.</p>
-            <p>A cell marked 14 PTS is this result. {TD_LINE}</p>
-            <p>This order applies on a declared trick play. If both quarterbacks throw and the play was not declared, the foul is Illegal double pass.</p>
-          </div>
-          <div className="mlh-matrix-split">
-            <table className="mlh-matrix-rail">
-              <thead>
-                <tr>
-                  <th scope="col">QB1 ↓ / QB2 →</th>
-                </tr>
-              </thead>
-              <tbody>
-                {MX_ROWS.map((row) => (
-                  <tr key={row.name}>
-                    <th scope="row">{row.name}</th>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="mlh-matrix-scroll" tabIndex={0} role="region" aria-label="Double-pass outcomes by quarterback 2. Move sideways to read every column.">
-              <table className="mlh-matrix">
-                <thead>
-                  <tr>
-                    {MX_HEAD.map((name) => (
-                      <th key={name} scope="col">{name}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {MX_ROWS.map((row) => (
-                    <tr key={row.name}>
-                      {row.cells.map((key, i) => (
-                        <td key={MX_HEAD[i]} style={{ color: MX_CELL[key].color }}>{MX_CELL[key].label}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <section id="r-drop" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Drop timing</h3>
-          <p>Except on a declared trick play, the quarterback who is not throwing must drop or spike his ball before the live quarterback releases the pass. If the ball is still in his hands when the pass is released, the officials throw a flag.</p>
-          <p>He may pump-fake while he is still holding the ball, provided the live quarterback has not thrown. Once the pass is in the air, he must already be rid of the ball. The foul is 22 yards.</p>
-        </section>
-
-        <section id="r-double" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Illegal double pass</h3>
-          <p>If both quarterbacks throw and the offense did not declare a trick play, the foul is Illegal double pass. The penalty is 22 yards.</p>
-        </section>
-
-        <section id="r-ref" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The referee and the offense</h3>
-          <p>The referee is on a headset with the offense’s play caller for the whole game. The play caller is the head coach, the offensive coordinator, or whoever is calling the plays. Before every snap, the referee knows which quarterback is throwing, or which player is getting the handoff, so he can enforce the two-ball rules. The defense is not on that channel.</p>
-        </section>
-
-        <section id="r-kick" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>The kicking game</h3>
-          <p>Two kickers and two punters are on the field for kickoffs, field goals, and punts. A kickoff uses two kickers. One of them kicks or punts. The other gets rid of his ball. The principle is the same as the two balls on offense.</p>
-          <p>After a score, the scoring team kicks off. After a safety, the team that gave up the safety free-kicks from its own 30-yard line. Trick plays are not allowed on kickoffs.</p>
-        </section>
-
-        <section id="r-onside" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Onside kicks</h3>
-          <p>An onside kick uses two kickers, the same as any other kickoff or punt. One kicks. The other gets rid of his ball. In every other respect it is an onside kick of the NFL kind.</p>
-          <p>The ball must travel 15 yards before the kicking team may recover it. The onside kick must be declared in advance. It is permitted only when the kicking team is trailing in the fourth quarter.</p>
-        </section>
+        {rule("r-line", "Lineup", [
+          "Each side fields 11 players, and they wear pads. The offense has one quarterback. Past that, a team lines up however it likes.",
+        ])}
 
         <section id="r-pen" className="mlh-anchor" style={{ ...panel, marginBottom: 12 }}>
           <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Penalties</h3>
           <div className="mlh-prose">
-            <p>The foul list is the NFL list. Each distance is one and a half times the NFL distance, rounded down. Defensive pass interference is a spot foul.</p>
+            <p>The foul list is the NFL list, at NFL distances. Defensive pass interference is a spot foul.</p>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10, marginTop: 12 }}>
             {[
-              ["7", "False start, offside, delay of game, illegal formation."],
-              ["15", "Offensive holding, intentional grounding, illegal block in the back."],
-              ["22", "Personal fouls, roughing the passer, facemask, unsportsmanlike conduct, an undeclared double pass, and the drop-timing foul."],
+              ["5", "False start, offside, delay of game, illegal formation."],
+              ["10", "Offensive holding, intentional grounding, illegal block in the back."],
+              ["15", "Personal fouls, roughing the passer, facemask, unsportsmanlike conduct."],
             ].map((row) => (
               <div key={row[0]} style={{ borderRadius: 16, padding: 14, background: "rgba(8,4,28,0.4)", border: `1px solid ${LINE}` }}>
                 <div style={{ fontFamily: MONO, fontSize: 36, fontWeight: 900, color: AMB, lineHeight: 1 }}>{row[0]}</div>
@@ -3215,19 +3102,15 @@ export default function App() {
           </div>
         </section>
 
-        <section id="r-hit" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Hitting</h3>
-          <p>Contact on every snap is at a rugby level. A hit may be harder, and it may last longer, than a hit in the NFL. A gang tackle is legal. Driving a ball carrier backward is legal. A ball carrier may be driven into the padded wall.</p>
-          <p>The following are illegal, and each is 22 yards: leading with the crown of the helmet, grabbing the facemask, a horse-collar tackle, a hit on a defenseless receiver, and a hit on a player who is already down.</p>
-          <p>A kicker or punter who did not kick is out of the play. He has the same protection. A foul against him is 22 yards.</p>
-        </section>
+        {rule("r-hit", "Hitting", [
+          "Contact on every snap is at a rugby level. A hit may be harder, and it may last longer, than a hit in the NFL. A gang tackle is legal. Driving a ball carrier backward is legal.",
+          "The following are illegal, and each is 15 yards: leading with the crown of the helmet, grabbing the facemask, a horse-collar tackle, a hit on a defenseless receiver, and a hit on a player after the play is over.",
+        ])}
 
-        <section id="r-qb" className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
-          <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Quarterback protection</h3>
-          <p>A quarterback may be hit like any other player. The quarterback who is not throwing comes under ordinary NFL-style protection at the moment he spikes or drops his ball. Until that moment, and while he is pump-faking, both quarterbacks may be hit.</p>
-          <p>On a declared trick play, both quarterbacks are live. Neither one has that protection.</p>
-          <p>A quiet drop is judged the way a late hit is judged in the NFL. If the defender was already committed when the ball hit the ground, the contact is legal. If he had time to see the drop and hit the quarterback anyway, the foul is a 22-yard personal foul.</p>
-        </section>
+        {rule("r-qb", "Quarterback", [
+          "There is one quarterback. While he has the ball, he may be hit like any other ball carrier.",
+          "Once he has thrown it, he has the same protection as an NFL passer. Roughing the passer is 15 yards.",
+        ])}
 
         <section className="mlh-anchor mlh-prose" style={{ ...panel, marginBottom: 12 }}>
           <h3 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 760, color: "#fff" }}>Season and postseason</h3>
