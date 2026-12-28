@@ -451,6 +451,51 @@ header.top .theme{margin-left:8px}
 :root[data-theme="light"] .sheetback{background:rgba(16,33,28,.28)}
 :root[data-theme="light"] .ios-switch{background:color-mix(in srgb, var(--ink) 16%, #c5d5ce)}
 
+/*WLEAD-CSS*/
+/* leaders, goal cards, team leaders (ncl/app/leaders/world/wlead.css) */
+.gs{border-top:1px solid var(--line2); margin:6px -14px 0; padding:9px 0 0; min-width:0}
+.gs.wait{min-height:158px}.gs.wait.p{min-height:118px}.gs.none{display:none}
+.gsh{display:flex; align-items:baseline; gap:8px; padding:0 14px 8px; font-family:var(--disp); font-weight:800; font-size:13px; line-height:1; letter-spacing:.12em; text-transform:uppercase; color:var(--jade)}
+.gsh span{color:var(--muted); letter-spacing:.06em}
+.gsw{display:flex; gap:8px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scroll-padding-left:14px; padding:0 14px 4px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.gsw::-webkit-scrollbar{display:none}
+.gsw:focus-visible{outline:2px solid var(--jade); outline-offset:-2px; border-radius:12px}
+.gc{flex:0 0 min(84%, 290px); min-width:0; scroll-snap-align:start; display:grid; grid-template-columns:52px minmax(0,1fr); gap:12px; align-items:start; padding:10px 12px; border-radius:14px; background:color-mix(in srgb, var(--card) 88%, transparent); border:1px solid var(--line2)}
+.gdc{position:relative; display:flex; align-items:center; justify-content:center; width:50px; height:50px; border-radius:50%; background:var(--tc); box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--ta) 75%, transparent)}
+.gdc b{font:800 italic 24px/1 var(--disp); color:var(--on, #fff)}
+.gdc b + .crest{position:absolute; right:-7px; bottom:-6px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.gcb{min-width:0}
+.gcn{display:flex; flex-wrap:wrap; gap:3px 6px; align-items:center; font-size:14.5px; line-height:1.25}
+.gcn i{font:800 11px/1 var(--disp); letter-spacing:.08em; text-transform:uppercase; color:#2A1C08; background:#F6C56B; border-radius:4px; padding:3px 5px}
+.gc p{margin:3px 0 5px; color:var(--muted); font-size:12.5px; line-height:1.4}
+.gc small{display:block; color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums}
+.gc small b{color:var(--ink)}.gc small span{white-space:nowrap}
+.gc.tl{grid-template-columns:52px minmax(0,1fr) auto; align-items:center}
+.gc.tl .gcb b{display:block; font-size:14.5px; line-height:1.2}
+.tlv{text-align:center; min-width:44px}.tlv b{display:block; font:800 30px/1 var(--disp)}
+.jumbo .gs{position:relative; z-index:1; margin:14px -16px 0; border-top-color:rgba(231,246,239,.14)}
+.jumbo .gsh{padding:0 16px 8px; color:#3DFFC2}.jumbo .gsh span{color:rgba(198,232,220,.7)}.jumbo .gsw{padding:0 16px 4px; scroll-padding-left:16px}
+.jumbo .gc{background:rgba(4,17,14,.5); border-color:rgba(231,246,239,.1)}.jumbo .gc p,.jumbo .gc small{color:rgba(198,232,220,.78)}.jumbo .gc small b{color:#fff}
+.ldbar{display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 6px}
+.ldg{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap:12px; align-items:start; margin-top:12px}
+.ldg.tm{grid-template-columns:repeat(auto-fill, minmax(min(100%, 270px), 1fr))}
+section.ldc{margin:0; background:var(--glass); border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.ldc h3{display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:12px 14px 10px; font-size:18px}
+.ldc h3 small{font:600 12px/1.2 var(--sans); letter-spacing:0; text-transform:none; color:var(--muted)}
+.ldc > .note{margin:0; padding:0 14px 12px}
+.ldr{display:grid; grid-template-columns:20px auto minmax(0,1fr) auto; gap:10px; align-items:center; padding:7px 14px; min-height:46px; border-top:1px solid var(--line2); text-decoration:none}
+.ldr .rk{color:var(--muted); font:700 14px/1 var(--disp); text-align:center}
+.ldr .nm{min-width:0}.ldr .nm b{display:block; font-size:14px; line-height:1.25; font-weight:600}
+.ldr .nm small{display:block; color:var(--muted); font-size:12px; line-height:1.3}
+.ldr .vl{font:800 21px/1 var(--disp); font-variant-numeric:tabular-nums}
+.ldr.one{padding:11px 14px; background:color-mix(in srgb, var(--jade) 9%, transparent)}
+.ldr.one .nm b{font:800 italic 20px/1.05 var(--disp)}
+.ldr.one .vl{font-size:34px; color:var(--jade); text-shadow:var(--title-glow)}
+.ldr.me{box-shadow:inset 3px 0 0 var(--horn)}.ldr.me .rk{color:var(--horn)}
+button.ldm{display:block; width:100%; min-height:44px; border:0; border-top:1px solid var(--line2); background:none; color:var(--jade); font:800 14px/1 var(--disp); letter-spacing:.08em; text-transform:uppercase; cursor:pointer}
+button.ldm.wide{border:1px solid var(--line); border-radius:14px; margin:12px 0 0}
+table.std.stat{table-layout:auto}.std.stat td,.std.stat th{width:auto!important}.std.stat td.club{min-width:150px}
+/*END-WLEAD-CSS*/
 </style>
 
 <div class="app">
@@ -464,6 +509,7 @@ header.top .theme{margin-left:8px}
       <nav class="sidenav" aria-label="Sections">
         <a href="#/" data-tab="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 5v14" stroke="currentColor" stroke-width="1.4"/></svg>Matches</a>
         <a href="#/tables" data-tab="tables"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Tables</a>
+        <a href="#/leaders" data-tab="leaders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Leaders</a>
         <a href="#/apex" data-tab="apex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c6-1 12-6 14-15-4 3-9 6-14 6v9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Apex League</a>
         <a href="#/cups" data-tab="cups"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Cups</a>
         <a href="#/clubs" data-tab="clubs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Clubs</a>
@@ -487,6 +533,7 @@ header.top .theme{margin-left:8px}
   <nav class="dock" aria-label="Sections">
     <a href="#/" data-tab="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 5v14" stroke="currentColor" stroke-width="1.4"/></svg>Matches</a>
     <a href="#/tables" data-tab="tables"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Tables</a>
+    <a href="#/leaders" data-tab="leaders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9M12 19V5M19 19v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Leaders</a>
     <a href="#/apex" data-tab="apex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c6-1 12-6 14-15-4 3-9 6-14 6v9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Apex</a>
     <a href="#/cups" data-tab="cups"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M9 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Cups</a>
     <a href="#/clubs" data-tab="clubs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Clubs</a>
@@ -739,7 +786,7 @@ function rdBits(x){
   if (!x.rd) return "";
   return x.rd + (x.gno ? (x.leg ? " · Leg " + x.gno : (x.sid && /asc/.test(x.sid) && !/-2-/.test(x.sid) ? " · Game " + x.gno : "")) : "");
 }
-function matchRow(x){
+function matchRow(x, pre){ // pre: show team leaders if it has not started
   var a = byId[x.away], b = byId[x.home], as = Number(x.as) || 0, hs = Number(x.hs) || 0, done = x.state === "final";
   var st;
   if (x.state === "pre"){
@@ -763,7 +810,7 @@ function matchRow(x){
   if (x.arena) meta.push(x.arena);
   var rd = rdBits(x); if (rd) meta.push(rd);
   return '<div class="match card' + (x.state === "live" ? " is-live" : "") + (isFav(x.away) || isFav(x.home) ? " is-fav" : "") + '"><div class="st">' + st + "<span>" + esc(meta.join(" · ")) + "</span></div>" +
-    row(a, as, done && as < hs, x.sa, leadA) + row(b, hs, done && hs < as, x.sh, leadH) + "</div>";
+    row(a, as, done && as < hs, x.sa, leadA) + row(b, hs, done && hs < as, x.sh, leadH) + wlSlot(x, pre) + "</div>";
 }
 function matchList(games, groupBy){
   if (groupBy === "league"){
@@ -772,12 +819,13 @@ function matchList(games, groupBy){
     games.forEach(function(g){ var k = lgOf(g); (groups[k] = groups[k] || []).push(g); });
     return order.filter(function(k){ return groups[k]; }).map(function(k){
       var L = byLg[k], cup = isCup(k) ? cupById(k) : null;
-      return '<div class="mgroup"><a class="mhead" href="' + (k === "apex" ? "#/apex" : cup ? "#/cups/" + k : "#/tables/" + k) + '">' + (L ? leagueMark(L, 22) : cup ? cupArt(22) : hornArt(22)) + '<span>' + esc(lgName(k)) + '</span></a>' + sortGames(groups[k]).map(matchRow).join("") + '</div>';
+      return '<div class="mgroup"><a class="mhead" href="' + (k === "apex" ? "#/apex" : cup ? "#/cups/" + k : "#/tables/" + k) + '">' + (L ? leagueMark(L, 22) : cup ? cupArt(22) : hornArt(22)) + '<span>' + esc(lgName(k)) + '</span></a>' + sortGames(groups[k]).map(function(x){ return matchRow(x, true); }).join("") + '</div>';
     }).join("");
   }
   var byDay = {};
   games.forEach(function(g){ var k = g.day || dayOf(g); (byDay[k] = byDay[k] || []).push(g); });
-  return Object.keys(byDay).sort().map(function(d){ return '<div class="mgroup"><div class="mhead"><span>' + esc(dayLabel(d, true)) + '</span></div>' + sortGames(byDay[d]).map(matchRow).join("") + '</div>'; }).join("");
+  var next = Object.keys(byDay).sort().filter(function(d){ return byDay[d].some(function(g){ return g.state === "pre"; }); })[0]; // team leaders only on the next matchday
+  return Object.keys(byDay).sort().map(function(d){ return '<div class="mgroup"><div class="mhead"><span>' + esc(dayLabel(d, true)) + '</span></div>' + sortGames(byDay[d]).map(function(x){ return matchRow(x, d === next); }).join("") + '</div>'; }).join("");
 }
 function sortGames(list){ var rank = { live:0, pre:1, final:2 }, fv = function(g){ return isFav(g.away) || isFav(g.home) ? 0 : 1; }; return list.slice().sort(function(a,b){ return (fv(a) - fv(b)) || (rank[a.state] - rank[b.state]) || String(a.at || "").localeCompare(String(b.at || "")); }); }
 function noGames(what){ return '<div class="empty"><h3>No matches yet</h3><p style="margin:0">' + esc(what) + '</p></div>'; }
@@ -877,7 +925,7 @@ function featuredHtml(games){
   var status = live ? ('<span class="lb">Live</span> ' + (st === "Live" ? "" : esc(st))) : esc(st);
   return '<section class="jumbo' + (live ? " live" : "") + '"><div class="sweep" aria-hidden="true"></div><div class="jtop"><span class="jk">Featured</span><span class="jst' + (live ? " live" : "") + '">' + status + '</span></div><div class="jmatch">' +
     side(a, g.sa, leadA, false) + mid + side(b, g.sh, leadH, true) +
-    '</div><p class="jmeta">' + esc(bits.join(" · ")) + "</p>" + (g.state === "pre" ? "" : lineBox(g)) + "</section>";
+    '</div><p class="jmeta">' + esc(bits.join(" · ")) + "</p>" + (g.state === "pre" ? "" : lineBox(g)) + wlSlot(g, true, 1) + "</section>";
 }
 
 // ---------- Matches (home) ----------
@@ -982,7 +1030,7 @@ function viewClub(id){
     '<div class="fact"><span>W-L-OTL-SOL-TIE</span><b>' + [me.w, me.l, me.otl, me.sol, me.tie].join("-") + '</b></div>') +
     '<div class="fact"><span>Arena</span><b class="sm">' + esc(c.arena) + (c.cap ? '<small>' + c.cap.toLocaleString("en-US") + ' seats</small>' : '') + '</b></div>' +
     '</div></section><section><h2 class="sec">Matches</h2>' + clubGames(id) + '</section>' +
-    (isN ? '' : '<section><h2 class="sec">Roster</h2><div id="club-roster"><p class="note">Loading roster…</p></div></section>') + foot() + '</div>';
+    (isN ? '' : wlTeam(id) + '<section><h2 class="sec">Roster</h2><div id="club-roster"><p class="note">Loading roster…</p></div></section>') + foot() + '</div>';
   V.innerHTML = h;
   if (!isN) fillRoster(c);
 }
@@ -1156,6 +1204,199 @@ function apexZones(pos){ return { cls: pos <= 8 ? "z-r16" : pos <= 24 ? "z-ko" :
 function foot(){ return '<footer>' + esc(APP_NAME) + ' · ' + esc(D.season) + '</footer>'; }
 function fmtTime(iso){ var d = new Date(iso); if (isNaN(d)) return String(iso); return formatInTz(d, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }); }
 
+/*WLEAD-JS*/
+// ---------- LEADERS, GOAL CARDS, TEAM LEADERS (Dec 28 2026; edit ncl/app/leaders/world/wlead.js and run install.py, never this copy) ----------
+// static/season/lead/ holds who did what in every 2026-27 match. A match counts only once this page's own clock says it is over, and a live goal
+// shows only once its minute has come, the same minute the score changes. Files load only when something on screen needs them.
+const WL = { idx:null, f:{}, rq:{}, memo:{}, open:{}, near:{}, sc:{}, io:null };
+const WSK = ["gp","g","a","s","pg","pa","gw","ot","fg","ht","sa","sm","br","bm","fw","ft"], WWK = ["gs","w","l","ol","sl","sa","ga","so","tie"], WTK = ["gp","gf","ga","s","sa","pg","pn","ka","kn","br","bm","fw","ft","w"];
+const WPER = ["1st","2nd","3rd","4th","OT"], WCS = [1,8,15,22,29,36];
+// one file: its contents, null while it loads (redraws when it lands), undefined if it isn't there
+function wlGet(f){
+  if (f in WL.f) return WL.f[f];
+  if (!WL.rq[f]){ WL.rq[f] = 1; ssnGet("lead/" + f).then(j => { WL.f[f] = j; if (f === "idx") WL.idx = j; wlFillAll(); if (f.charAt(0) !== "g" && f.slice(0, 3) !== "top") redraw(); }).catch(() => { setTimeout(() => { WL.rq[f] = 0; }, 8000); }); }
+  return null;
+}
+const wlIdx = () => WL.idx || wlGet("idx");
+function wlPart(comp, t){ // the stretch of a competition that a moment falls in
+  const X = wlIdx(); if (!X) return null; const C = X.C[comp]; if (!C) return undefined;
+  let n = -1; C.forEach((d, i) => { if (d <= t) n = i; }); return n < 0 ? undefined : wlGet(comp + "-" + n);
+}
+const wlNo = id => WL.idx.K.indexOf(id) * 48, wlClubOf = i => WL.idx.K[Math.floor(i / 48)], wlP = i => WL.idx.P[i] || ["Unknown", "", "", 0];
+const wlShort = n => { const w = n.split(" "); return w.length > 1 ? w[0][0] + ". " + w.slice(1).join(" ") : n; };
+const wlMS = n => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+const wlHas = lg => D.leagues.some(L => L.id === lg) || lg === "apex" || isCup(lg); // the second divisions start in 2027-28 and have no names yet
+// who won, 0 away or 1 home, -1 for a tie. A level two-leg tie is settled by its overtime or shootout, whatever that night's score says
+function wlWin(g){ if (g.c === "TIE") return -1; if (g.c === "SO"){ let m = 0; g.so.forEach(q => { m += q[0] ? -q[2] : q[2]; }); return m > 0 ? 0 : 1; } return g.c === "OT" ? g.g[g.g.length - 1][2] : g.f[0] > g.f[1] ? 0 : 1; }
+function wlAdd(A, g){
+  const T = [g.a, g.h], B = T.map(wlNo), win = wlWin(g), ng = [0, 0], run = [0, 0], last = g.g.length - 1; g.g.forEach(x => ng[x[2]]++);
+  const P = i => A.p[i] || (A.p[i] = WSK.map(() => 0)), K = t => A.t[t] || (A.t[t] = WTK.map(() => 0));
+  [0, 1].forEach(s => { const per = {}, t = K(T[s]);
+    for (let j = 0; j < 42; j++){ const v = P(B[s] + j); v[0]++; v[3] += parseInt(g.s[s][j], 36); }
+    WCS.forEach((j, n) => { const v = P(B[s] + j), w = g.t[s][n * 2], f = g.t[s][n * 2 + 1]; v[14] += w; v[15] += f; t[11] += w; t[12] += f; });
+    g.g.forEach(x => { if (x[2] === s) per[x[3]] = (per[x[3]] || 0) + 1; }); for (const j in per) if (per[j] > 2) P(B[s] + +j)[9]++;
+    const v = A.w[B[s] + g.w[s]] || (A.w[B[s] + g.w[s]] = WWK.map(() => 0)); v[0]++; v[5] += g.o[1 - s]; v[6] += ng[1 - s]; if (!ng[1 - s]) v[7]++; v[win < 0 ? 8 : s === win ? 1 : g.c === "OT" ? 3 : g.c === "SO" ? 4 : 2]++;
+    t[0]++; t[1] += ng[s]; t[2] += ng[1 - s]; t[3] += g.o[s]; t[4] += g.o[1 - s]; if (s === win) t[13]++; });
+  g.g.forEach((x, n) => { const s = x[2], v = P(B[s] + x[3]); v[1]++; run[s]++; if (!n) v[8]++; if (x[0] > 3) v[7]++;
+    if (s === win && (g.c === "OT" ? n === last : !g.c && run[s] === ng[1 - s] + 1)) v[6]++;
+    for (let q = 4; q < 9; q++){ const y = P(B[s] + x[q]); y[2]++; y[5] += x[9]; } if (x[9]){ v[4]++; K(T[s])[5]++; K(T[1 - s])[7]++; } });
+  g.b.forEach(b => { const s = b[2], v = P(B[s] + b[3]), t = K(T[s]), n = b[4] >= 20 ? 0 : b[4] === 8 ? 2 : 1; v[12]++; v[13] += b[4]; t[9]++; t[10] += b[4]; t[8] += n; K(T[1 - s])[6] += n; }); // a double minor is two Surge Plays, a misconduct none
+  (g.so || []).forEach(q => { const v = P(B[q[0]] + q[1]); v[10]++; v[11] += q[2]; }); A.n++;
+}
+/* a competition's totals as of now: {p:{player:[...]}, w:{Warden:[...]}, t:{club:[...]}, n:finals}. po: The Ascent. null while loading, undefined before it starts */
+function wlBoard(comp, po){
+  const now = Date.now(), c = wlPart(comp, now); if (!c) return c;
+  const G = c.G.filter(g => !!g.p === !!po && g.E <= now), k = comp + (po ? "*" : ""), m = WL.memo[k]; if (m && m.c === c && m.n === G.length) return m.A;
+  const b = (po ? c.pb : c.b) || { p:[], w:[], t:{} }, A = { p:{}, w:{}, t:{}, n:0, k:k };
+  b.p.forEach(r => { A.p[r[0]] = WSK.map((_, i) => r[i + 1] || 0); }); b.w.forEach(r => { A.w[r[0]] = WWK.map((_, i) => r[i + 1] || 0); });
+  for (const t in b.t){ A.t[t] = b.t[t].slice(); A.n += b.t[t][0] / 2; } G.forEach(g => wlAdd(A, g)); WL.memo[k] = { c:c, n:G.length, A:A }; return A;
+}
+const wlAscent = () => { const c = wlPart("ntl", Date.now()); return !!(c && (c.pb || c.G.some(g => g.p && g.E <= Date.now()))); };
+
+/* ---- the stats: [id, title, value(v, player), print it, small print(v), who counts(v, club games, player), minimum in words, 1 = low is best] ---- */
+const w3 = x => x.toFixed(3).replace(/^0/, ""), wp1 = x => (x * 100).toFixed(1) + "%", wn = x => Number(x).toLocaleString("en-US"), w2 = x => x.toFixed(2), wx1 = x => x.toFixed(1), wgp = v => v[0] + " GP", wga = v => v[1] + " G, " + v[2] + " A";
+const wrec = v => [v[1], v[2], v[3], v[4], v[8]].join("-"), wmin = (x, w) => gp => "Min. " + wn(Math.ceil(x * gp)) + " " + w, wst = v => v[0] + (v[0] === 1 ? " start" : " starts"), wpt = v => v[1] + v[2];
+const WCAT = { sk:[
+  ["p","Points",wpt,wn,wga],["g","Goals",v=>v[1],wn,v=>v[3]+" SOG, "+wp1(v[1]/v[3]||0)],["a","Assists",v=>v[2],wn,wgp],["s","Shots on goal",v=>v[3],wn,wgp],
+  ["shp","Shooting %",v=>v[1]/v[3],wp1,v=>v[1]+" on "+v[3],(v,gp)=>v[3]>=1.8*gp,wmin(1.8,"shots")],["pgp","Points per game",v=>wpt(v)/v[0],w2,v=>wpt(v)+" P in "+v[0],(v,gp)=>v[0]>=gp/2,wmin(.5,"games")],
+  ["pg","Surge Play goals",v=>v[4],wn,wgp],["pp","Surge Play points",v=>v[4]+v[5],wn,v=>v[4]+" G, "+v[5]+" A"],["gw","Game winners",v=>v[6],wn,wgp],["ot","Overtime goals",v=>v[7],wn,wgp],["fg","First goals",v=>v[8],wn,wgp],["ht","Hat tricks",v=>v[9],wn,v=>v[1]+" goals"],
+  ["sm","Shootout goals",v=>v[11],wn,v=>"on "+v[10]+(v[10]===1?" try":" tries")],["fw","Strikeoffs won",v=>v[14],wn,v=>"of "+wn(v[15])],["fp","Strikeoff %",v=>v[14]/v[15],wp1,v=>wn(v[14])+" of "+wn(v[15]),(v,gp)=>v[15]>=8*gp,wmin(8,"strikeoffs")],
+  ["bm","Breach minutes",v=>v[13],wn,v=>v[12]+(v[12]===1?" Breach":" Breaches")],["br","Breaches",v=>v[12],wn,v=>v[13]+" minutes"],
+  ["rv","Rover points",wpt,wn,wga,(v,gp,p)=>/^[LR]R$/.test(p[2])],["an","Anchor points",wpt,wn,wga,(v,gp,p)=>/^[LR]A$/.test(p[2])],["rk","Rookie points",wpt,wn,wga,(v,gp,p)=>!!p[3]]],
+ wk:[
+  ["sv","Save %",v=>1-v[6]/v[5],w3,v=>wn(v[5]-v[6])+" of "+wn(v[5]),(v,gp)=>v[0]>=.15*gp,wmin(.15,"starts")],["gaa","Goals against average",v=>v[6]/v[0],w2,v=>v[6]+" GA in "+v[0],(v,gp)=>v[0]>=.15*gp,wmin(.15,"starts"),1],
+  ["ww","Wins",v=>v[1],wn,wrec],["so","Shutouts",v=>v[7],wn,wst],["svs","Saves",v=>v[5]-v[6],wn,wst],["wsa","Shots faced",v=>v[5],wn,wst],["gs","Starts",v=>v[0],wn,wrec]],
+ tk:[
+  ["tg","Goals per game",v=>v[1]/v[0],w2,v=>wn(v[1])+" in "+v[0]],["ta","Goals against per game",v=>v[2]/v[0],w2,v=>wn(v[2])+" in "+v[0],null,null,1],["ts","Shots per game",v=>v[3]/v[0],wx1,v=>wn(v[3])+" shots"],["tsa","Shots against per game",v=>v[4]/v[0],wx1,v=>wn(v[4])+" shots",null,null,1],
+  ["tp","Surge Play %",v=>v[6]?v[5]/v[6]:0,wp1,v=>v[5]+" of "+v[6]],["tk","Siege Kill %",v=>v[8]?1-v[7]/v[8]:0,wp1,v=>(v[8]-v[7])+" of "+v[8]],["th","Shooting %",v=>v[1]/v[3],wp1,v=>wn(v[1])+" on "+wn(v[3])],["tv","Save %",v=>1-v[2]/v[4],w3,v=>wn(v[4]-v[2])+" of "+wn(v[4])],
+  ["tf","Strikeoff %",v=>v[11]/v[12],wp1,v=>wn(v[11])+" of "+wn(v[12])],["tb","Breach minutes per game",v=>v[10]/v[0],wx1,v=>wn(v[10])+" minutes"]] };
+const wlGP = A => Math.max(1, ...Object.values(A.t).map(v => v[0])), wlMin = (A, c) => c[6] ? c[6](wlGP(A)) : "";
+/* one stat, best first: [{r:rank, id, t:club, name, num, pos, v:"printed", x:"small print"}] */
+function wlTop(A, kind, c, club){
+  const [, , val, fmt, sub, ok, , low] = c, gp = wlGP(A), src = kind === "tk" ? A.t : kind === "wk" ? A.w : A.p, L = [];
+  for (const k in src){ const v = src[k], t = kind === "tk" ? k : wlClubOf(+k), p = kind === "tk" ? [] : wlP(+k); if ((club && t !== club) || (ok && !ok(v, gp, p))) continue; const y = val(v); if (isFinite(y) && (low || y > 0)) L.push({ id: kind === "tk" ? wlNo(k) : +k, t:t, v0:v, y:y, p:p }); }
+  L.sort((a, b) => (low ? a.y - b.y : b.y - a.y) || (kind === "sk" ? b.v0[1] - a.v0[1] || a.v0[0] - b.v0[0] : kind === "wk" ? b.v0[1] - a.v0[1] || a.v0[6] / a.v0[5] - b.v0[6] / b.v0[5] : 0) || a.id - b.id);
+  let r = 0; return L.map((x, i) => { if (!i || fmt(x.y) !== fmt(L[i - 1].y)) r = i + 1; return { r:r, id:x.id, t:x.t, name: kind === "tk" ? byId[x.t].name : x.p[0], num: String(x.p[1] || ""), pos:x.p[2] || "", v:fmt(x.y), x:sub(x.v0) }; });
+}
+
+/* ---- the Leaders tab ---- */
+const wlRow = (x, kind, own) => '<a class="ldr' + (x.r === 1 && x.top ? " one" : "") + (isFav(x.t) && !own ? " me" : "") + '" href="#/club/' + esc(x.t) + '"><span class="rk">' + x.r + '</span>' + crest(byId[x.t], x.top ? 42 : 28) + '<span class="nm"><b>' + esc(x.name) + '</b><small>' + (kind === "tk" || own ? "" : esc(byId[x.t].code) + " · ") + (x.pos ? esc(x.pos) + " · " : "") + esc(x.x) + '</small></span><span class="vl">' + esc(x.v) + '</span></a>';
+function wlCard(A, kind, c, n, club){
+  const L = wlTop(A, kind, c, club), key = A.k + c[0], o = !club && WL.open[key], m = club ? "" : wlMin(A, c); if (L[0]) L[0].top = 1;
+  return '<section class="ldc"><h3>' + esc(c[1]) + (m ? '<small>' + esc(m) + '</small>' : '') + '</h3>' + (L.slice(0, o ? 25 : n).map(x => wlRow(x, kind, !!club)).join("") || '<p class="note">Nobody yet.</p>') +
+    (!club && L.length > n ? '<button type="button" class="ldm" data-wo="' + esc(key) + '" aria-expanded="' + !!o + '">' + (o ? "Show less" : "Show top " + Math.min(25, L.length)) + '</button>' : '') + '</section>';
+}
+function viewLeaders(comp, kind){
+  setTab("leaders");
+  let po = false; if (comp === "ascent"){ comp = "ntl"; po = true; }
+  if (!comp || !wlHas(comp) || (isCup(comp) && !cupById(comp))) comp = ls.get("twl-leadlg") || "ntl"; if (!wlHas(comp)) comp = "ntl"; if (!WCAT[kind]) kind = "sk";
+  const base = isCup(comp) ? comp.slice(4) : comp, cup = cupById("cup-" + base), here = po ? "ascent" : comp; ls.set("twl-leadlg", base);
+  const A = wlBoard(comp, po), asc = base === "ntl" && wlAscent(), cupOn = cup && WL.idx && Date.now() >= (WL.idx.C[cup.id] || [Infinity])[0];
+  const comps = [[base, base === "apex" ? "Apex League" : "League"]].concat(asc ? [["ascent", "The Ascent"]] : []).concat(cupOn ? [[cup.id, cup.name]] : []);
+  const pill = id => '<a href="#/leaders/' + id + '/' + kind + '"' + (id === base ? ' aria-current="page"' : '') + '>' + (byLg[id] ? leagueMark(byLg[id], 22) : hornArt(22)) + '<span>' + esc(byLg[id] ? byLg[id].short : "Apex") + '</span></a>';
+  const seg2 = (items, cur, href, label) => '<div class="seg" role="group" aria-label="' + label + '">' + items.map(s => '<a href="' + href(s[0]) + '"' + (s[0] === cur ? ' aria-current="page"' : '') + '>' + esc(s[1]) + '</a>').join("") + '</div>';
+  let h = '<div class="wrap"><div class="pagehead"><h1>Leaders</h1></div><div class="pills" role="group" aria-label="Pick a league">' + ["apex"].concat(D.leagues.map(L => L.id)).map(pill).join("") + '</div>' +
+    '<div class="ldbar">' + (comps.length > 1 ? seg2(comps, here, id => "#/leaders/" + id + "/" + kind, "Pick a competition") : "") + seg2([["sk","Skaters"],["wk","Wardens"],["tk","Clubs"]], kind, k => "#/leaders/" + here + "/" + k, "Pick a list") + '</div>';
+  if (A === null) h += '<p class="note">Loading the leaders…</p>';
+  else if (!A || !A.n) h += '<div class="empty"><h3>No leaders yet</h3><p style="margin:0">They fill in after the first match ends.</p></div>';
+  else h += '<p class="note">' + esc((po ? "The Ascent" : lgName(comp)) + ", " + wn(A.n) + (A.n === 1 ? " match" : " matches") + " so far.") + '</p><div class="ldg">' + WCAT[kind].map(c => wlCard(A, kind, c, 5)).join("") + '</div><p class="note">Points are goals plus assists. Every goal has one scorer and five assists. Shootout goals don’t count as goals.</p>';
+  V.innerHTML = h + foot() + '</div>';
+}
+/* a club's own leaders, on its page */
+function wlTeam(id){
+  const lg = byId[id].lg; if (!byLg[lg] || byLg[lg].tier2) return ""; const A = wlBoard(lg, false), top = '<section><h2 class="sec">Team leaders</h2>'; if (A === null) return top + '<p class="note">Loading the leaders…</p></section>'; if (!A || !A.t[id]) return "";
+  const pick = (k, ids) => ids.map(i => [k, WCAT[k].find(c => c[0] === i)]), key = "t" + id, o = WL.open[key], b = wlNo(id), rows = (src, a, z) => { const L = []; for (let i = b + a; i < b + z; i++) if (src[i]) L.push([wlP(i), src[i]]); return L; };
+  let full = "";
+  if (o){ const td = a => a.map(x => '<td>' + x + '</td>').join(""), tb = (hd, body) => '<div class="tablewrap" style="margin-top:12px"><table class="std stat"><thead><tr><th class="l">#</th><th class="l club">Player</th>' + hd.map(x => '<th>' + x + '</th>').join("") + '</tr></thead><tbody>' + body + '</tbody></table></div>', nm = p => '<tr><td class="l">' + esc(p[1]) + '</td><td class="l club">' + esc(p[0]) + '</td>';
+    full = tb(["Pos","GP","G","A","P","SOG","SH%","SPG","GWG","BM","ST%"], rows(A.p, 0, 42).sort((x, y) => wpt(y[1]) - wpt(x[1]) || y[1][1] - x[1][1]).map(([p, v]) => nm(p) + td([esc(p[2]), v[0], v[1], v[2], '<b>' + wpt(v) + '</b>', v[3], v[3] ? wp1(v[1] / v[3]) : "–", v[4], v[6], v[13], v[15] ? wp1(v[14] / v[15]) : "–"]) + '</tr>').join("")) +
+      tb(["GS","Record","SA","GA","SV%","GAA","SO"], rows(A.w, 42, 48).sort((x, y) => y[1][0] - x[1][0]).map(([p, v]) => nm(p) + td([v[0], wrec(v), wn(v[5]), v[6], w3(1 - v[6] / v[5]), w2(v[6] / v[0]), v[7]]) + '</tr>').join("")) + '<p class="note">Warden records are W-L-OTL-SOL-TIE.</p>'; }
+  return top + '<div class="ldg tm">' + pick("sk", ["p","g","a","pg"]).concat(pick("wk", ["ww","sv"])).map(([k, c]) => wlCard(A, k, k === "wk" ? c.map((x, i) => i === 5 ? null : x) : c, 3, id)).join("") + '</div><button type="button" class="ldm wide" data-wo="' + esc(key) + '" aria-expanded="' + !!o + '">' + (o ? "Hide full stats" : "Full team stats") + '</button>' + full + (WL.idx && entrantsHas(id) ? '<p class="note">' + esc(byLg[lg].name) + ' matches only. Apex League numbers are on the Leaders tab.</p>' : '') + '</section>';
+}
+const entrantsHas = id => !!(SSN.meta && SSN.meta.ent.indexOf(id) >= 0);
+
+/* ---- goal cards and team leaders under the scores ---- */
+/* a match's goals so far, each with the scorer's and helpers' counts in that competition at that moment. null while loading */
+function wlGoals(id){
+  const f = fxById(id); if (!f || !wlHas(f.lg)) return { goals:[], so:null, final:false }; const X = wlIdx(), now = Date.now(), fin = now >= f._e; if (now < f._d) return { goals:[], so:null, final:false };
+  const day = wlGet("g-" + f.date); if (!X || !day) return null; const g = day[id]; if (!g) return { goals:[], so:null, final:fin };
+  const B = [wlNo(f.away), wlNo(f.home)], t = (now - f._d) / 60000, sc = [0, 0], who = i => { const p = wlP(i); return { id:i, name:p[0], num:String(p[1]), pos:p[2] }; };
+  return { final:fin, so: fin && g.so ? g.so : null, goals: g.g.filter(x => fin || x[17] <= t).map(x => { const s = x[2], as = []; sc[s]++; for (let q = 6; q < 16; q += 2) as.push(Object.assign(who(B[s] + x[q]), { n:x[q + 1] })); return Object.assign(who(B[s] + x[3]), { per:x[0], sec:x[1], side:s, n:x[4], k:x[5], as:as, sp:x[16], sc:sc.slice() }); }) };
+}
+const wlWho = x => x.name + (x.k > 1 ? ": " + x.k : "") + " (" + x.n + ")";
+function wlDisc(id, num){ const c = byId[id]; return '<span class="gdc" style="--tc:' + esc(c.c1) + ';--ta:' + esc(c.c2) + ';--on:' + onColor(c.c1) + '">' + (num !== "" && num != null ? '<b>' + esc(num) + '</b>' : '') + crest(c, num !== "" && num != null ? 26 : 40) + '</span>'; }
+const wlScore = (T, sc, s) => [0, 1].map(i => { const t = esc(byId[T[i]].code) + " " + sc[i]; return i === s ? '<b>' + t + '</b>' : t; }).join(" - ");
+function wlStrip(id){
+  const R = wlGoals(id); if (R === null) return null; const f = fxById(id); if (!R.goals.length && !R.so) return ""; const T = [f.away, f.home];
+  let h = R.goals.map(x => '<article class="gc">' + wlDisc(T[x.side], x.num) + '<div class="gcb"><div class="gcn"><b>' + esc(wlWho(x)) + '</b>' + (x.sp ? '<i>Surge Play</i>' : '') + (x.per > 3 ? '<i>OT winner</i>' : '') + '</div><p>' + x.as.map(y => esc(wlShort(y.name)) + " (" + y.n + ")").join(", ") + '</p><small>' + wlScore(T, x.sc, x.side) + ' <span>(' + wlMS(x.sec) + ' · ' + WPER[x.per] + ')</span></small></div></article>').join("");
+  if (R.so){ const m = R.so, w = m[0] === m[1] ? -1 : m[0] > m[1] ? 0 : 1; h += '<article class="gc">' + (w < 0 ? '<span class="gdc" style="--tc:#22312C;--ta:#7E8F8A">' + '<b>=</b></span>' : wlDisc(T[w], "")) + '<div class="gcb"><div class="gcn"><b>' + (w < 0 ? "Shootout ends level: a tie" : esc(byId[T[w]].name) + " win the shootout") + '</b></div><p>' + esc(byId[T[0]].code) + " " + m[0] + ", " + esc(byId[T[1]].code) + " " + m[1] + '</p><small>' + wlScore(T, [f.as, f.hs], w) + ' <span>(' + (w < 0 ? "Final" : "Final/SO") + ')</span></small></div></article>'; }
+  return wlBox("Goals", R.goals.length, h);
+}
+const wlBox = (t, n, h) => '<div class="gsh">' + t + (n !== "" ? '<span>' + n + '</span>' : '') + '</div><div class="gsw" tabindex="0" role="group" aria-label="' + t + ', swipe for more">' + h + '</div>';
+/* who leads each club in goals, assists and Warden wins right now. An Apex, cup or Ascent match uses that competition once both clubs have played in it,
+   and their league seasons until then. null while loading */
+function wlPreData(id){
+  const f = fxById(id), X = wlIdx(); if (!f || !wlHas(f.lg) || !byId[f.away] || (f._v && f._v > Date.now())) return { tag:"", showing:"", rows:[] }; if (!X) return null;
+  const now = Date.now(); let n = -1; X.T.forEach((t, i) => { if (t <= now) n = i; }); if (n < 0) return { tag:"", showing:"", rows:[] }; const F = wlGet("top-" + n); if (!F) return null;
+  const T = [f.away, f.home], at = (k, t) => { const L = (F[k] || {})[X.K.indexOf(t)]; let q = -1; if (L) for (let i = 0; i < L.length; i += 7) if (X.T[n] + L[i] * 6e4 <= now) q = i; return q < 0 ? null : L.slice(q + 1, q + 7); };
+  const own = f.lg === "ntl" && f._p ? "ntl*" : f.lg; let use = T.map(t => at(own, t)), special = own !== byId[f.away].lg, on = special && use[0] && use[1]; if (special && !on) use = T.map(t => at(byId[t].lg, t));
+  const rows = []; ["Goals", "Assists", "Wins"].forEach((label, q) => T.forEach((t, s) => { const v = use[s]; if (!v || v[q * 2] < 0) return; const p = wlP(wlNo(t) + v[q * 2]); rows.push({ side:s, team:t, name:p[0], num:String(p[1]), pos:p[2], value:String(v[q * 2 + 1]), label: v[q * 2 + 1] === 1 ? label.slice(0, -1) : label }); }));
+  return { showing: on ? own : "league", tag: !special ? "" : on ? (own === "ntl*" ? "The Ascent" : lgName(f.lg)) : "League season", rows:rows };
+}
+function wlPre(id){
+  const R = wlPreData(id); if (R === null) return null; if (!R.rows.length) return "";
+  return wlBox("Team leaders", R.tag ? esc(R.tag) : "", R.rows.map(x => '<article class="gc tl">' + wlDisc(x.team, x.num) + '<div class="gcb"><b>' + esc(x.name) + '</b><small>' + esc([byId[x.team].code, "#" + x.num, x.pos].join(" · ")) + '</small></div><div class="tlv"><b>' + esc(x.value) + '</b><small>' + x.label + '</small></div></article>').join(""));
+}
+/* A day can have 90 matches, so a strip is drawn only when it comes near the screen. pre: also show team leaders on a match that hasn't started */
+function wlSlot(g, pre, big){ return !g.id || !wlHas(lgOf(g)) || (g.state === "pre" ? !pre : false) ? "" : '<div class="gs wait' + (g.state === "pre" ? " p" : "") + '" data-wg="' + esc(g.id) + '" data-wk="' + esc(g.id) + (big ? "f" : "") + '"></div>'; }
+function wlFill(e){
+  if (e.dataset.on) return; const id = e.dataset.wg, k = e.dataset.wk, h = e.classList.contains("p") ? wlPre(id) : wlStrip(id); if (h === null) return;
+  e.dataset.on = 1; e.classList.remove("wait"); e.innerHTML = h; if (!h) e.classList.add("none"); const w = e.querySelector(".gsw"), x = WL.sc[k]; if (w) w.dataset.gk = k; if (w && x){ w.style.scrollSnapType = "none"; w.scrollLeft = x; requestAnimationFrame(() => { w.style.scrollSnapType = ""; }); }
+}
+function wlFillAll(){ if (D) V.querySelectorAll("[data-wg]").forEach(e => { if (WL.near[e.dataset.wk]) wlFill(e); }); }
+function wlKeep(){ V.querySelectorAll("[data-gk]").forEach(e => { if (e.scrollLeft) WL.sc[e.dataset.gk] = e.scrollLeft; else delete WL.sc[e.dataset.gk]; }); }
+function wlHang(moved){ // after every redraw: refill what was on screen at once, watch the rest
+  if (WL.io) WL.io.disconnect(); if (moved) WL.near = {};
+  WL.io = new IntersectionObserver(L => { L.forEach(x => { const id = x.target.dataset.wk; if (x.isIntersecting){ WL.near[id] = 1; wlFill(x.target); } else delete WL.near[id]; }); }, { rootMargin:"700px 0px" });
+  const E = V.querySelectorAll("[data-wg]"); wlFillAll(); E.forEach(e => WL.io.observe(e));
+}
+V.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-wo]"); if (b){ WL.open[b.dataset.wo] = !WL.open[b.dataset.wo]; route(true); } });
+
+/* ---- the same numbers as plain data, for Cleek Live (native). null = still loading, ask again in a moment ---- */
+const wlOut = (A, kind, n, club) => WCAT[kind].map(c => ({ id:c[0], title:c[1], min:wlMin(A, c), rows: wlTop(A, kind, c, club).slice(0, n).map(x => ({ rank:x.r, team:x.t, name:x.name, num:x.num, pos:x.pos, value:x.v, detail:x.x })) }));
+/* a competition's leaders: a league id, "apex", a cup id, or "ascent". comps = the switch to show above the lists */
+function wlFeed(comp){
+  const po = comp === "ascent"; if (po) comp = "ntl"; const none = { games:0, name: po ? "The Ascent" : lgName(comp), comps:[], skaters:[], wardens:[], teams:[] }; if (!wlHas(comp)) return none;
+  if (!wlIdx()) return null; const base = isCup(comp) ? comp.slice(4) : comp, A = wlBoard(comp, po); if (A === null || (base === "ntl" && wlPart("ntl", Date.now()) === null)) return null;
+  const cup = cupById("cup-" + base); none.comps = [{ id:base, name: base === "apex" ? "Apex League" : "League" }].concat(base === "ntl" && wlAscent() ? [{ id:"ascent", name:"The Ascent" }] : []).concat(cup && Date.now() >= (WL.idx.C[cup.id] || [Infinity])[0] ? [{ id:cup.id, name:cup.name }] : []);
+  return A && A.n ? Object.assign(none, { games:A.n, skaters:wlOut(A, "sk", 25), wardens:wlOut(A, "wk", 25), teams:wlOut(A, "tk", 25) }) : none;
+}
+/* a club's leaders and full stat tables, league matches */
+function wlTeamFeed(id){
+  const c = byId[id], none = { games:0, skaters:[], wardens:[], lines:[], goalies:[] }; if (!c || !wlHas(c.lg)) return none; const A = wlBoard(c.lg, false); if (A === null) return null; if (!A || !A.t[id]) return none;
+  const b = wlNo(id), L = (src, a, z, f) => { const o = []; for (let i = b + a; i < b + z; i++) if (src[i]){ const p = wlP(i); o.push(Object.assign({ name:p[0], num:String(p[1]), pos:p[2] }, f(src[i]))); } return o; };
+  return { games:A.t[id][0], skaters:wlOut(A, "sk", 10, id), wardens:wlOut(A, "wk", 10, id),
+    lines: L(A.p, 0, 42, v => ({ gp:v[0], g:v[1], a:v[2], p:wpt(v), sog:v[3], spg:v[4], gwg:v[6], bm:v[13], stw:v[14], stt:v[15] })).sort((x, y) => y.p - x.p || y.g - x.g),
+    goalies: L(A.w, 42, 48, v => ({ gs:v[0], w:v[1], l:v[2], otl:v[3], sol:v[4], tie:v[8], sa:v[5], ga:v[6], sv:w3(1 - v[6] / v[5]), gaa:w2(v[6] / v[0]), so:v[7] })).sort((x, y) => y.gs - x.gs) };
+}
+/* just the goal cards of a match: light, for the scores list */
+function wlCardFeed(id){ const R = wlGoals(id); return R && { final:R.final, shootout:R.so, goals: R.goals.map(x => ({ period:WPER[x.per], time:wlMS(x.sec), side:x.side, label:wlWho(x), name:x.name, num:x.num, season:x.n, game:x.k, assists: x.as.map(y => ({ name:y.name, short:wlShort(y.name), season:y.n })), surge:!!x.sp, otWinner:x.per > 3, score:x.sc })) }; }
+/* the whole box score of a match: goals, Breaches, shootout, players, Wardens, team stats */
+function wlBoxFeed(id){
+  const f = fxById(id), C = wlCardFeed(id); if (C === null) return null; const none = Object.assign(C, { sog:null, breaches:[], shots:[], players:[[], []], wardens:[null, null], stats:[] }), now = Date.now(); if (!f || !wlHas(f.lg) || now < f._d) return none;
+  const c = wlPart(f.lg, f._d); if (c === null) return null; const g = c && c.G.find(x => x.i === id); if (!g) return none;
+  const fin = C.final, t = (now - f._d) / 60000, B = [wlNo(f.away), wlNo(f.home)], nm = (s, j) => wlP(B[s] + j), R = wlGoals(id).goals, br = g.b.filter(b => fin || b[5] <= t), n = s => R.filter(x => x.side === s).length, sp = s => R.filter(x => x.side === s && x.sp).length;
+  const ch = s => br.filter(b => b[2] === s).reduce((k, b) => k + (b[4] >= 20 ? 0 : b[4] === 8 ? 2 : 1), 0), bm = s => br.filter(b => b[2] === s).reduce((k, b) => k + b[4], 0), stats = [["Goals", n(0), n(1)], ["Surge Play", sp(0) + " of " + ch(1), sp(1) + " of " + ch(0)], ["Breaches", br.filter(b => !b[2]).length, br.filter(b => b[2]).length], ["Breach minutes", bm(0), bm(1)]];
+  if (fin) stats.unshift(["Shots on goal", g.o[0], g.o[1]]), stats.push(["Warden saves", (g.o[1] - n(1)) + " of " + g.o[1], (g.o[0] - n(0)) + " of " + g.o[0]], ["Strikeoffs won"].concat([0, 1].map(s => g.t[s].reduce((k, v, i) => i % 2 ? k : k + v, 0))));
+  return Object.assign(none, { sog: fin ? g.o : null, stats: stats.map(r => r.map(String)), breaches: br.map(b => ({ period:WPER[b[0]], time:wlMS(b[1]), side:b[2], player:nm(b[2], b[3])[0], minutes:b[4] })),
+    shots: fin && g.so ? g.so.map((x, i) => ({ round:Math.floor(i / 2) + 1, side:x[0], shooter:nm(x[0], x[1])[0], scored:!!x[2] })) : [],
+    players: [0, 1].map(s => { const Q = {}, z = i => Q[i] || (Q[i] = { g:0, a:0, s: fin ? 0 : null }); if (fin) for (let j = 0; j < 42; j++) z(B[s] + j).s = parseInt(g.s[s][j], 36); R.forEach(x => { if (x.side === s){ z(x.id).g++; x.as.forEach(y => z(y.id).a++); } });
+      return Object.keys(Q).map(i => { const p = wlP(+i), q = Q[i]; return { num:String(p[1]), name:p[0], pos:p[2], g:q.g, a:q.a, p:q.g + q.a, sog:q.s }; }).sort((x, y) => y.p - x.p || y.g - x.g || y.sog - x.sog); }),
+    wardens: [0, 1].map(s => { const p = nm(s, g.w[s]), ga = n(1 - s), sa = g.o[1 - s]; return { num:String(p[1]), name:p[0], saves: fin ? sa - ga : null, shots: fin ? sa : null, pct: fin ? w3(1 - ga / sa) : "" }; }) });
+}
+/* the Team leaders row of a match that hasn't started */
+function wlPreFeed(id){ const f = fxById(id), R = wlPreData(id); return R && { started: !!f && Date.now() >= f._d, tag:R.tag, rows:R.rows }; }
+/*END-WLEAD-JS*/
+
 // ---------- router ----------
 var lastRoute = "";
 function fixMacrons(el){
@@ -1174,7 +1415,7 @@ function fixMacrons(el){
 }
 function route(keepScroll){
   if (!D) return;
-  ssnSync();
+  ssnSync(); wlKeep();
   var p = (location.hash || "#/").slice(2).split("/");
   var key = location.hash;
   if (p[0] === "tables" || p[0] === "league") viewLeague(p[1], p[2]);
@@ -1182,9 +1423,11 @@ function route(keepScroll){
   else if (p[0] === "clubs") viewClubs(p[1]);
   else if (p[0] === "apex") viewApex(p[1]);
   else if (p[0] === "cups") viewCups(p[1]);
+  else if (p[0] === "leaders") viewLeaders(p[1], p[2]);
   else if (p[0] === "matches" || p[0] === "scores") viewMatches(p[1], p[2]);
   else viewMatches();
   fixMacrons(V);
+  wlHang(key !== lastRoute);
   syncPush();
   if (!keepScroll && key !== lastRoute) window.scrollTo(0, 0);
   lastRoute = key;
