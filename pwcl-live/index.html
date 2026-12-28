@@ -488,6 +488,15 @@ body.sheet-lock{overflow:hidden}
 .gc small{display:block;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
 .gc small b{color:var(--ink)}.gc small span{white-space:nowrap}
 .gs+.ft{margin-top:6px}
+.gc.tl{grid-template-columns:58px minmax(0,1fr) auto;align-items:center}
+.gc.tl .gcb b{display:block;font-size:15px;line-height:1.2}
+.gc.tl .gcb small{margin-top:3px;font-size:12.5px}
+.tlv{text-align:center;min-width:46px}
+.tlv b{display:block;font:800 32px/1 var(--fd);font-variant-numeric:tabular-nums}
+.gc .tlv small{font-size:12px;margin-top:2px}
+.tlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.tbl-h small.mu{font:600 12px/1 var(--ft);letter-spacing:0;text-transform:none}
+.jumbo .gs{margin:12px -16px 14px}
 .ldg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
 .ldg.tm{grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
 .ldc{background:linear-gradient(180deg,var(--panel-a),var(--panel-b));border:1px solid var(--line);border-radius:18px;overflow:hidden}
@@ -623,9 +632,9 @@ function card(g){
   if(lv){st=`<b class="live"><span class="lb">LIVE</span> <span class="lclk" data-k="${esc(key)}">${esc(liveTxt(lv))}</span></b>`;ft=`<span>${lv.st?'Game stats so far':esc(PER[lv.per]||'Last break')}</span><span>${esc(T(h).arena||'')}</span>${bx}`}
   else if(r){st=`<b>${esc(decTxt(r))}</b>`;ft=`<span>${r.len?`Length ${esc(r.len)}`:''}</span><span>${esc(T(h).arena||'')}</span>${bx}`}
   else if(old){st=`<b>Played</b>`;ft=`<span>Score not on file</span>`}
-  else{const s=s0;st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>Knur drop ${esc(fTime(g[1]))} ${esc(tzAbbr())}</b>`}
+  else{const s=s0;st=s.live?`<b class="live">${esc(s.t)}</b>`:`<b>Knur drop ${esc(fTime(g[1]))} ${esc(tzAbbr())}</b>`;if(!s.live)ft=`<span></span>${bx}`}
   return `<div class="card${lv?' on':''}${up?' up':''}${pre?' pre':''}${isFav(a)||isFav(h)?' fav':''}"><div class="st">${st}<span>${poTag(key)}${esc(r?'':T(h).arena)}</span></div>
-  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?ldrSog(sc,key,0):null,sc&&sc.sa>sc.sh,'a',od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?ldrSog(sc,key,1):null,sc&&sc.sh>sc.sa,'h',od[1])}${r?lineScore(r):''}${lv||r?ldrStrip(key):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
+  ${teamRow(a,sc&&sc.as,r?r.as>r.hs:true,!!sc,sc?ldrSog(sc,key,0):null,sc&&sc.sa>sc.sh,'a',od[0])}${teamRow(h,sc&&sc.hs,r?r.hs>r.as:true,!!sc,sc?ldrSog(sc,key,1):null,sc&&sc.sh>sc.sa,'h',od[1])}${r?lineScore(r):''}${lv||r?ldrStrip(key):pre?ldrPre(key):''}${ft?`<div class="ft">${ft}</div>`:''}</div>`;
 }
 function latestNight(){const ds=Object.keys(S.nights).filter(d=>(S.nights[d].games||[]).length).sort();return ds[ds.length-1]}
 function ticker(){
@@ -734,8 +743,8 @@ function jumbo(compact){
   const st=live?`<span class="lb">LIVE</span> <span class="lclk" data-k="${esc(d+'_'+a+'_'+h)}">${esc(liveTxt(lv))}</span>`:fin?esc(decTxt(r)):(row?(stLive.live?esc(stLive.t):('Knur drop '+esc(fTime(row[1]))+' '+esc(tzAbbr()))):'');
   const side=(k,sc,lose,sog,lead)=>`<div class="jside${lose?' l':''}" data-team="${esc(k)}">${logo(k,compact?52:76)}<span class="jnm"><b>${esc(T(k).city)}</b><small>${esc(nick(k))}${sog!=null?` · <span class="sog${lead?' up':''}">SOG ${esc(sog)}</span>`:''}</small></span>${show?`<span class="led${fin&&!lose?' win':''}">${esc(sc)}</span>`:''}</div>`;
   const drop=(!show&&row&&!stLive.live)?`<div class="jdrop"><span class="led words">Knur drop</span><b>${esc(fTime(row[1]))} ${esc(tzAbbr())}</b></div>`:'';
-  const cta=`<button class="pri" data-box="${esc(d+'_'+a+'_'+h)}">Box score</button><button data-date="${esc(d)}">This night</button>`;
-  return `<section class="jumbo${live?' live':''}${compact?' compact':''}${isFav(a)||isFav(h)?' fav':''}"><div class="jtop"><span class="jk">Featured · ${esc(fDate(d))}</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA,sa,sa!=null&&sh!=null&&sa>sh)}<div class="jvs">at</div>${side(h,hs,loseH,sh,sa!=null&&sh!=null&&sh>sa)}</div>${drop}<p class="jmeta">${esc(where||'')}</p><div class="jacts">${cta}</div></section>`;
+  const cta=`<button class="pri" data-box="${esc(d+'_'+a+'_'+h)}">Gamecenter</button><button data-date="${esc(d)}">This night</button>`;
+  return `<section class="jumbo${live?' live':''}${compact?' compact':''}${isFav(a)||isFav(h)?' fav':''}"><div class="jtop"><span class="jk">Featured · ${esc(fDate(d))}</span><span class="jst">${st}</span></div><div class="jmatch">${side(a,as,loseA,sa,sa!=null&&sh!=null&&sa>sh)}<div class="jvs">at</div>${side(h,hs,loseH,sh,sa!=null&&sh!=null&&sh>sa)}</div>${drop}<p class="jmeta">${esc(where||'')}</p>${show?ldrStrip(d+'_'+a+'_'+h,'f'):drop?ldrPre(d+'_'+a+'_'+h,'f'):''}<div class="jacts">${cta}</div></section>`;
 }
 
 const PL_={'1':'1st','2':'2nd','3':'3rd','4':'4th',OT:'OT',SO:'SO'};
@@ -776,6 +785,7 @@ function revealed(p,now){
 function vBox(key){
   const m=/^(\d{4}-\d\d-\d\d)_([A-Z]+)_([A-Z]+)$/.exec(key);if(!m)return '<div class="empty">That game is not on the schedule.</div>';
   const [,d,a,h]=m;const back=`<button class="back" data-goto="${esc(d)}">← ${esc(fDate(d))} scores</button>`;
+  const soon=ldrSoon(d,a,h);if(soon)return ldrPreview(key,soon,back);
   ssnDay(d);
   const p=(S.P||{})[key],inS=SSN.meta&&SSN.meta.dates.includes(d);
   if(!p&&inS&&!SSN.days[d])return back+'<p class="sub">Loading the box score…</p>';
@@ -1033,10 +1043,32 @@ const ldrWho=x=>`${x.name}${x.k>1?`: ${x.k}`:''} (${x.n})`,ldrMS=n=>`${String(Ma
 const ldrCode=k=>typeof code==='function'?code(k):C.code(k);
 function ldrDisc(k,num){const f=fills(k);return `<span class="gdc" style="--tc:${esc(f.primary)};--tm:${esc(f.mid)};--ta:${esc(f.trim)}">${num!==''&&num!=null?`<b>${esc(num)}</b>`:''}${logo(k)}</span>`}
 /* the swipeable row of goals under a score */
-function ldrStrip(key){const now=Date.now(),[d,a,h]=key.split('_'),G=ldrGoals(key,now);if(!G||!G.length)return '';const g=ldrRec(key),T2=[a,h];
+function ldrStrip(key,sfx){const now=Date.now(),[d,a,h]=key.split('_'),G=ldrGoals(key,now);if(!G||!G.length)return '';const g=ldrRec(key),T2=[a,h];
  const card=x=>{const k=T2[x.side],ot=x.per>3;return `<article class="gc">${ldrDisc(k,x.num)}<div class="gcb"><div class="gcn"><b>${esc(ldrWho(x))}</b>${x.sp?'<i>Surge Play</i>':''}${ot?'<i>OT winner</i>':''}</div><p>${x.as.map(y=>`${esc(ldrShort(y.name))} (${y.n})`).join(', ')}</p><small>${[0,1].map(s=>{const t=`${esc(ldrCode(T2[s]))} ${x.sc[s]}`;return s===x.side?`<b>${t}</b>`:t}).join(' - ')} <span>(${ldrMS(x.sec)} · ${LPER[x.per]||'OT'})</span></small></div></article>`};
  let end='';if(now>=g.E&&g.c==='SO'&&g.so){const w=g.f[0]>g.f[1]?0:1,m=[0,0];g.so.forEach(q=>{m[q[0]]+=q[2]});end=`<article class="gc">${ldrDisc(T2[w],'')}<div class="gcb"><div class="gcn"><b>${esc(T(T2[w]).city)} win the shootout</b></div><p>${esc(T(T2[w]).city)} ${m[w]}, ${esc(T(T2[1-w]).city)} ${m[1-w]}</p><small>${[0,1].map(s=>{const t=`${esc(ldrCode(T2[s]))} ${g.f[s]}`;return s===w?`<b>${t}</b>`:t}).join(' - ')} <span>(Final/SO)</span></small></div></article>`}
- return `<div class="gs"><div class="gsh">Goals<span>${G.length}</span></div><div class="gsw" data-gk="${esc(key)}" tabindex="0" role="group" aria-label="Goals, swipe for more">${G.map(card).join('')}${end}</div></div>`}
+ return `<div class="gs"><div class="gsh">Goals<span>${G.length}</span></div><div class="gsw" data-gk="${esc(key)}${sfx||''}" tabindex="0" role="group" aria-label="Goals, swipe for more">${G.map(card).join('')}${end}</div></div>`}
+/* TEAM LEADERS on a game that hasn't started: goals, assists and Warden wins, away then home, from the same totals as the Leaders page.
+   Everybody's season leader shows, hurt or not. Ties go to the better goal scorer, then fewer games; for Wardens the better save %. A playoff game
+   uses playoff totals once both clubs have a playoff game behind them. null while loading, {rows:[]} before anyone has played. */
+const LPRE=[['sk','g','Goals'],['sk','a','Assists'],['wk','ww','Wins']],LONE=new WeakMap();
+function ldrOne(A,kind,id,k){let m=LONE.get(A);if(!m)LONE.set(A,m={});const q=id+k;if(!(q in m))m[q]=ldrTop(A,kind,LCAT[kind].find(c=>c[0]===id),k)[0]||(kind==='wk'?ldrNoWin(A,k):null);return m[q]}
+function ldrNoWin(A,k){const L=Object.keys(A.w).filter(i=>A.w[i].t===k).sort((x,y)=>A.w[y].v[0]-A.w[x].v[0]||A.w[x].v[6]/A.w[x].v[5]-A.w[y].v[6]/A.w[y].v[5]||x-y);return L.length?{id:+L[0],t:k,name:ldrName(L[0]),pos:ldrPos(L[0]),v:'0'}:null}   // still looking for a first win: whoever started most
+function ldrPreData(key){const [,a,h]=key.split('_'),now=Date.now(),game=!!(SSN.ptag&&SSN.ptag[key]);let A=ldrBoard(now,false);if(A===null)return null;let po=false;
+ if(game){const B=ldrBoard(now,true);if(B===null)return null;if(B&&B.t[a]&&B.t[h]){A=B;po=true}}
+ const rows=[];if(A)LPRE.forEach(([kd,id,label])=>[a,h].forEach((k,side)=>{const x=ldrOne(A,kd,id,k);if(x)rows.push({side,team:k,label,id:x.id,name:x.name,num:String(ldrNum(x.id)),pos:x.pos,value:x.v})}));
+ return {showing:po?'playoffs':'regular',tag:game?(po?'Playoffs':'Regular season'):'',rows,A}}
+const ldrPreCard=x=>`<article class="gc tl">${ldrDisc(x.team,x.num)}<div class="gcb"><b>${esc(x.name)}</b><small>${[ldrCode(x.team),x.num?'#'+x.num:'',x.pos].filter(Boolean).map(esc).join(' · ')}</small></div><div class="tlv"><b>${esc(x.value)}</b><small>${x.value==='1'?x.label.replace(/s$/,''):x.label}</small></div></article>`;
+function ldrPre(key,sfx){const D=ldrPreData(key);if(!D||!D.rows.length)return '';
+ return `<div class="gs"><div class="gsh">Team leaders${D.tag?`<span>${D.tag}</span>`:''}</div><div class="gsw" data-gk="t${esc(key)}${sfx||''}" tabindex="0" role="group" aria-label="Team leaders, swipe for more">${D.rows.map(ldrPreCard).join('')}</div></div>`}
+/* the schedule row of a game that hasn't started, or null */
+function ldrSoon(d,a,h){if(result(d,a,h)||liveOf(d,a,h))return null;const g=S.sched.find(g=>g[0]===d&&g[2]===a&&g[3]===h);return g&&!status(g).live?g:null}
+/* Gamecenter before the knur drops: who, when, where, team leaders and the season so far */
+function ldrPreview(key,g,back){const [d,a,h]=key.split('_'),D=ldrPreData(key),where=(typeof VENUE!=='undefined'&&VENUE[g[5]])||T(h).arena||'';
+ const side=(k,r)=>{const t=`<span><b>${esc(T(k).city)}</b><small>${esc(rec(k))}</small></span>`;return `<div class="bxt${r?' r':''}">${r?t+logo(k,46):logo(k,46)+t}</div>`};
+ const head=`<div class="bxh">${side(a)}<div class="bxm"><b>Knur drop ${esc(fTime(g[1]))} ${esc(tzAbbr())}</b><small>${poTag(key)}${esc(fDate(d))} · ${esc(where)}</small></div>${side(h,1)}</div>`;
+ if(!D)return back+head+'<p class="sub">Loading the team leaders…</p>';if(!D.rows.length)return back+head+'<div class="empty">The team leaders fill in after the first game ends.</div>';
+ const x=D.A.t[a],y=D.A.t[h],tag=D.tag?` <small class="mu">${D.tag}</small>`:'';
+ return back+head+`<h3 class="tbl-h">Team leaders${tag}</h3><div class="tlg">${D.rows.map(ldrPreCard).join('')}</div>`+(x&&y?`<h3 class="tbl-h">Season so far${tag}</h3><div class="scroll"><table class="ts"><thead><tr><th class="t"></th><th>${esc(ldrCode(a))}</th><th>${esc(ldrCode(h))}</th></tr></thead><tbody>${LCAT.tk.map(c=>{const p=c[2](x),q=c[2](y),f=c[3](p),z=c[3](q),w=f===z?-1:(c[7]?p<q:p>q)?0:1;return `<tr><td class="t">${esc(c[1])}</td><td>${w===0?`<b>${f}</b>`:f}</td><td>${w===1?`<b>${z}</b>`:z}</td></tr>`}).join('')}</tbody></table></div>`:'')}
 const ldrKeep=()=>[...document.querySelectorAll('[data-gk]')].reduce((o,e)=>{if(e.scrollLeft)o[e.dataset.gk]=e.scrollLeft;return o},{});
 const ldrBack=o=>{for(const k in o){const e=document.querySelector(`[data-gk="${k}"]`);if(e){e.style.scrollSnapType='none';e.scrollLeft=o[k];requestAnimationFrame(()=>{e.style.scrollSnapType=''})}}};
 /* the stats. each: [id, title, value(v, player), how to print it, small print(v), who counts(v, gp, player), 1 = low is best] */
@@ -1059,7 +1091,7 @@ tk:[
 /* one stat, best first: [{r:rank, id, t:club, name, pos, v:'printed', x:'small print'}] */
 function ldrTop(A,kind,c,club){const [id,title,val,fmt,sub,ok,min,low]=c,gp=Math.max(1,...Object.values(A.t).map(v=>v[0])),src=kind==='tk'?Object.keys(A.t).map(t=>({id:t,t,v:A.t[t]})):Object.keys(kind==='sk'?A.p:A.w).map(i=>({id:+i,t:(kind==='sk'?A.p:A.w)[i].t,v:(kind==='sk'?A.p:A.w)[i].v}));
  const L=src.filter(x=>(!club||x.t===club)&&(!ok||ok(x.v,gp,LDR.idx.P[x.id]||[]))).map(x=>Object.assign(x,{y:val(x.v)})).filter(x=>isFinite(x.y)&&(low||x.y>0));
- L.sort((a,b)=>(low?a.y-b.y:b.y-a.y)||(kind==='sk'?(b.v[1]-a.v[1])||(a.v[0]-b.v[0]):kind==='wk'?b.v[1]-a.v[1]:0)||a.id-b.id);let r=0;
+ L.sort((a,b)=>(low?a.y-b.y:b.y-a.y)||(kind==='sk'?(b.v[1]-a.v[1])||(a.v[0]-b.v[0]):kind==='wk'?(b.v[1]-a.v[1])||(a.v[6]/a.v[5]-b.v[6]/b.v[5]):0)||a.id-b.id);let r=0;
  return L.map((x,i)=>{if(!i||fmt(x.y)!==fmt(L[i-1].y))r=i+1;return {r,id:x.id,t:x.t,name:kind==='tk'?T(x.t).name:ldrName(x.id),pos:kind==='tk'?'':ldrPos(x.id),v:fmt(x.y),x:sub(x.v)}})}
 const ldrMin=(A,c)=>c[6]?c[6](Math.max(1,...Object.values(A.t).map(v=>v[0]))):'';
 const ldrRow=(x,kind,big,own)=>`<div class="ldr${big?' one':''}${isFav(x.t)?' me':''}"><span class="rk">${x.r}</span>${logo(x.t,big?46:28)}<span class="nm" data-team="${esc(x.t)}"><b>${esc(x.name)}</b><small>${[kind==='tk'||own?'':ldrCode(x.t),x.pos,''].filter((y,i)=>y||i>1).map(esc).join(' · ')}${esc(x.x)}</small></span><span class="vl">${esc(x.v)}</span></div>`;
@@ -1111,6 +1143,7 @@ function ldrBoxFeed(key){const c=ldrDay(key.slice(0,10));if(c===null)return null
   breaches:g.b.filter(b=>fin||(b[5]!=null&&b[5]<=t)).map(b=>({period:LPER[b[0]],time:ldrMS(b[1]),side:b[2],player:nm(b[2],b[3]),minutes:b[4]})),shootout:fin&&g.so?g.so.map((x,i)=>({round:Math.floor(i/2)+1,side:x[0],shooter:nm(x[0],x[1]),scored:!!x[2]})):[],
   players:[0,1].map(s=>{const R={},z=i=>R[i]||(R[i]={g:0,a:0,s:fin?0:null});if(fin)g.L[s].forEach((i,j)=>{z(i).s=parseInt(g.s[s][j],36)});G.forEach(x=>{if(x.side===s){z(x.id).g++;x.as.forEach(y=>z(y.id).a++)}});return Object.keys(R).map(i=>({num:String(ldrNum(i)),name:ldrName(i),pos:ldrPos(i),g:R[i].g,a:R[i].a,p:R[i].g+R[i].a,sog:R[i].s})).sort((x,y)=>y.p-x.p||y.g-x.g||y.sog-x.sog)}),
   wardens:[0,1].map(s=>{const ga=G.filter(x=>x.side!==s).length,sa=g.o[1-s];return {num:String(ldrNum(g.w[s])),name:ldrName(g.w[s]),saves:fin?sa-ga:null,shots:fin?sa:null}})}}
+function ldrPreFeed(key){const D=ldrPreData(key);if(!D)return null;const [d,a,h]=key.split('_');return {started:!ldrSoon(d,a,h),showing:D.showing,tag:D.tag,rows:D.rows.map(x=>({side:x.side,team:x.team,name:x.name,num:x.num,pos:x.pos,value:x.value,label:x.value==='1'?x.label.replace(/s$/,''):x.label}))}}
 /*END-LEAD-JS*/
 function sync(){const now=Date.now(),live=Object.assign({},S.dbLive),nights={};
  for(const d in S.dbNights)nights[d]={date:d,games:(S.dbNights[d].games||[]).slice()};
