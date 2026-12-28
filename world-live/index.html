@@ -1328,7 +1328,7 @@ const wlScore = (T, sc, s) => [0, 1].map(i => { const t = esc(byId[T[i]].code) +
 function wlStrip(id){
   const R = wlGoals(id); if (R === null) return null; const f = fxById(id); if (!R.goals.length && !R.so) return ""; const T = [f.away, f.home];
   let h = R.goals.map(x => '<article class="gc">' + wlDisc(T[x.side], x.num) + '<div class="gcb"><div class="gcn"><b>' + esc(wlWho(x)) + '</b>' + (x.sp ? '<i>Surge Play</i>' : '') + (x.per > 3 ? '<i>OT winner</i>' : '') + '</div><p>' + x.as.map(y => esc(wlShort(y.name)) + " (" + y.n + ")").join(", ") + '</p><small>' + wlScore(T, x.sc, x.side) + ' <span>(' + wlMS(x.sec) + ' · ' + WPER[x.per] + ')</span></small></div></article>').join("");
-  if (R.so){ const m = R.so, w = m[0] === m[1] ? -1 : m[0] > m[1] ? 0 : 1; h += '<article class="gc">' + (w < 0 ? '<span class="gdc" style="--tc:#22312C;--ta:#7E8F8A">' + '<b>=</b></span>' : wlDisc(T[w], "")) + '<div class="gcb"><div class="gcn"><b>' + (w < 0 ? "Shootout ends level: a tie" : esc(byId[T[w]].name) + " win the shootout") + '</b></div><p>' + esc(byId[T[0]].code) + " " + m[0] + ", " + esc(byId[T[1]].code) + " " + m[1] + '</p><small>' + wlScore(T, [f.as, f.hs], w) + ' <span>(' + (w < 0 ? "Final" : "Final/SO") + ')</span></small></div></article>'; }
+  const L = wlLast(id); if (L) h += '<article class="gc">' + (L.side < 0 ? '<span class="gdc" style="--tc:#22312C;--ta:#7E8F8A"><b>=</b></span>' : wlDisc(T[L.side], "")) + '<div class="gcb"><div class="gcn"><b>' + esc(L.title) + '</b></div><p>' + esc(L.detail) + '</p><small>' + wlScore(T, L.score, L.side) + ' <span>(' + L.label + ')</span></small></div></article>';
   return wlBox("Goals", R.goals.length, h);
 }
 const wlBox = (t, n, h) => '<div class="gsh">' + t + (n !== "" ? '<span>' + n + '</span>' : '') + '</div><div class="gsw" tabindex="0" role="group" aria-label="' + t + ', swipe for more">' + h + '</div>';
@@ -1378,17 +1378,19 @@ function wlTeamFeed(id){
     lines: L(A.p, 0, 42, v => ({ gp:v[0], g:v[1], a:v[2], p:wpt(v), sog:v[3], spg:v[4], gwg:v[6], bm:v[13], stw:v[14], stt:v[15] })).sort((x, y) => y.p - x.p || y.g - x.g),
     goalies: L(A.w, 42, 48, v => ({ gs:v[0], w:v[1], l:v[2], otl:v[3], sol:v[4], tie:v[8], sa:v[5], ga:v[6], sv:w3(1 - v[6] / v[5]), gaa:w2(v[6] / v[0]), so:v[7] })).sort((x, y) => y.gs - x.gs) };
 }
-/* just the goal cards of a match: light, for the scores list */
-function wlCardFeed(id){ const R = wlGoals(id); return R && { final:R.final, shootout:R.so, goals: R.goals.map(x => ({ period:WPER[x.per], time:wlMS(x.sec), side:x.side, label:wlWho(x), name:x.name, num:x.num, season:x.n, game:x.k, assists: x.as.map(y => ({ name:y.name, short:wlShort(y.name), season:y.n })), surge:!!x.sp, otWinner:x.per > 3, score:x.sc })) }; }
+/* just the goal cards of a match: light, for the scores list. last = the shootout card that goes after the goals, or null */
+const wlLast = id => { const f = fxById(id), R = wlGoals(id), m = R && R.so; if (!m) return null; const w = m[0] === m[1] ? -1 : m[0] > m[1] ? 0 : 1, T = [f.away, f.home];
+  return { side:w, title: w < 0 ? "Shootout ends level: a tie" : byId[T[w]].name + " win the shootout", detail: byId[T[0]].code + " " + m[0] + ", " + byId[T[1]].code + " " + m[1], score:[f.as, f.hs], label: w < 0 ? "Final" : "Final/SO" }; };
+function wlCardFeed(id){ const R = wlGoals(id); return R && { final:R.final, last:wlLast(id), goals: R.goals.map(x => ({ period:WPER[x.per], time:wlMS(x.sec), side:x.side, label:wlWho(x), name:x.name, num:x.num, season:x.n, game:x.k, assists: x.as.map(y => ({ name:y.name, short:wlShort(y.name), season:y.n })), surge:!!x.sp, otWinner:x.per > 3, score:x.sc })) }; }
 /* the whole box score of a match: goals, Breaches, shootout, players, Wardens, team stats */
 function wlBoxFeed(id){
-  const f = fxById(id), C = wlCardFeed(id); if (C === null) return null; const none = Object.assign(C, { sog:null, breaches:[], shots:[], players:[[], []], wardens:[null, null], stats:[] }), now = Date.now(); if (!f || !wlHas(f.lg) || now < f._d) return none;
+  const f = fxById(id), C = wlCardFeed(id); if (C === null) return null; const none = Object.assign(C, { sog:null, breaches:[], shootout:[], players:[[], []], wardens:[null, null], stats:[] }), now = Date.now(); if (!f || !wlHas(f.lg) || now < f._d) return none;
   const c = wlPart(f.lg, f._d); if (c === null) return null; const g = c && c.G.find(x => x.i === id); if (!g) return none;
   const fin = C.final, t = (now - f._d) / 60000, B = [wlNo(f.away), wlNo(f.home)], nm = (s, j) => wlP(B[s] + j), R = wlGoals(id).goals, br = g.b.filter(b => fin || b[5] <= t), n = s => R.filter(x => x.side === s).length, sp = s => R.filter(x => x.side === s && x.sp).length;
   const ch = s => br.filter(b => b[2] === s).reduce((k, b) => k + (b[4] >= 20 ? 0 : b[4] === 8 ? 2 : 1), 0), bm = s => br.filter(b => b[2] === s).reduce((k, b) => k + b[4], 0), stats = [["Goals", n(0), n(1)], ["Surge Play", sp(0) + " of " + ch(1), sp(1) + " of " + ch(0)], ["Breaches", br.filter(b => !b[2]).length, br.filter(b => b[2]).length], ["Breach minutes", bm(0), bm(1)]];
   if (fin) stats.unshift(["Shots on goal", g.o[0], g.o[1]]), stats.push(["Warden saves", (g.o[1] - n(1)) + " of " + g.o[1], (g.o[0] - n(0)) + " of " + g.o[0]], ["Strikeoffs won"].concat([0, 1].map(s => g.t[s].reduce((k, v, i) => i % 2 ? k : k + v, 0))));
   return Object.assign(none, { sog: fin ? g.o : null, stats: stats.map(r => r.map(String)), breaches: br.map(b => ({ period:WPER[b[0]], time:wlMS(b[1]), side:b[2], player:nm(b[2], b[3])[0], minutes:b[4] })),
-    shots: fin && g.so ? g.so.map((x, i) => ({ round:Math.floor(i / 2) + 1, side:x[0], shooter:nm(x[0], x[1])[0], scored:!!x[2] })) : [],
+    shootout: fin && g.so ? g.so.map((x, i) => ({ round:Math.floor(i / 2) + 1, side:x[0], shooter:nm(x[0], x[1])[0], scored:!!x[2] })) : [],
     players: [0, 1].map(s => { const Q = {}, z = i => Q[i] || (Q[i] = { g:0, a:0, s: fin ? 0 : null }); if (fin) for (let j = 0; j < 42; j++) z(B[s] + j).s = parseInt(g.s[s][j], 36); R.forEach(x => { if (x.side === s){ z(x.id).g++; x.as.forEach(y => z(y.id).a++); } });
       return Object.keys(Q).map(i => { const p = wlP(+i), q = Q[i]; return { num:String(p[1]), name:p[0], pos:p[2], g:q.g, a:q.a, p:q.g + q.a, sog:q.s }; }).sort((x, y) => y.p - x.p || y.g - x.g || y.sog - x.sog); }),
     wardens: [0, 1].map(s => { const p = nm(s, g.w[s]), ga = n(1 - s), sa = g.o[1 - s]; return { num:String(p[1]), name:p[0], saves: fin ? sa - ga : null, shots: fin ? sa : null, pct: fin ? w3(1 - ga / sa) : "" }; }) });
