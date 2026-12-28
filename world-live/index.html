@@ -1395,6 +1395,15 @@ function wlBoxFeed(id){
       return Object.keys(Q).map(i => { const p = wlP(+i), q = Q[i]; return { num:String(p[1]), name:p[0], pos:p[2], g:q.g, a:q.a, p:q.g + q.a, sog:q.s }; }).sort((x, y) => y.p - x.p || y.g - x.g || y.sog - x.sog); }),
     wardens: [0, 1].map(s => { const p = nm(s, g.w[s]), ga = n(1 - s), sa = g.o[1 - s]; return { num:String(p[1]), name:p[0], saves: fin ? sa - ga : null, shots: fin ? sa : null, pct: fin ? w3(1 - ga / sa) : "" }; }) });
 }
+/* who is a player short in a live match right now: { pen: side in the box, left: game seconds, run, rate: game seconds per real second, at }, or null */
+function wlSitFeed(id){
+  const f = fxById(id), now = Date.now(); if (!f || !wlHas(f.lg) || now < f._d || now >= f._e) return null; const c = wlPart(f.lg, f._d), p = (SSN.days[f.date] || {})[id], g = c && c.G.find(x => x.i === id); if (!g || !p) return null;
+  const t = (now - f._d) / 60000, q = (p.seg || []).find(s => t >= s[1] && t < s[2]), per = q ? ["1","2","3","4","OT"].indexOf(String(q[0])) : -1; if (per < 0) return null;
+  const C = per > 3 ? 600 : 900, rate = C / ((q[2] - q[1]) * 60), sec = (t - q[1]) * 60 * rate, G = wlGoals(id).goals.filter(x => x.per === per), used = {}; let out = null;
+  g.b.filter(b => b[0] === per && b[5] <= t && b[4] < 20).forEach(b => { let end = Math.min(C, b[1] + b[4] * 60); for (let j = 0; j < G.length; j++){ const x = G[j]; if (used[j] || x.side === b[2] || x.sec < b[1] || x.sec > end) continue; used[j] = 1; if (b[4] === 4){ end = x.sec; break; } }
+    if (sec < end && (!out || end - sec > out.left)) out = { pen:b[2], left:Math.round(end - sec), run:true, rate:rate, at:now }; });
+  return out;
+}
 /* the Team leaders row of a match that hasn't started */
 function wlPreFeed(id){ const f = fxById(id), R = wlPreData(id); return R && { started: !!f && Date.now() >= f._d, tag:R.tag, rows:R.rows }; }
 /*END-WLEAD-JS*/
