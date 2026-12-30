@@ -771,7 +771,7 @@ function revealed(p,now){
   const br=[],brD=[];
   const bmin=k=>{let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)>>>0}const u=h%100;return u<80?4:u<92?8:u<97?10:20};
   const clkAt=(per,m)=>{const rows=(p.bp||{})[per]||[];let i=-1;for(let j=0;j<rows.length;j++){if(rows[j][0]<=m)i=j;else break}if(i<0)return null;const r=rows[i],n=rows[i+1];if(r[2]&&n&&n[0]>r[0])return r[1]+(n[1]-r[1])*(m-r[0])/(n[0]-r[0]);return r[1]};
-  Object.entries(p.bp||{}).forEach(([per,rows])=>{(rows||[]).forEach((r,ix)=>{if(r[3]!=='Breach'||(!done&&r[0]>t))return;if(r[4]==='a'||r[4]==='h'){const sd=r[4]==='h'?1:0;br.push(sd);brD.push({per,side:sd,at:r[0],clk:r[1],min:bmin(`${p.date}|${p.away}|${p.home}|${per}|${ix}`)})}})});
+  Object.entries(p.bp||{}).forEach(([per,rows])=>{(rows||[]).forEach((r,ix)=>{if(r[3]!=='Breach'||(!done&&r[0]>t))return;if(r[4]==='a'||r[4]==='h'){const sd=r[4]==='h'?1:0;br.push(sd);brD.push({per,side:sd,at:r[0],clk:r[1],min:bmin(`${p.bd||p.date}|${p.away}|${p.home}|${per}|${ix}`)})}})});
   goals.forEach(g=>{const c=clkAt(g.per,g.at),r0=((p.bp||{})[g.per]||[])[0];if(c!=null)g.sec=Math.max(1,Math.round((r0?r0[1]:900)-c))});  // goal times on the game clock, not real minutes
   const used=new Set(),spG=[0,0];
   brD.slice().sort((x,y)=>x.at-y.at).forEach(b=>{if(b.min>=20)return;const sp=1-b.side,end=Math.max(0,b.clk-b.min*60);for(let gi=0;gi<goals.length;gi++){const g=goals[gi];if(used.has(gi)||g.side!==sp||g.per!==b.per||g.at<b.at)continue;const c=clkAt(g.per,g.at);if(c==null||c>b.clk||c<end)continue;used.add(gi);spG[sp]++;if(b.min===4)break}});
