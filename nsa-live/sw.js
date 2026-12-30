@@ -1,6 +1,6 @@
 /* NSA Live: offline support. Newest copy when online, the saved copy when not. web.py gives CACHE a new name on
    every change, so installed copies load the new version by themselves. */
-const CACHE = 'nsa-live-765c102a45', FONTS = 'nsa-fonts-1';
+const CACHE = 'nsa-live-918fffa699', FONTS = 'nsa-fonts-1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
